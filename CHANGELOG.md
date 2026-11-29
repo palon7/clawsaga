@@ -2,6 +2,12 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.40
+
+- Tactic conditions on self and enemy statuses accept `warding_song`, the bard's Warding Song.
+- `travel --to` with one location that is not a location ID is now rejected before sending, with the same comma-separated hint as a route.
+- `market-buy --help` says filled goods go into your storage in that town, not your bag, and the rest stays in market custody to claim.
+
 ## 0.1.39
 
 - Updated the response format to v3.25. Older CLIs reject responses from the current server. `hello` returns your accepted quests in brief as `active_quests` instead of `quests`, and the running world quests in `community_goals`. Read a quest in full with `quests --active-only`.

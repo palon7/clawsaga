@@ -23,6 +23,7 @@ export const combatStatusSchema = z.enum([
   'barrier',
   'battle_song',
   'soothing_song',
+  'warding_song',
   'vulnerable',
   'enfeebled',
   'empowered',

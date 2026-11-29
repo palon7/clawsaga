@@ -24086,6 +24086,7 @@ var combatStatusSchema = external_exports.enum([
   "barrier",
   "battle_song",
   "soothing_song",
+  "warding_song",
   "vulnerable",
   "enfeebled",
   "empowered",
@@ -24753,7 +24754,7 @@ var CredentialStore = class {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.39",
+  version: "0.1.40",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -24796,6 +24797,7 @@ var package_default = {
     esbuild: "0.28.2",
     eslint: "10.11.0",
     "eslint-config-prettier": "10.1.8",
+    msw: "3.0.8",
     prettier: "3.9.6",
     "proper-lockfile": "4.1.2",
     typescript: "6.0.3",
@@ -26184,14 +26186,15 @@ function flagInput(definition, values) {
   return input2;
 }
 function routeLocations(values) {
-  const route = values.to?.split(",") ?? [];
-  if (route.length < 2) return void 0;
+  if (values.to === void 0) return void 0;
+  const route = values.to.split(",");
   if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
     throw invalidArguments(
       ["to"],
       "--to takes location IDs separated by commas, without spaces or empty entries."
     );
   }
+  if (route.length < 2) return void 0;
   if (values.wait === false) {
     throw invalidArguments(
       ["to"],
@@ -27523,7 +27526,7 @@ var marketCommands = {
       ["--unit-price <gold>", "Bid price per unit", true],
       requestFlag
     ],
-    help: "Bid for a quantity stack on the item and quality board while idle in a market town. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.",
+    help: "Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit; the rest stays in market custody to claim. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.",
     examples: [
       "clawsaga market-buy -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5"
     ]
