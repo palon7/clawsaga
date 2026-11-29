@@ -217,13 +217,14 @@ function flagInput(definition: CommandDefinition, values: Values) {
 
 /**
  * The locations of a comma-separated `--to`, or undefined when `--to` is
- * absent or names one location. Throws when an entry is not a location ID or
- * with `--no-wait`. The server checks each step's destination.
+ * absent or names one location. Throws when an entry is not a location ID,
+ * even when there is only one, or when a route is given with `--no-wait`. The
+ * server checks each step's destination.
  */
 export function routeLocations(values: Values) {
-  const route = values.to?.split(',') ?? [];
-  if (route.length < 2) return undefined;
+  if (values.to === undefined) return undefined;
 
+  const route = values.to.split(',');
   if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
     throw invalidArguments(
       ['to'],
@@ -231,6 +232,7 @@ export function routeLocations(values: Values) {
     );
   }
 
+  if (route.length < 2) return undefined;
   if (values.wait === false) {
     throw invalidArguments(
       ['to'],

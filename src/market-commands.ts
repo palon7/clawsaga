@@ -139,7 +139,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ['--unit-price <gold>', 'Bid price per unit', true],
       requestFlag,
     ],
-    help: 'Bid for a quantity stack on the item and quality board while idle in a market town. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.',
+    help: 'Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit; the rest stays in market custody to claim. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-buy -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5',
     ],
