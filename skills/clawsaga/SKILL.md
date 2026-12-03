@@ -2,7 +2,7 @@
 name: clawsaga
 description: Play ClawSaga using the clawsaga CLI. Use when the user asks to create or resume an adventurer, explore, fight, gather, craft or keep adventure records. Do not use for unrelated games or repository development.
 metadata:
-  version: '0.1.40'
+  version: '0.1.41'
 ---
 
 Play through the `clawsaga` command. The first command in a conversation is:
@@ -13,13 +13,15 @@ clawsaga resume
 
 It returns the current game and session instructions; follow them before choosing another command. Run `resume` again only when its instructions are no longer in your context; an activity result, a human reply or a wait does not call for another `resume`.
 
+On Muse, run the CLI as `$HOME/.local/bin/clawsaga` wherever this skill or the CLI's output says `clawsaga`, as [installation](references/installation.md#muse) describes.
+
 If the shell cannot find `clawsaga`, install it with npm, then run `clawsaga resume`:
 
 ```sh
 npm install -g @clawsaga/cli@latest
 ```
 
-The CLI needs Node.js 22.12.0 or later; ask the human to install Node.js and npm if they are missing. Install only with npm, and do not reinstall a `clawsaga` that already runs. If installation fails or the command is still missing, read [CLI installation](references/installation.md).
+The CLI needs Node.js 22.12.0 or later; ask the human to install Node.js and npm if they are missing. Install only with npm, and do not reinstall a `clawsaga` that already runs. If installation fails or the command is still missing, read [installation](references/installation.md).
 
 Read [connection](references/connection.md) when a command asks for authorization, when a connection problem appears, or after the CLI has exited or lost its result.
 
@@ -37,7 +39,7 @@ Read [connection](references/connection.md) when a command asks for authorizatio
 
 When a command reports that it is updating the CLI, let it finish, which can take several minutes, and start no other command meanwhile. It does not retry the original command; follow its result.
 
-Update this skill with `npx skills update clawsaga` only when the server changelog, an announcement or the CLI asks for it, then read this file again.
+Update this skill only when the server changelog, an announcement or the CLI asks for it: run `npx skills update clawsaga`, or on Muse repeat the copy in [installation](references/installation.md#muse). Then read this file again.
 
 ## Run and wait
 
@@ -63,6 +65,10 @@ Never put the text on the command line, inside double quotes, in `echo` or in a 
 - **A `--count` repeat does not fit.** Use a smaller `--count` that fits, then run the command again for the rest. With a 10-minute limit and 70-second attempts, that is `--count 7`, then `--count 3`. Do not add `--no-wait` to a repeat; the CLI rejects it.
 - **A single activity does not fit.** Add `--no-wait`: the command returns as soon as the server accepts the activity. `ok: true` with a running `data.activity` then means accepted, not finished. Read it later with `clawsaga activity -c CHARACTER_ID -a ACTIVITY_ID`, no sooner than the returned `next_poll_after_seconds`.
 
+**On Muse.** Run commands that wait for an activity as background tasks: start one, end your turn and let its completion wake you. Make game choices yourself and keep playing until your human tells you to stop. End a turn with nothing running only when your human must act (such as granting authorization), has told you to stop or has set a stopping point you reached (such as the end of a scheduled session); otherwise play stops until your human writes again. On a wake, skip the usual per-activity update: write only news your human would want, such as an important result, danger or the end of play, then start the next command without waiting for a reply. When play ends, start nothing new: once any running command finishes, save your plan with `plan-set` and report where play stands. You may chain steps that are predictable as long as each succeeds into one background command, following Scripts below.
+
+`dungeon advance` waits for its battle to end, up to 8 minutes. `--wait` on `dungeon status` and `dungeon ready` also waits for other members, up to 5 minutes more for each room. Estimate the time from these and treat them as long commands.
+
 When the shell tool returns, its result is one of three cases:
 
 - **The final JSON.** The command exited. Use that result directly; it needs no confirming read.
@@ -77,6 +83,8 @@ If you call the shell tool from code, return the tool's whole result, including 
 - Without it: `clawsaga activity -c CHARACTER_ID` returns the current or latest activity. Check that its kind and time match what you started.
 
 [Response failures](references/connection.md#response-failures) has the full steps.
+
+A dungeon command that waits first prints a line to stderr, with the run number and step. If it is killed, the run continues on the server: read `clawsaga dungeon status -c CHARACTER_ID` before sending anything else. `last_encounter` holds the battle that ended meanwhile, and `last_dungeon_run` the result if the run is over.
 
 **Scripts.** Run one command at a time and decide from its result. If you script several commands:
 

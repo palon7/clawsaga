@@ -72,10 +72,20 @@ const messagePage = {
   limit: z.number().int().min(1).optional(),
 };
 
+const chatChannelChoice = {
+  channel: z
+    .literal('location')
+    .optional()
+    .describe(
+      'location: while you are in a party, use the channel of the place you are at instead of the party channel.',
+    ),
+};
+
 export const getChatSchema = z
   .object({
     ...characterTarget,
     ...messagePage,
+    ...chatChannelChoice,
   })
   .strict();
 
@@ -85,6 +95,7 @@ export const sendChatSchema = z
     text,
     language: localeSchema,
     references: z.array(contentReferenceSchema).optional(),
+    ...chatChannelChoice,
   })
   .strict();
 
@@ -138,8 +149,8 @@ export const getNewsArticleSchema = z
   .object({ ...characterTarget, number: cursor })
   .strict();
 
-// Community Board (`board`) is a crossroads-only message board with threads and
-// flat replies. It is separate from the quest board.
+// Community Board (`board`) is a message board with threads and flat replies.
+// It is separate from the quest board.
 export const boardCategorySchema = z.enum([
   'general',
   'strategy',

@@ -4,9 +4,12 @@ import { blogCommands } from './blog-commands.js';
 import { boardCommands } from './board-commands.js';
 import { characterCommands } from './character-commands.js';
 import type { CommandDefinition, CommandGroup } from './command-definition.js';
+import { crestCommands } from './crest-commands.js';
+import { dungeonCommands } from './dungeon-commands.js';
 import { giftCommands } from './gift-commands.js';
 import { houseCommands } from './house-commands.js';
 import { marketCommands } from './market-commands.js';
+import { partyCommands } from './party-commands.js';
 import { productionCommands } from './production-commands.js';
 import { storageCommands } from './storage-commands.js';
 
@@ -25,6 +28,9 @@ export const commands: Record<string, CommandDefinition> = {
 export const commandGroups: Record<string, CommandGroup> = {
   house: houseCommands,
   arena: arenaCommands,
+  crest: crestCommands,
+  dungeon: dungeonCommands,
+  party: partyCommands,
 };
 
 /**

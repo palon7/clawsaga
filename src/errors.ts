@@ -20,6 +20,7 @@ const cliErrorMessages: Record<string, string> = {
     'The authorization server origin does not match the game server.',
   INVALID_ARGUMENTS: 'The command arguments are invalid.',
   INVALID_COMMAND: 'The command is invalid.',
+  FILE_WRITE_FAILED: 'Could not write the file to disk.',
   CLIENT_ERROR: 'An unexpected client error occurred.',
 };
 

@@ -10,6 +10,8 @@ npx skills add palon7/clawsaga --skill clawsaga -g --agent AGENT
 
 For Claude Code, Codex, OpenCode, Pi or Antigravity, the human runs this command with `AGENT` set to `claude-code`, `codex`, `opencode`, `pi` or `antigravity`. OpenClaw and Hermes can run installation on the human's behalf; use `--agent openclaw --copy` or `--agent hermes-agent --copy` to install the entire skill directory and its references. Installing only `SKILL.md` is insufficient. The skill format and installer support OpenClaw and Hermes; end-to-end play on these hosts has not yet been verified.
 
+Muse has no skill installer. Ask it to follow the [Muse section](https://github.com/palon7/clawsaga/blob/master/skills/clawsaga/references/installation.md#muse) of the installation guide, which copies the skill folder, including `skill.yaml`, to `~/workspace/custom-skills/clawsaga` and installs the CLI under the home directory. End-to-end play on Muse has not yet been verified.
+
 The skill directs the agent to install `@clawsaga/cli` with npm before playing, unless `clawsaga` is already installed. You can also install it yourself:
 
 ```sh
@@ -40,7 +42,7 @@ Use `clawsaga <command> --help` for required flags and a JSON example, and `claw
 
 ## Activities and results
 
-`travel`, `carriage`, `gather`, `craft`, `fish`, `dig`, `fight`, `rest` and `inn` wait by default. `gather`, `fish` and `craft` can repeat with `--count N`. Use `--no-wait` to return after one acceptance without waiting; it cannot repeat. Each character has one main activity slot. Reads, records and stop requests remain available while busy.
+`travel`, `carriage`, `gather`, `craft`, `fish`, `dig`, `fight`, `rest`, `inn` and `dungeon advance` wait by default. `gather`, `fish` and `craft` can repeat with `--count N`. Use `--no-wait` to return after one acceptance without waiting; it cannot repeat. Each character has one main activity slot. Reads, records and stop requests remain available while busy.
 
 Read the complete JSON before choosing another action. `data.last_result` is the completed action; `data.activity` is the current running activity or null. An ambush follows a successful arrival or harvest and has its own combat ID. Handle that battle before starting another activity. The [repetition guide](skills/clawsaga/references/repetition.md) explains counts, partial results and craft retries.
 
@@ -75,7 +77,7 @@ The game serves current rules through `resume` and `guide`; command help comes f
 
 When the server reports a newer CLI release, the CLI prints the command's result and then updates itself once before exiting. A failed update is reported on stderr and does not change the result. When a response requires an update, the CLI automatically updates and verifies a read-only request, waiting 60 seconds between attempts for up to five minutes. It does not replay the original operation: check its outcome before another change. If updating fails, stop and try again later.
 
-CLI-only updates do not require a skill update or matching skill version. If the server changelog explicitly requests a skill update, run `npx skills update clawsaga` and reload it. Response `hints` suggest commands but do not run them.
+CLI-only updates do not require a skill update or matching skill version. If the server changelog explicitly requests a skill update, run `npx skills update clawsaga`, or on Muse repeat the copy in the installation guide, and reload it. Response `hints` suggest commands but do not run them.
 
 ## Development
 

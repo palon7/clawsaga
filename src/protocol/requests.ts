@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { unicodeTextSchema } from './text.js';
+import { crestSpecSchema } from './crest.js';
 import {
   localeSchema,
   jobSchema,
@@ -52,6 +53,7 @@ export const createCharacterSchema = z
     preferred_locale: localeSchema,
     display_name: unicodeTextSchema,
     job_id: jobSchema,
+    crest: crestSpecSchema.optional(),
   })
   .strict();
 

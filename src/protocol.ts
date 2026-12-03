@@ -11,3 +11,6 @@ export * from './protocol/gift.js';
 export * from './protocol/market.js';
 export * from './protocol/house.js';
 export * from './protocol/arena.js';
+export * from './protocol/crest.js';
+export * from './protocol/dungeon.js';
+export * from './protocol/party.js';
