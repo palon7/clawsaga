@@ -28,6 +28,8 @@ export const combatStatusSchema = z.enum([
   'enfeebled',
   'empowered',
   'regen',
+  'taunt',
+  'stunned',
 ]);
 
 const combatActionKindSchema = z.enum([
@@ -157,6 +159,37 @@ export const tacticConditionSchema = z.discriminatedUnion('kind', [
     .describe(
       'Matches when the named enemy status has more than one tick left, or not; one tick left counts as missing.',
     ),
+  z
+    .object({
+      kind: z.literal('ally_hp_below'),
+      percent: z.number().int().min(1),
+    })
+    .strict()
+    .describe(
+      'Matches when the ally with the lowest HP percentage, you included, is strictly below percent. Fighting alone, this is your own HP.',
+    ),
+  z
+    .object({
+      kind: z.enum(['ally_has_status', 'ally_missing_status']),
+      status: combatStatusSchema,
+    })
+    .strict()
+    .describe(
+      'Matches when any ally, you included, has the named status with remaining ticks, or when no ally has it, respectively.',
+    ),
+  z
+    .object({ kind: z.literal('targeted_by_heavy') })
+    .strict()
+    .describe(
+      'Matches while an enemy heavy attack that will hit you is at most two ticks away, including the tick it occurs.',
+    ),
+  z
+    .object({
+      kind: z.literal('enemy_count_at_least'),
+      count: z.number().int().min(1),
+    })
+    .strict()
+    .describe('Matches when at least count enemies are still standing.'),
 ]);
 
 const battleItemIdsSchema = z
@@ -204,7 +237,16 @@ export const tacticActionSchema = z.discriminatedUnion('kind', [
       'Throws a pot from your bag at the enemy: the one whose element the enemy resists least. Pots share the potion cooldown, do not count toward potion_limit, and one battle may throw up to 1.',
     ),
   z
-    .object({ kind: z.literal('ability'), ability_id: combatIdSchema })
+    .object({
+      kind: z.literal('ability'),
+      ability_id: combatIdSchema,
+      target: z
+        .enum(['self', 'ally_lowest_hp', 'ally_targeted_by_heavy'])
+        .optional()
+        .describe(
+          'Who receives an ability whose allies is "one". self (default): you. ally_lowest_hp: the ally, you included, with the lowest HP percentage among those the effect applies to. ally_targeted_by_heavy: the ally an enemy heavy attack will hit, at most two ticks away, including the tick it occurs; when it will hit several allies, the one with the lowest HP percentage. The rule is skipped while no ally fits. Fighting alone, you are the only ally.',
+        ),
+    })
     .strict()
     .describe(
       'Uses the ability when it is unlocked, off cooldown, affordable in MP and its effect is currently applicable.',
@@ -228,7 +270,7 @@ export const tacticSchema = z
           .strict(),
       )
       .describe(
-        'Evaluated from top to bottom each tick. The first matching, usable action runs; otherwise use a basic attack.',
+        'Evaluated from top to bottom each tick. The first matching, usable action runs; otherwise use a basic attack. In a party battle, enemy_* conditions read the enemy you are attacking, except enemy_winding_up, enemy_attacking_heavy and enemy_heavy_interruptible, which match for any enemy, and enemy_count_at_least, which counts all of them.',
       ),
     potion_limit: z
       .number()
@@ -247,10 +289,18 @@ export const presetIdSchema = z.enum(['safe', 'aggressive']);
 export const getTacticsSchema = z.object(characterTarget).strict();
 
 export const setTacticsSchema = z
-  .object({ ...characterTarget, tactic: tacticSchema })
+  .object({
+    ...characterTarget,
+    tactic: tacticSchema.describe(
+      'The whole tactic to save. It replaces every rule of the saved tactic, and rules left out are removed: to change one rule, read the saved tactic with get_tactics (CLI: tactics) and send all of its rules with that change.',
+    ),
+  })
   .strict();
 
-export const validateTacticsSchema = setTacticsSchema;
+// Validation saves nothing, so its tactic does not carry the note on replacing.
+export const validateTacticsSchema = z
+  .object({ ...characterTarget, tactic: tacticSchema })
+  .strict();
 
 export const startCombatSchema = z
   .object({

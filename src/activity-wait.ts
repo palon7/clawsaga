@@ -324,32 +324,17 @@ export async function waitForActivity(
   );
 
   while (result.data.activity?.activity_id === activityId) {
-    const seconds = result.next_poll_after_seconds;
-    if (!seconds) {
-      throw new CliError('INVALID_RESPONSE', {
-        reason: 'missing_poll_interval',
-        activity_id: activityId,
-      });
-    }
-
-    await sleep(seconds * 1000);
-    try {
-      result = await client.invoke('character/activity', {
+    result = await pollAfter(
+      client,
+      result.next_poll_after_seconds,
+      'character/activity',
+      {
         character_id: values.character,
         activity_id: activityId,
         ...(values.locale ? { locale: values.locale } : {}),
-      });
-    } catch (error) {
-      if (error instanceof CliError) {
-        throw new CliError(error.code, {
-          ...error.detail,
-          activity_id: activityId,
-          outcome: 'unknown',
-        });
-      }
-
-      throw error;
-    }
+      },
+      { activity_id: activityId },
+    );
 
     if (!result.ok) return result;
   }
@@ -363,6 +348,41 @@ export async function waitForActivity(
   }
 
   return result;
+}
+
+/**
+ * Sleeps for the interval the server gave, then sends `input` to `path`. The
+ * earlier request was accepted, so a failure here leaves the outcome unknown;
+ * `context` names what the caller was waiting for.
+ */
+export async function pollAfter(
+  client: GameClient,
+  seconds: number | undefined,
+  path: string,
+  input: Record<string, unknown>,
+  context: Record<string, unknown>,
+) {
+  if (!seconds) {
+    throw new CliError('INVALID_RESPONSE', {
+      reason: 'missing_poll_interval',
+      ...context,
+    });
+  }
+
+  await sleep(seconds * 1000);
+  try {
+    return await client.invoke(path, input);
+  } catch (error) {
+    if (error instanceof CliError) {
+      throw new CliError(error.code, {
+        ...error.detail,
+        ...context,
+        outcome: 'unknown',
+      });
+    }
+
+    throw error;
+  }
 }
 
 /** Sleeps until `--until` for `wait`; a time already past returns at once. */

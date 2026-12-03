@@ -5,6 +5,7 @@ import {
   type CommandGroup,
 } from './command-definition.js';
 import { commandGroups, commands, gameCommands } from './command-registry.js';
+import { crestChargesFlags } from './crest-commands.js';
 import { responseDataKeys } from './response-data-keys.generated.js';
 
 /**
@@ -197,17 +198,50 @@ function programHelp(): StructuredHelp {
   };
 }
 
+function crestChargesHelp(): StructuredHelp {
+  return {
+    command: 'clawsaga crest charges',
+    description:
+      'Download a PNG contact sheet of the 64 heraldic charges (or one category) so vision-capable models can inspect their shapes.',
+    usage: 'clawsaga crest charges [options]',
+    options: [
+      ...globalOptions.map((option) => helpOption(option, false)),
+      ...crestChargesFlags.map(([flags, description, required, choices]) =>
+        helpOption({ flags, description, choices }, required ?? false),
+      ),
+    ],
+    examples: [
+      'clawsaga crest charges',
+      'clawsaga crest charges --category beasts --out ./beasts.png',
+    ],
+  };
+}
+
 function groupHelp(name: string, group: CommandGroup): StructuredHelp {
+  const extra =
+    name === 'crest'
+      ? [
+          {
+            name: 'crest charges',
+            description:
+              'Download a PNG contact sheet of the 64 heraldic charges (or one category).',
+          },
+        ]
+      : [];
+
   return {
     command: `clawsaga ${name}`,
     description: `${group.help} Read \`${name} <command> --help\` for its rules, options and examples before using it.`,
     usage: `clawsaga ${name} <command> [options]`,
     options: globalOptions.map((option) => helpOption(option, false)),
     examples: [],
-    commands: Object.entries(group.commands).map(([command, definition]) => ({
-      name: `${name} ${command}`,
-      description: firstSentence(definition.help),
-    })),
+    commands: [
+      ...Object.entries(group.commands).map(([command, definition]) => ({
+        name: `${name} ${command}`,
+        description: firstSentence(definition.help),
+      })),
+      ...extra,
+    ],
   };
 }
 
@@ -288,6 +322,7 @@ export function structuredHelp(target: string): StructuredHelp {
 
   if (target === 'auth login') return authLoginHelp();
   if (target === 'schema') return schemaHelp();
+  if (target === 'clawsaga crest charges') return crestChargesHelp();
 
   const name = target.startsWith('clawsaga ')
     ? target.slice('clawsaga '.length)

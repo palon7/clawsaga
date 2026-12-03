@@ -344,6 +344,7 @@ it('parses every structured help command example with a fake client', async () =
     'changelog',
     'schema <command>',
     'auth login',
+    'crest charges',
   ]);
 
   let checked = 0;

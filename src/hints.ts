@@ -59,20 +59,30 @@ export type RouteSummary = {
   stopped_reason: string;
 };
 
+/** The summary `dungeon advance` adds when `--to` lists several rooms. */
+export type DungeonRouteSummary = {
+  requested_rooms: string[];
+  reached_rooms: string[];
+  stopped_reason: string;
+};
+
+type AnySummary = RepetitionSummary | RouteSummary | DungeonRouteSummary;
+
 function activityCommand(activityId: number, character?: string) {
   return `activity -a ${activityId}${character ? ` -c ${character}` : ''}`;
 }
 
-function repetitionOf(
-  response: AgentGameResponse,
-): RepetitionSummary | RouteSummary | undefined {
-  return (response as { repetition?: RepetitionSummary | RouteSummary })
-    .repetition;
+function repetitionOf(response: AgentGameResponse): AnySummary | undefined {
+  return (response as { repetition?: AnySummary }).repetition;
 }
 
 // A failed read leaves the attempt or step in progress unconfirmed, so the
 // confirmed count must not read as if the stopped one did nothing.
-function stoppedEarlyNote(repetition: RepetitionSummary | RouteSummary) {
+function stoppedEarlyNote(repetition: AnySummary) {
+  // error.message already says the party stopped, and the rooms it reached
+  // are in the summary.
+  if ('requested_rooms' in repetition) return undefined;
+
   const failedRead = repetition.stopped_reason === 'activity_failed';
   if ('requested_locations' in repetition) {
     const arrived = repetition.arrived_locations.length;
@@ -225,8 +235,7 @@ export function recoveryHint(
   detail: Record<string, unknown>,
   context: RecoveryContext,
 ): string | undefined {
-  const repetition = detail.repetition as
-    RepetitionSummary | RouteSummary | undefined;
+  const repetition = detail.repetition as AnySummary | undefined;
 
   if (
     detail.outcome !== 'unknown' &&

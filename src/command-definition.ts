@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import type { GameClient } from './client.js';
 import type { Values } from './command-input.js';
+import type { AgentGameResponse } from './protocol.js';
 import { itemQualitySchema, localeSchema } from './protocol/ids.js';
 
 export type CommandFlag = readonly [
@@ -65,6 +67,16 @@ export type CommandDefinition = {
    * time of day or weather. Nothing is sent to the game while sleeping.
    */
   sleepsUntil?: boolean;
+  /**
+   * Sends the request in place of one plain request, for a command that reads
+   * something first or waits after sending, and returns the final response.
+   */
+  send?: (context: SendContext) => Promise<AgentGameResponse>;
+  /**
+   * The path `send` reads while it waits. The read that ends the wait is the
+   * command's response, so the help lists that operation's data keys too.
+   */
+  waitsOn?: string;
   /** A lost response may still have changed items, so the outcome is unknown. */
   changesItems?: boolean;
   /** With autoRequestId, fields added after request_id to the error detail. */
@@ -75,6 +87,18 @@ export type CommandDefinition = {
   help: string;
   examples?: readonly string[];
   inputExample?: Record<string, unknown>;
+};
+
+/** What a command's own `send` works with. */
+export type SendContext = {
+  client: GameClient;
+  /** The command's path. */
+  path: string;
+  /** The request body built from the flags. */
+  input: Record<string, unknown>;
+  values: Values;
+  /** Writes one JSON line to stderr. */
+  notify: (value: unknown) => void;
 };
 
 /** Subcommands run as `clawsaga <group> <command>`. */

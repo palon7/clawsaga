@@ -38,6 +38,11 @@ import {
 } from './command-input.js';
 import { commandGroups, commands, gameCommands } from './command-registry.js';
 import {
+  crestChargesCommand,
+  runCrestCharges,
+  runCrestPreview,
+} from './crest-commands.js';
+import {
   assertKnownSubcommand,
   UnknownSubcommand,
   withoutHelpFlags,
@@ -53,6 +58,7 @@ type InputObserver = (command: string, input: Record<string, unknown>) => void;
 
 type CommandResult =
   | { ok: true; version: string }
+  | { ok: true; data: Record<string, unknown> }
   | AgentGameResponse
   | GuideResponse
   | AgentResumeResponse
@@ -279,9 +285,21 @@ function createProgram(run: Run, notify: Notify) {
         definition,
       );
     }
+
+    if (name === 'crest') addCrestChargesCommand(groupCommand, run);
   }
 
   return program;
+}
+
+function addCrestChargesCommand(groupCommand: Command, run: Run) {
+  const command = crestChargesCommand(groupCommand);
+  const target = 'clawsaga crest charges';
+  trackHelp(command, run, target, `${target} --help`);
+  command.action(async () => {
+    const values = optionsSchema.parse(command.optsWithGlobals());
+    run.result = await runCrestCharges(clientFor(values), values);
+  });
 }
 
 function addSchemaCommand(program: Command, run: Run) {
@@ -432,6 +450,18 @@ function addGameCommand(
     const values = optionsSchema.parse(command.optsWithGlobals());
     executed.character = values.character;
     executed.wait = values.wait !== false;
+
+    if (name === 'crest preview') {
+      run.result = await runCrestPreview(
+        clientFor(values),
+        definition,
+        values,
+        run.onInput,
+      );
+
+      return;
+    }
+
     assertRequiredOptions(definition, values, command.opts());
     const route = definition.walksRoute ? routeLocations(values) : undefined;
     if (definition.sleepsUntil) await sleepUntil(values.until);
@@ -458,6 +488,18 @@ function addGameCommand(
             { requestIdPerLot, notify },
           )
         : await invokeGame(client, definition, input, values);
+
+      return;
+    }
+
+    if (definition.send) {
+      run.result = await definition.send({
+        client,
+        path: definition.path,
+        input,
+        values,
+        notify,
+      });
 
       return;
     }

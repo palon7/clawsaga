@@ -92,6 +92,23 @@ export const optionsSchema = z.object({
   section: z.string().optional(),
   tier: z.string().optional(),
   number: z.string().optional(),
+  field: z.string().optional(),
+  line: z.string().optional(),
+  primary: z.string().optional(),
+  secondary: z.string().optional(),
+  chargeColor: z.string().optional(),
+  charge: z.string().optional(),
+  out: z.string().optional(),
+  dungeon: z.string().optional(),
+  layer: z.string().optional(),
+  level: z.string().optional(),
+  code: z.string().optional(),
+  channel: z.string().optional(),
+  auto: z.string().optional(),
+  targets: z.string().optional(),
+  step: z.string().optional(),
+  remove: z.string().optional(),
+  attempt: z.string().optional(),
 });
 
 export type Values = z.infer<typeof optionsSchema>;
@@ -188,16 +205,28 @@ async function bodyFileInput(
   return {
     ...(definition.autoRequestId ? { request_id: values.request } : {}),
     ...body,
-    ...(values.character ? { character_id: values.character } : {}),
+    ...(sendsCharacter(definition, values)
+      ? { character_id: values.character }
+      : {}),
     ...(values.contentLanguage ? { locale: values.contentLanguage } : {}),
   };
+}
+
+/**
+ * Whether the input carries -c. A command that takes no character ignores it,
+ * because the server refuses a character_id it does not accept.
+ */
+function sendsCharacter(definition: CommandDefinition, values: Values) {
+  return Boolean(values.character) && definition.requiresCharacter !== false;
 }
 
 function flagInput(definition: CommandDefinition, values: Values) {
   const input: Record<string, unknown> = {};
   const locale = values.contentLanguage ?? definition.defaultLocale;
   if (locale) input.locale = locale;
-  if (values.character) input.character_id = values.character;
+  if (sendsCharacter(definition, values)) {
+    input.character_id = values.character;
+  }
 
   const provided: Record<string, string | boolean | undefined> = values;
   for (const [option, field] of Object.entries(definition.input ?? {})) {

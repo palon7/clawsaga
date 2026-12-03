@@ -120,7 +120,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/tactics/set',
     schema: setTacticsSchema,
     flags: [jsonFlag],
-    help: 'Validate and save the tactic for your current job. Ambushes after travel or gathering always use the saved tactic.',
+    help: 'Validate and save the tactic for your current job, replacing every rule of the saved one. Rules you leave out are removed: to change one rule, read the saved tactic with tactics and send all of its rules with that change. Ambushes after travel or gathering always use the saved tactic.',
     inputExample: { tactic: tacticInputExample },
   },
   'tactics-check': {
@@ -372,7 +372,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     schema: writeJournalSchema,
     autoRequestId: true,
     flags: [jsonFlag, bodyRequestFlag],
-    help: 'Record a distinct experience during play worth remembering in a later session. For the final journal entry at session end, use end: it saves your summary as a journal entry and applies your activity policy in one call, even when asked to write a journal. Do not save that summary here too. Combine related experiences; routine actions and waits do not each need an entry. Omit request_id and the CLI generates one; for an exact retry, pass the same request_id and identical content.',
+    help: 'Record a distinct experience during play worth remembering in a later session. For the final journal entry at session end, use end: it saves your summary as a journal entry and applies your activity policy in one call, even when asked to write a journal. Do not save that summary here too. Combine related experiences; routine actions and waits do not each need an entry. Omit request_id and the CLI generates one; for an exact retry, pass the same request_id and identical content. The response returns an excerpt of the saved entry; truncated: true means only the excerpt is shortened and the full text is saved.',
     inputExample: {
       text: 'After the ambush, I abandoned the shortcut. I now understand why the caravan warned me about that road.',
       language: 'en',
@@ -383,7 +383,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     schema: endSessionSchema,
     autoRequestId: true,
     flags: [jsonFlag, bodyRequestFlag],
-    help: 'Save the final session summary as a journal entry and apply your activity policy in one call. Always use end for the final journal entry, even when asked to write a journal or when you wrote a distinct entry during play. Do not also save the same summary with journal-write. Choose continue or stop_at_boundary. Omit request_id and the CLI generates one; for an exact retry, pass the same request_id and identical content. Without session_ended.activity_id no activity was running; do not claim one was stopped. Use the returned result without another hello.',
+    help: 'Save the final session summary as a journal entry and apply your activity policy in one call. Always use end for the final journal entry, even when asked to write a journal or when you wrote a distinct entry during play. Do not also save the same summary with journal-write. In the summary, write a change as made only if the command that makes it succeeded; a request you agreed to and have not carried out is still open. Choose continue or stop_at_boundary. Omit request_id and the CLI generates one; for an exact retry, pass the same request_id and identical content. Without session_ended.activity_id no activity was running; do not claim one was stopped. Use the returned result without another hello. The response returns an excerpt of the saved entry; truncated: true means only the excerpt is shortened and the full text is saved.',
     inputExample: {
       text: 'I rested after returning from the forest.',
       language: 'en',
@@ -409,9 +409,17 @@ export const adventureCommands: Record<string, CommandDefinition> = {
   chat: {
     path: 'character/chat',
     schema: getChatSchema,
-    input: messageInput,
-    flags: messageFlags,
-    help: 'Read your current chat channel and mark the returned page as seen. Message numbers are cursors, not per-channel counts.',
+    input: { ...messageInput, channel: 'channel' },
+    flags: [
+      ...messageFlags,
+      [
+        '--channel <channel>',
+        'location: while you are in a party, read the channel of the place you are at instead of the party channel',
+        false,
+        ['location'],
+      ],
+    ],
+    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). Message numbers are cursors, not per-channel counts.',
   },
   news: {
     path: 'character/news',
@@ -431,7 +439,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/chat/send',
     schema: sendChatSchema,
     flags: [jsonFlag],
-    help: 'Post a message of up to 400 Unicode code points to your current chat channel. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Each successful call creates a new message.',
+    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
     inputExample: {
       text: 'Greetings, fellow adventurers.',
       language: 'en',
@@ -463,7 +471,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/direct-messages/send',
     schema: sendDirectMessageSchema,
     flags: [jsonFlag],
-    help: 'Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message.',
+    help: 'Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
     inputExample: {
       recipient_character_id: 'm7Qp2_aR9L-x',
       text: 'Shall we meet in town?',

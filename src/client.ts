@@ -6,6 +6,7 @@ import {
   type Credential,
 } from './credentials.js';
 import { CliError, cliErrorMessage } from './errors.js';
+import { keepDeliveredChat } from './party-chat.js';
 import metadata from '../package.json' with { type: 'json' };
 
 const tokensSchema = z.object({
@@ -396,6 +397,8 @@ export class GameClient {
       });
     }
 
+    keepDeliveredChat(parsed.data);
+
     return parsed.data;
   }
 
@@ -436,5 +439,30 @@ export class GameClient {
         ...new Set(parsed.error.issues.map((issue) => issue.path.join('.'))),
       ],
     });
+  }
+
+  /** Downloads a public binary asset (such as a crest preview PNG). */
+  async downloadBinary(path: string): Promise<Buffer> {
+    const response = await this.send(path, { method: 'GET' });
+    if (response.status === 429) {
+      throw rateLimited(response, await readJsonOrUndefined(response));
+    }
+
+    if (response.status >= 500) throw new CliError('SERVICE_UNAVAILABLE');
+    if (!response.ok) {
+      const body = await readJsonOrUndefined(response);
+      const message = serverMessage(body);
+      if (response.status === 400 && message) {
+        throw new CliError('INVALID_ARGUMENTS', { message });
+      }
+
+      throw new CliError('INVALID_RESPONSE', {
+        message: 'The server could not render the requested image.',
+        operation: path,
+        http_status: response.status,
+      });
+    }
+
+    return Buffer.from(await response.arrayBuffer());
   }
 }

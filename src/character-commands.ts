@@ -25,7 +25,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     path: 'character/hello',
     schema: helloSchema,
     flags: [],
-    help: 'Read initial context once per session. During play, use returned results; use activity for an unknown activity outcome.',
+    help: 'Read initial context once per session. During play, use returned results; use activity for an unknown activity outcome. hello lists only jobs above level 1; character lists all jobs.',
     examples: ['clawsaga hello -c m7Qp2_aR9L-x'],
   },
   characters: {
