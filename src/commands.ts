@@ -2,16 +2,15 @@ import { Command, CommanderError, Option } from 'commander';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
-  agentResumeResponseSchema,
-  changelogResponseSchema,
-  guideResponseSchema,
   type AgentGameResponse,
   type AgentResumeResponse,
   type ChangelogResponse,
   type GuideResponse,
 } from './protocol.js';
 import { localeSchema } from './protocol/ids.js';
-import { GameClient, serverOrigin } from './client.js';
+import { announcedChangelog, GameClient, serverOrigin } from './client.js';
+import { unreadChangelogNotes } from './changelog-reads.js';
+import { documentCommands } from './document-commands.js';
 import { CliError, invalidArguments } from './errors.js';
 import { recoveryHint, withRenderedHints } from './hints.js';
 import { helloNotes, withNotes } from './notices.js';
@@ -46,12 +45,9 @@ import {
   assertKnownSubcommand,
   UnknownSubcommand,
   withoutHelpFlags,
-  guideQueryOption,
-  guideTopicOption,
   structuredHelp,
   trackHelp,
 } from './help.js';
-import { withCliResumeInstructions } from './resume.js';
 
 type Notify = (value: unknown) => void;
 type InputObserver = (command: string, input: Record<string, unknown>) => void;
@@ -122,7 +118,10 @@ export async function execute(
     return helpOrFailure(error, run);
   }
 
-  return commandOutput(run);
+  const output = commandOutput(run);
+  if (!isGameResponse(output)) return output;
+
+  return withNotes(output, await unreadChangelogNotes(announcedChangelog()));
 }
 
 /** Returns the structured version or help result, and throws every failure. */
@@ -334,50 +333,6 @@ function addSchemaCommand(program: Command, run: Run) {
   trackHelp(schemaCommand, run, 'schema', 'clawsaga schema --help');
 }
 
-/** A command that reads a server document and takes no character. */
-type DocumentCommand = {
-  name: string;
-  description: string;
-  options: readonly { flags: string; description: string }[];
-  path: (values: Values) => string;
-  schema: z.ZodType<GuideResponse | AgentResumeResponse | ChangelogResponse>;
-};
-
-const documentCommands: readonly DocumentCommand[] = [
-  {
-    name: 'guide',
-    description:
-      'Read the game guide served by the game server. Without --topic or --query, list the topics and what each covers.',
-    options: [guideTopicOption, guideQueryOption],
-    path: (values: Values) => {
-      const search = new URLSearchParams();
-      if (values.topic !== undefined) search.set('topic', values.topic);
-      if (values.query !== undefined) search.set('query', values.query);
-
-      return search.size === 0 ? 'guide' : `guide?${search.toString()}`;
-    },
-    schema: guideResponseSchema,
-  },
-
-  {
-    name: 'resume',
-    description:
-      'Read the operating guide to follow when starting or resuming play.',
-    options: [],
-    path: () => 'guide/resume',
-    schema: agentResumeResponseSchema.transform(withCliResumeInstructions),
-  },
-
-  {
-    name: 'changelog',
-    description: 'Read the server changelog, newest first.',
-    options: [],
-    path: (values: Values) =>
-      `changelog?locale=${values.contentLanguage ?? 'en'}`,
-    schema: changelogResponseSchema,
-  },
-];
-
 function addDocumentCommands(program: Command, run: Run) {
   for (const document of documentCommands) {
     const command = program
@@ -392,10 +347,14 @@ function addDocumentCommands(program: Command, run: Run) {
     trackHelp(command, run, target, `${target} --help`);
     command.action(async () => {
       const values = optionsSchema.parse(command.optsWithGlobals());
-      run.result = await clientFor(values).readDocument(
+      const client = clientFor(values);
+      const response = await client.readDocument(
         document.path(values),
         document.schema,
       );
+
+      await document.onRead?.(client.origin, response);
+      run.result = response;
     });
   }
 

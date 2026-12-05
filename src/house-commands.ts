@@ -19,7 +19,7 @@ import {
   withdrawHouseItemsSchema,
 } from './protocol.js';
 import { allowQualityFlag, type CommandGroup } from './command-definition.js';
-import { integerFlag, type Values } from './command-input.js';
+import { integerFlag, splitList, type Values } from './command-input.js';
 import { invalidArguments } from './errors.js';
 import { addItemTargets } from './storage-commands.js';
 
@@ -31,7 +31,7 @@ const materialEntry = /^([^:]+):(\d+)$/;
  */
 function addMaterials(values: Values, input: Record<string, unknown>) {
   if (values.item === undefined) return;
-  input.items = values.item.split(',').map((entry) => {
+  input.items = splitList('item', values.item).map((entry) => {
     const match = materialEntry.exec(entry);
     if (!match?.[1] || !match[2]) {
       throw invalidArguments(

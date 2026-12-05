@@ -109,6 +109,7 @@ export const optionsSchema = z.object({
   step: z.string().optional(),
   remove: z.string().optional(),
   attempt: z.string().optional(),
+  for: z.string().optional(),
 });
 
 export type Values = z.infer<typeof optionsSchema>;
@@ -233,15 +234,38 @@ function flagInput(definition: CommandDefinition, values: Values) {
     const value = provided[option];
     if (value === undefined) continue;
     const [key, conversion] = typeof field === 'string' ? [field] : field;
-    if (conversion === 'number') input[key] = integerFlag(option, value);
-    else if (conversion === 'list') input[key] = String(value).split(',');
-    else input[key] = value;
+    if (conversion === 'number') {
+      input[key] = integerFlag(option, value);
+    } else if (conversion === 'list') {
+      input[key] = splitList(option, String(value));
+    } else {
+      input[key] = value;
+    }
   }
 
   if (definition.autoRequestId) input.request_id = values.request;
   definition.buildInput?.(values, input);
 
   return input;
+}
+
+/**
+ * Splits a list flag such as `--to a,b,c` into its entries. Whitespace also
+ * separates entries: PowerShell reads an unquoted `a,b,c` as an array, and
+ * agents reported it reaching the CLI as the single value `a b c`. No list
+ * entry contains whitespace. Throws when a comma leaves an empty entry at
+ * either end.
+ */
+export function splitList(option: string, value: string) {
+  const entries = value.trim().split(/[\s,]+/);
+  if (entries.includes('')) {
+    throw invalidArguments(
+      [option],
+      `--${option} takes values separated by commas, without a comma at either end.`,
+    );
+  }
+
+  return entries;
 }
 
 /**
@@ -253,11 +277,11 @@ function flagInput(definition: CommandDefinition, values: Values) {
 export function routeLocations(values: Values) {
   if (values.to === undefined) return undefined;
 
-  const route = values.to.split(',');
+  const route = splitList('to', values.to);
   if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
     throw invalidArguments(
       ['to'],
-      '--to takes location IDs separated by commas, without spaces or empty entries.',
+      '--to takes location IDs separated by commas.',
     );
   }
 

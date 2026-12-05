@@ -9,6 +9,7 @@ import {
   readyDungeonSchema,
 } from './protocol.js';
 import { noWaitFlag, type CommandGroup } from './command-definition.js';
+import { splitList } from './command-input.js';
 import {
   sendDungeonAdvance,
   sendDungeonReady,
@@ -40,7 +41,7 @@ export const dungeonCommands: CommandGroup = {
           'Wait until the run changes, a party message arrives, or the run ends',
         ],
       ],
-      help: "Read your dungeon run: the room, the step, who is ready, the rooms you can move to and the last battle. Outside a run, it lists each dungeon and its level, and at the entrance you are at, today's layout and its enemies. In a run, --wait returns when the run changes (the party moves, a battle starts or ends, a member joins or leaves, run.can_advance appears or disappears), when a party message arrives, or when the run ends. If you lead the run and can already advance, it returns at once: the run is waiting for you to advance. Before the party's first move (run.step 0), while run.party_members_not_in_run is present, it waits for them to join instead, until anyone_can_advance_at.",
+      help: "Read your dungeon run: the room, the step, who is ready, the rooms you can move to and the last battle. Outside a run, it lists each dungeon and its level, and at the entrance you are at, today's layout and its enemies. In a run, --wait returns when the run changes (the party moves, a battle starts or ends, a member joins or leaves, run.can_advance appears or disappears), when a party message arrives, or when the run ends. While you cannot advance yet, that happens at the latest at anyone_can_advance_at, 5 minutes after the preparation began; in a battle, when the battle ends, at most 8 minutes. A member other than the leader who can already advance waits until one of those happens. If you lead the run and can already advance, it returns at once: the run is waiting for you to advance; to wait for a party message then, use chat --wait. Before the party's first move (run.step 0), while run.party_members_not_in_run is present, it waits for them to join instead, until anyone_can_advance_at.",
       examples: [
         'clawsaga dungeon status -c m7Qp2_aR9L-x',
         'clawsaga dungeon status -c m7Qp2_aR9L-x --include map',
@@ -58,7 +59,7 @@ export const dungeonCommands: CommandGroup = {
           'Blue Abyss only: the layer to challenge, required to start a run',
         ],
       ],
-      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
+      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. If run.party_members_not_in_run is present after you start a party run, wait for them with dungeon status --wait before advancing. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
       examples: [
         'clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon sleepless_keep',
         'clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon blue_abyss --layer 3',
@@ -75,7 +76,7 @@ export const dungeonCommands: CommandGroup = {
 
         if (values.targets !== undefined) {
           input.targets =
-            values.targets === '' ? [] : values.targets.split(',');
+            values.targets === '' ? [] : splitList('targets', values.targets);
         }
       },
       send: sendDungeonReady,
@@ -96,7 +97,7 @@ export const dungeonCommands: CommandGroup = {
           'Then wait until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends',
         ],
       ],
-      help: "Mark yourself ready for the next room and set which enemies you attack first. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. The leader does not need a ready mark, but still uses this command to set --targets. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. As there, before the party's first move a leader waits for party members who have yet to join.",
+      help: "Mark yourself ready for the next room and set which enemies you attack first. Non-leader members can pass --wait to mark ready and wait for the next battle or event in one command instead of calling dungeon status --wait separately. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. The leader does not need a ready mark, but still uses this command to set --targets. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. The wait lasts at most until anyone_can_advance_at, 5 minutes after the preparation began; if the party moves into a battle before then, it lasts until that battle ends, up to 8 minutes after it starts. As there, before the party's first move a leader waits for party members who have yet to join.",
       examples: [
         'clawsaga dungeon ready -c m7Qp2_aR9L-x',
         'clawsaga dungeon ready -c m7Qp2_aR9L-x --targets keep_archer,keep_footman --wait',
@@ -122,7 +123,7 @@ export const dungeonCommands: CommandGroup = {
         ],
         noWaitFlag,
       ],
-      help: "Move the party to an adjacent room. The leader can advance once every other member is ready; from anyone_can_advance_at, any member can, ready or not. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end and returns its result in last_encounter; --no-wait returns at once. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
+      help: "Move the party to an adjacent room. The leader can advance once every other member is ready; from anyone_can_advance_at, any member can, ready or not. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end, at most 8 minutes, and returns its result in last_encounter, with party messages that arrived meanwhile in attention.chat. --no-wait returns at once; dungeon status --wait then returns when a party message arrives or the battle ends. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
       examples: [
         'clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom --step 6',
         'clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom,laboratory,mess_hall --step 2',
@@ -132,7 +133,7 @@ export const dungeonCommands: CommandGroup = {
       path: 'character/dungeon/leave',
       schema: leaveDungeonSchema,
       flags: [],
-      help: 'Leave your dungeon run while it is preparing. You stay in your party, and cannot rejoin the same run. party leave leaves both the party and its run.',
+      help: 'Leave your dungeon run while it is preparing. You stay in your party, and cannot rejoin the same run. Not needed after the run has already ended (e.g. boss cleared, shown in last_dungeon_run). party leave leaves both the party and its run.',
       examples: ['clawsaga dungeon leave -c m7Qp2_aR9L-x'],
     },
     report: {

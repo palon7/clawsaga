@@ -276,7 +276,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--method <kit|npc>',
-        'kit: full repair using parts; npc: paid repair up to 70%, no parts. No fallback',
+        'kit: full repair using one matching standard-quality repair kit and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback',
         true,
         repairMethodSchema.options,
       ],
@@ -286,7 +286,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Choose kit or npc repair explicitly at a town smithy while idle. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits.',
+    help: 'Choose kit or npc repair explicitly at a town forge while idle. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits (null when that method cannot repair the item).',
   },
   'bag-expand': {
     path: 'character/bag/expand',

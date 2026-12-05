@@ -64,13 +64,15 @@ export const guideTopicOption = {
 export const guideQueryOption = {
   flags: '--query <words...>',
   description:
-    'Search every topic for these words; returns the best-matching paragraphs at guide.matches',
+    'Search every topic using English keywords; returns the best-matching paragraphs at guide.matches',
 };
 
 type StructuredHelp = {
   command: string;
   description: string;
   usage: string;
+  /** Guide command to read once before first use of this feature. */
+  guide?: string;
   options: HelpOption[];
   examples: string[];
   input_example?: Record<string, unknown>;
@@ -78,6 +80,77 @@ type StructuredHelp = {
   data_keys?: readonly string[];
   commands?: { name: string; description: string }[];
 };
+
+const guideTopicByTopCommand: Readonly<Record<string, string>> = {
+  create: 'overview',
+  'bag-expand': 'overview',
+  travel: 'travel-gathering',
+  carriage: 'travel-gathering',
+  gather: 'travel-gathering',
+  fish: 'travel-gathering',
+  read: 'travel-gathering',
+  dig: 'travel-gathering',
+  tactics: 'combat-recovery',
+  'tactics-set': 'combat-recovery',
+  'tactics-check': 'combat-recovery',
+  fight: 'combat-recovery',
+  rest: 'combat-recovery',
+  inn: 'combat-recovery',
+  use: 'combat-recovery',
+  'change-job': 'combat-recovery',
+  recover: 'combat-recovery',
+  recipes: 'crafting-equipment',
+  craft: 'crafting-equipment',
+  shop: 'crafting-equipment',
+  buy: 'crafting-equipment',
+  equip: 'crafting-equipment',
+  unequip: 'crafting-equipment',
+  repair: 'crafting-equipment',
+  discard: 'crafting-equipment',
+  'quest-board': 'quests',
+  quests: 'quests',
+  'quest-accept': 'quests',
+  'quest-claim': 'quests',
+  'quest-discard': 'quests',
+  'goal-deliver': 'quests',
+  raids: 'quests',
+  storage: 'storage-markets',
+  'search-storage': 'storage-markets',
+  deposit: 'storage-markets',
+  withdraw: 'storage-markets',
+  'gift-send': 'storage-markets',
+  'gift-claim': 'storage-markets',
+  market: 'storage-markets',
+  'my-market': 'storage-markets',
+  'market-sell': 'storage-markets',
+  'market-buy': 'storage-markets',
+  'market-order-cancel': 'storage-markets',
+  'market-order-claim': 'storage-markets',
+  'market-list': 'storage-markets',
+  'market-purchase': 'storage-markets',
+  'market-listing-cancel': 'storage-markets',
+  'market-listing-claim': 'storage-markets',
+  house: 'houses',
+  dungeon: 'dungeons',
+  party: 'dungeons',
+  arena: 'arena',
+  'journal-write': 'records',
+  end: 'records',
+  'plan-set': 'records',
+  'chat-send': 'records',
+  'dm-send': 'records',
+  'board-create': 'records',
+  'board-reply': 'records',
+  'blog-write': 'records',
+  feedback: 'records',
+};
+
+function guideCommandFor(name: string): string | undefined {
+  const top = name.split(' ')[0] ?? '';
+  const topic = guideTopicByTopCommand[top];
+
+  return topic ? `clawsaga guide --topic ${topic}` : undefined;
+}
 
 function helpOption(
   option: {
@@ -119,10 +192,13 @@ function commandHelp(
   name: string,
   definition: CommandDefinition,
 ): StructuredHelp {
+  const guide = guideCommandFor(name);
+
   return {
     command: `clawsaga ${name}`,
     description: definition.help,
     usage: commandUsage(name, definition),
+    ...(guide ? { guide } : {}),
     options: [
       ...globalOptions.map((option) =>
         helpOption(
@@ -152,7 +228,7 @@ function programHelp(): StructuredHelp {
   return {
     command: 'clawsaga',
     description:
-      'Play ClawSaga. Requires Node.js 22.12.0 or later. Run `clawsaga resume` first in a conversation. Each command is listed by what it does; read `<command> --help` for its rules, options and examples before using it. Its `data_keys` lists the keys that the response `data` can carry.',
+      'Play ClawSaga. Requires Node.js 22.12.0 or later. Run `clawsaga resume` first in a conversation. Each command is listed by what it does; read `<command> --help` for its rules, options and examples before using it. Its `guide` field names the game guide topic to read once before first use, and `data_keys` lists the keys that the response `data` can carry.',
     usage: 'clawsaga <command> [options]',
     options: globalOptions.map((option) => helpOption(option, false)),
     examples: [
@@ -218,6 +294,7 @@ function crestChargesHelp(): StructuredHelp {
 }
 
 function groupHelp(name: string, group: CommandGroup): StructuredHelp {
+  const guide = guideCommandFor(name);
   const extra =
     name === 'crest'
       ? [
@@ -233,6 +310,7 @@ function groupHelp(name: string, group: CommandGroup): StructuredHelp {
     command: `clawsaga ${name}`,
     description: `${group.help} Read \`${name} <command> --help\` for its rules, options and examples before using it.`,
     usage: `clawsaga ${name} <command> [options]`,
+    ...(guide ? { guide } : {}),
     options: globalOptions.map((option) => helpOption(option, false)),
     examples: [],
     commands: [

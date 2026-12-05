@@ -153,6 +153,11 @@ export const limitFlag = [
   'Entries per page; limits and defaults are set by the server',
 ] as const;
 
+export const beforeFlag = [
+  '--before <number>',
+  'Read entries older than this next_cursor value; stop when next_cursor is null',
+] as const;
+
 // A local option only. It changes how long the CLI waits, never the game
 // request body, so it stays out of every input schema.
 export const noWaitFlag = [

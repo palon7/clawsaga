@@ -225,10 +225,7 @@ it.each<[string, (invoke: ReturnType<typeof stubResponses>) => void]>([
 );
 
 it.each([
-  ['an empty entry', ['--to', 'darras,,openpit']],
   ['a trailing comma', ['--to', 'darras,']],
-  ['a space', ['--to', 'darras, openpit']],
-  ['one value joined by a space', ['--to', 'darras openpit']],
   ['--no-wait', ['--to', 'darras,openpit', '--no-wait']],
 ])('rejects a route with %s before any step', async (_case, flags) => {
   const invoke = vi.spyOn(GameClient.prototype, 'invoke');

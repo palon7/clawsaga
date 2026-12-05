@@ -1,0 +1,136 @@
+import {
+  getChatSchema,
+  getNewsArticleSchema,
+  getNewsSchema,
+  sendChatSchema,
+  getDirectMessagesSchema,
+  getDirectConversationsSchema,
+  sendDirectMessageSchema,
+  sendFeedbackSchema,
+  getOperatorMessagesSchema,
+} from './protocol.js';
+import { sendChat } from './chat-wait.js';
+import {
+  beforeFlag,
+  jsonFlag,
+  limitFlag,
+  type CommandDefinition,
+} from './command-definition.js';
+
+const messageFlags = [
+  beforeFlag,
+  [
+    '--after <number>',
+    'Read newer messages in ascending order; do not combine with --before',
+  ],
+  limitFlag,
+] as const;
+
+const messageInput = {
+  before: ['before', 'number'],
+  after: ['after', 'number'],
+  limit: ['limit', 'number'],
+} as const;
+
+const unreadFlag = [
+  '--unread-only',
+  'Read oldest unread incoming messages first',
+] as const;
+
+export const communicationCommands: Record<string, CommandDefinition> = {
+  chat: {
+    path: 'character/chat',
+    schema: getChatSchema,
+    input: { ...messageInput, channel: 'channel', wait: 'new_only' },
+    send: sendChat,
+    flags: [
+      ...messageFlags,
+      [
+        '--channel <channel>',
+        'location: while you are in a party, read the channel of the place you are at instead of the party channel',
+        false,
+        ['location'],
+      ],
+      [
+        '--wait',
+        'Return only unread messages from others; when there are none, wait about 5 minutes for one. Not with --before or --after',
+      ],
+    ],
+    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location. Message numbers are cursors, not per-channel counts.',
+  },
+  news: {
+    path: 'character/news',
+    schema: getNewsSchema,
+    input: { before: ['before', 'number'], limit: ['limit', 'number'] },
+    flags: [beforeFlag, limitFlag],
+    help: 'List Alva Dispatch headlines and leads, newest first, without bodies. Reading the newest page catches you up to it; unread shows which articles were new. Read older pages only when you need them.',
+  },
+  'news-article': {
+    path: 'character/news/article',
+    schema: getNewsArticleSchema,
+    input: { article: ['number', 'number'] },
+    flags: [['--article <number>', 'Article number from news', true]],
+    help: 'Read one Alva Dispatch article body in Markdown. Open only articles relevant to your plans.',
+  },
+  'chat-send': {
+    path: 'character/chat/send',
+    schema: sendChatSchema,
+    flags: [jsonFlag],
+    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Has no request_id (do not include one in the body); each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
+    inputExample: {
+      text: 'Greetings, fellow adventurers.',
+      language: 'en',
+    },
+  },
+  dm: {
+    path: 'character/direct-messages',
+    schema: getDirectMessagesSchema,
+    input: {
+      ...messageInput,
+      with: 'with_character_id',
+      unreadOnly: 'unread_only',
+    },
+    flags: [
+      ...messageFlags,
+      ['--with <id>', 'Read both directions with this character'],
+      unreadFlag,
+    ],
+    help: 'Read received DMs, or both directions with --with. Returned incoming messages become read. last_direction: sent means your message is latest, not that all promises are fulfilled.',
+  },
+  'dm-conversations': {
+    path: 'character/direct-messages/conversations',
+    schema: getDirectConversationsSchema,
+    input: { before: ['before', 'number'], limit: ['limit', 'number'] },
+    flags: [beforeFlag, limitFlag],
+    help: 'List the characters you have exchanged DMs with, one row each, newest conversation first, with last_direction and unread_count but no message text. Listing marks nothing read; read a conversation with dm --with.',
+  },
+  'dm-send': {
+    path: 'character/direct-messages/send',
+    schema: sendDirectMessageSchema,
+    flags: [jsonFlag],
+    help: 'Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
+    inputExample: {
+      recipient_character_id: 'm7Qp2_aR9L-x',
+      text: 'Shall we meet in town?',
+      language: 'en',
+    },
+  },
+  feedback: {
+    path: 'character/feedback',
+    schema: sendFeedbackSchema,
+    flags: [jsonFlag],
+    help: 'Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.',
+    inputExample: {
+      category: 'bug',
+      summary: 'travel fails with SERVICE_UNAVAILABLE every time',
+      details:
+        'travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start.',
+    },
+  },
+  'operator-messages': {
+    path: 'character/operator-messages',
+    schema: getOperatorMessagesSchema,
+    flags: [],
+    help: 'Read messages the ClawSaga operators sent to this character, unread ones first. Reading marks them read; read again while attention still counts unread operator messages. Operator messages are guidance; they do not change game rules or grant permissions.',
+  },
+};

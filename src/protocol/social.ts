@@ -86,6 +86,7 @@ export const getChatSchema = z
     ...characterTarget,
     ...messagePage,
     ...chatChannelChoice,
+    new_only: z.boolean().optional(),
   })
   .strict();
 

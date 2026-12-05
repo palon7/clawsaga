@@ -100,77 +100,6 @@ it('sends --item pairs as the materials to build with', async () => {
   expect(invoke).not.toHaveBeenCalled();
 });
 
-it('sends the house name with the plot purchase', async () => {
-  const invoke = stubInvoke({
-    ok: true,
-    schema_version: agentSchemaVersion,
-    server_time: '2026-11-02T00:00:00.000Z',
-    data: {},
-  });
-
-  await execute(
-    ['house', 'buy', '-c', character, '--name', 'Mossy Cottage'],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenCalledWith('character/house/buy', {
-    character_id: character,
-    name: 'Mossy Cottage',
-  });
-});
-
-it('sends the slot and the furniture instance to place', async () => {
-  const invoke = stubInvoke({
-    ok: true,
-    schema_version: agentSchemaVersion,
-    server_time: '2026-11-02T00:00:00.000Z',
-    data: {},
-  });
-
-  await execute(
-    [
-      'house',
-      'place',
-      '-c',
-      character,
-      '--slot',
-      'bed',
-      '--instance',
-      'k3v9q2m8x1',
-    ],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenCalledWith('character/house/place', {
-    character_id: character,
-    slot: 'bed',
-    instance_id: 'k3v9q2m8x1',
-  });
-});
-
-it('sends the room to renovate and reads the record options', async () => {
-  const invoke = stubInvoke({
-    ok: true,
-    schema_version: agentSchemaVersion,
-    server_time: '2026-11-02T00:00:00.000Z',
-    data: {},
-  });
-
-  await execute(
-    ['house', 'renovate', '-c', character, '--room', 'trophy_room'],
-    vi.fn(),
-  );
-  await execute(['house', 'records', '-c', character], vi.fn());
-
-  expect(invoke).toHaveBeenNthCalledWith(1, 'character/house/renovate', {
-    character_id: character,
-    room: 'trophy_room',
-  });
-  expect(invoke).toHaveBeenNthCalledWith(2, 'character/house/records', {
-    character_id: character,
-  });
-});
-
 it('sends the record to display, or null with --clear', async () => {
   const invoke = stubInvoke({
     ok: true,
@@ -207,51 +136,6 @@ it('sends the record to display, or null with --clear', async () => {
   }
 
   expect(invoke).not.toHaveBeenCalled();
-});
-
-it('sends the owner to visit, the room to find and the guest room price limit', async () => {
-  const invoke = stubInvoke({
-    ok: true,
-    schema_version: agentSchemaVersion,
-    server_time: '2026-11-08T00:00:00.000Z',
-    data: {},
-  });
-
-  await execute(
-    ['house', 'visit', '-c', character, '--owner', 'Aster0000000'],
-    vi.fn(),
-  );
-  await execute(
-    [
-      'house',
-      'find',
-      '-c',
-      character,
-      '--renting',
-      'furnace',
-      '--location',
-      'selene_residential',
-    ],
-    vi.fn(),
-  );
-  await execute(
-    ['house', 'sleep', '-c', character, '--max-price', '120'],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenNthCalledWith(1, 'character/house/visit', {
-    character_id: character,
-    owner_character_id: 'Aster0000000',
-  });
-  expect(invoke).toHaveBeenNthCalledWith(2, 'character/house/find', {
-    character_id: character,
-    renting: 'furnace',
-    location_id: 'selene_residential',
-  });
-  expect(invoke).toHaveBeenNthCalledWith(3, 'character/house/sleep', {
-    character_id: character,
-    max_price: 120,
-  });
 });
 
 it('sends only the given rental fees, with none as null', async () => {

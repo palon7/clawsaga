@@ -197,6 +197,7 @@ export const responseDataKeys: Record<string, readonly string[]> = {
     'dungeons',
     'last_dungeon_run',
     'dungeon_rewarded_runs_left_today',
+    'party',
   ],
   'dungeon enter': ['dungeon'],
   'dungeon ready': [
@@ -204,12 +205,14 @@ export const responseDataKeys: Record<string, readonly string[]> = {
     'dungeons',
     'last_dungeon_run',
     'dungeon_rewarded_runs_left_today',
+    'party',
   ],
   'dungeon advance': [
     'dungeon',
     'dungeons',
     'last_dungeon_run',
     'dungeon_rewarded_runs_left_today',
+    'party',
   ],
   'dungeon leave': ['dungeons', 'last_dungeon_run'],
   'dungeon report': ['dungeon_report'],
