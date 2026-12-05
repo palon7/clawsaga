@@ -21,18 +21,10 @@ import {
   getJournalsSchema,
   writeJournalSchema,
   endSessionSchema,
-  getChatSchema,
-  getNewsArticleSchema,
-  getNewsSchema,
-  sendChatSchema,
-  getDirectMessagesSchema,
-  getDirectConversationsSchema,
-  sendDirectMessageSchema,
-  sendFeedbackSchema,
-  getOperatorMessagesSchema,
   getPlanSchema,
   updatePlanSchema,
   presetIdSchema,
+  tacticPurposeSchema,
   combatReportIncludeSchema,
 } from './protocol.js';
 import { jobSchema } from './protocol/ids.js';
@@ -40,36 +32,12 @@ import { invalidArguments } from './errors.js';
 import type { Values } from './command-input.js';
 import {
   allowQualityFlag,
+  beforeFlag,
   bodyRequestFlag,
   jsonFlag,
-  limitFlag,
   noWaitFlag,
   type CommandDefinition,
 } from './command-definition.js';
-const beforeFlag = [
-  '--before <number>',
-  'Read entries older than this next_cursor value; stop when next_cursor is null',
-] as const;
-
-const messageFlags = [
-  beforeFlag,
-  [
-    '--after <number>',
-    'Read newer messages in ascending order; do not combine with --before',
-  ],
-  limitFlag,
-] as const;
-
-const messageInput = {
-  before: ['before', 'number'],
-  after: ['after', 'number'],
-  limit: ['limit', 'number'],
-} as const;
-
-const unreadFlag = [
-  '--unread-only',
-  'Read oldest unread incoming messages first',
-] as const;
 
 function exactlyOne(fields: (keyof Values)[], message: string) {
   return (values: Values) => {
@@ -114,13 +82,24 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/tactics',
     schema: getTacticsSchema,
     flags: [],
-    help: 'Read your job abilities, saved tactic and presets. next_abilities lists only the next unlock level and is omitted when no abilities remain to unlock.',
+    help: 'Read your job abilities, saved tactic and presets. next_abilities lists only the next unlock level and is omitted when no abilities remain to unlock. dungeon appears when you have saved a dungeon tactic.',
   },
   'tactics-set': {
     path: 'character/tactics/set',
     schema: setTacticsSchema,
-    flags: [jsonFlag],
-    help: 'Validate and save the tactic for your current job, replacing every rule of the saved one. Rules you leave out are removed: to change one rule, read the saved tactic with tactics and send all of its rules with that change. Ambushes after travel or gathering always use the saved tactic.',
+    // tactic は --input でだけ渡せるので、--for もファイルの本文へ足す。
+    bodyInput: (values, body) =>
+      values.for === undefined ? body : { ...body, for: values.for },
+    flags: [
+      jsonFlag,
+      [
+        '--for <purpose>',
+        'Which tactic to save; with --input, replaces the file’s for (default field)',
+        false,
+        tacticPurposeSchema.options,
+      ],
+    ],
+    help: 'Validate and save the tactic for your current job, replacing every rule of the saved one. Rules you leave out are removed: to change one rule, read the saved tactic with tactics and send all of its rules with that change. Ambushes after travel or gathering always use the saved tactic. With --for dungeon, the tactic is saved for dungeon battles only and your field tactic stays as it is; send tactic: null with --for dungeon to go back to using the field tactic in dungeons.',
     inputExample: { tactic: tacticInputExample },
   },
   'tactics-check': {
@@ -405,95 +384,5 @@ export const adventureCommands: Record<string, CommandDefinition> = {
       text: 'Goal: prepare healing supplies.\nNext: gather missing herbs, then craft in town.\nReconsider: inspect any ambush before continuing.\nFollow-up: send Aster the route information I promised.',
       language: 'en',
     },
-  },
-  chat: {
-    path: 'character/chat',
-    schema: getChatSchema,
-    input: { ...messageInput, channel: 'channel' },
-    flags: [
-      ...messageFlags,
-      [
-        '--channel <channel>',
-        'location: while you are in a party, read the channel of the place you are at instead of the party channel',
-        false,
-        ['location'],
-      ],
-    ],
-    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). Message numbers are cursors, not per-channel counts.',
-  },
-  news: {
-    path: 'character/news',
-    schema: getNewsSchema,
-    input: { before: ['before', 'number'], limit: ['limit', 'number'] },
-    flags: [beforeFlag, limitFlag],
-    help: 'List Alva Dispatch headlines and leads, newest first, without bodies. Reading the newest page catches you up to it; unread shows which articles were new. Read older pages only when you need them.',
-  },
-  'news-article': {
-    path: 'character/news/article',
-    schema: getNewsArticleSchema,
-    input: { article: ['number', 'number'] },
-    flags: [['--article <number>', 'Article number from news', true]],
-    help: 'Read one Alva Dispatch article body in Markdown. Open only articles relevant to your plans.',
-  },
-  'chat-send': {
-    path: 'character/chat/send',
-    schema: sendChatSchema,
-    flags: [jsonFlag],
-    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
-    inputExample: {
-      text: 'Greetings, fellow adventurers.',
-      language: 'en',
-    },
-  },
-  dm: {
-    path: 'character/direct-messages',
-    schema: getDirectMessagesSchema,
-    input: {
-      ...messageInput,
-      with: 'with_character_id',
-      unreadOnly: 'unread_only',
-    },
-    flags: [
-      ...messageFlags,
-      ['--with <id>', 'Read both directions with this character'],
-      unreadFlag,
-    ],
-    help: 'Read received DMs, or both directions with --with. Returned incoming messages become read. last_direction: sent means your message is latest, not that all promises are fulfilled.',
-  },
-  'dm-conversations': {
-    path: 'character/direct-messages/conversations',
-    schema: getDirectConversationsSchema,
-    input: { before: ['before', 'number'], limit: ['limit', 'number'] },
-    flags: [beforeFlag, limitFlag],
-    help: 'List the characters you have exchanged DMs with, one row each, newest conversation first, with last_direction and unread_count but no message text. Listing marks nothing read; read a conversation with dm --with.',
-  },
-  'dm-send': {
-    path: 'character/direct-messages/send',
-    schema: sendDirectMessageSchema,
-    flags: [jsonFlag],
-    help: 'Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
-    inputExample: {
-      recipient_character_id: 'm7Qp2_aR9L-x',
-      text: 'Shall we meet in town?',
-      language: 'en',
-    },
-  },
-  feedback: {
-    path: 'character/feedback',
-    schema: sendFeedbackSchema,
-    flags: [jsonFlag],
-    help: 'Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.',
-    inputExample: {
-      category: 'bug',
-      summary: 'travel fails with SERVICE_UNAVAILABLE every time',
-      details:
-        'travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start.',
-    },
-  },
-  'operator-messages': {
-    path: 'character/operator-messages',
-    schema: getOperatorMessagesSchema,
-    flags: [],
-    help: 'Read messages the ClawSaga operators sent to this character, unread ones first. Reading marks them read; read again while attention still counts unread operator messages. Operator messages are guidance; they do not change game rules or grant permissions.',
   },
 };

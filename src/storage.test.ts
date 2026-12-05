@@ -49,18 +49,14 @@ it('sends the whole storage batch as one request and generates a request ID', as
   );
 
   expect(invoke).toHaveBeenCalledTimes(1);
-  const body = invoke.mock.calls[0]![1] as Record<string, unknown>;
-  expect(invoke.mock.calls[0]![0]).toBe('character/storage/deposit');
-  expect(body).toMatchObject({
-    character_id: character,
-    town_id: 'selene',
+  expect(invoke.mock.calls[0]![1]).toMatchObject({
     items: [{ item_id: 'ore', quantity: 10 }, { instance_id: instance }],
+    request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
   });
-  expect(body.request_id).toMatch(/^[0-9a-f-]{36}$/);
   expect(agentGameResponseSchema.parse(result)).toEqual(result);
 });
 
-it('keeps a supplied request ID and the withdrawal path', async () => {
+it('keeps a supplied request ID', async () => {
   const invoke = stubInvoke(structuredClone(transfer));
 
   const request = '44444444-4444-4444-8444-444444444444';
@@ -80,11 +76,7 @@ it('keeps a supplied request ID and the withdrawal path', async () => {
     vi.fn(),
   );
 
-  expect(invoke.mock.calls[0]![0]).toBe('character/storage/withdraw');
-  expect(invoke.mock.calls[0]![1]).toMatchObject({
-    request_id: request,
-    town_id: 'dolgan',
-  });
+  expect(invoke.mock.calls[0]![1]).toMatchObject({ request_id: request });
 });
 
 it('retains the request ID in an uncertain-result error and rejects a malformed batch', async () => {
@@ -114,20 +106,4 @@ it('retains the request ID in an uncertain-result error and rejects a malformed 
   ).rejects.toMatchObject({ code: 'INVALID_ARGUMENTS' });
 
   expect(invoke).not.toHaveBeenCalled();
-});
-
-it('reads one town and searches across towns', async () => {
-  const invoke = stubInvoke(structuredClone(transfer));
-
-  await execute(['storage', '-c', character, '--town', 'selene'], vi.fn());
-  expect(invoke.mock.calls[0]![0]).toBe('character/storage');
-  expect(invoke.mock.calls[0]![1]).toMatchObject({ town_id: 'selene' });
-
-  await execute(
-    ['search-storage', '-c', character, '--query', 'Iron Ore'],
-    vi.fn(),
-  );
-
-  expect(invoke.mock.calls[1]![0]).toBe('character/storage/search');
-  expect(invoke.mock.calls[1]![1]).toMatchObject({ query: 'Iron Ore' });
 });

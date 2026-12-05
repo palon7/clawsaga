@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { AgentGameResponse } from './protocol.js';
 import type { SendContext } from './command-definition.js';
 import { notSent, pollAfter } from './activity-wait.js';
+import { splitList } from './command-input.js';
 import { CliError, invalidArguments } from './errors.js';
 import type { DungeonRouteSummary } from './hints.js';
 import { deliversPartyChat } from './party-chat.js';
@@ -74,11 +75,20 @@ function statusInput(input: Record<string, unknown>) {
   };
 }
 
-function waitNote(runNumber: number, step: number) {
+// A wait that a party message ends prints the message itself; a battle wait
+// keeps reading past them, so a kill loses what it had read.
+const waitingNotes = {
+  run: 'This command is still running and prints the final JSON itself; a party message that arrives ends the wait and is printed. Wait for it to exit; do not poll dungeon status or sleep meanwhile. If you stop it, read chat without --wait: a message it was reading as it stopped is already marked read.',
+  battle:
+    'This command is still running and prints the final JSON itself. Wait for it to exit; do not poll dungeon status or sleep meanwhile. If it is killed, read dungeon status, then chat without --wait: party messages that arrived during the battle are already marked read and were not printed.',
+};
+
+type WaitKind = keyof typeof waitingNotes;
+
+function waitNote(kind: WaitKind, runNumber: number, step: number) {
   return {
     event: 'dungeon_wait',
-    waiting:
-      'This command is still running and prints the final JSON itself. Read dungeon status only if this command was killed, and read chat too: party messages that arrived during the wait are already marked read and were not printed.',
+    waiting: waitingNotes[kind],
     run_number: runNumber,
     step,
   };
@@ -92,6 +102,7 @@ function waitNote(runNumber: number, step: number) {
 async function waitForRun(
   { client, input, notify }: SendContext,
   from: AgentGameResponse,
+  kind: WaitKind,
   settled: (
     now: RunState,
     start: RunState,
@@ -102,7 +113,7 @@ async function waitForRun(
   const start = runOf(from);
   if (!from.ok || !start || settled(start, start, from)) return from;
 
-  notify(waitNote(start.run.number, start.run.step));
+  notify(waitNote(kind, start.run.number, start.run.step));
   let response = from;
   let now: RunState | undefined;
   do {
@@ -180,6 +191,7 @@ export async function sendDungeonStatus(context: SendContext) {
   return waitForRun(
     context,
     read,
+    'run',
     (now, start, response) =>
       runWaitsForYou(now) ||
       runChanged(now, start) ||
@@ -201,6 +213,7 @@ export async function sendDungeonReady(context: SendContext) {
   return waitForRun(
     context,
     sent,
+    'run',
     (now, start, response) =>
       (now.run.can_advance === true && !leaderAwaitsJoiners(now)) ||
       (now.run.phase === 'preparing' && now.run.step > start.run.step) ||
@@ -213,12 +226,9 @@ export async function sendDungeonReady(context: SendContext) {
  * turn. Into a battle it waits for the battle to end unless --no-wait.
  */
 export async function sendDungeonAdvance(context: SendContext) {
-  const rooms = String(context.input.to).split(',');
+  const rooms = splitList('to', String(context.input.to));
   if (!rooms.every((room) => combatIdSchema.safeParse(room).success)) {
-    throw invalidArguments(
-      ['to'],
-      '--to takes room IDs separated by commas, without spaces or empty entries.',
-    );
+    throw invalidArguments(['to'], '--to takes room IDs separated by commas.');
   }
 
   if (rooms.length < 2) return advanceOneRoom(context);
@@ -247,6 +257,7 @@ function battleResult(context: SendContext, sent: AgentGameResponse) {
   return waitForRun(
     context,
     sent,
+    'battle',
     (now, start) => now.run.step > start.run.step,
   );
 }

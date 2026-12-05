@@ -110,6 +110,18 @@ export function announcedCliUpdate() {
   return announcedCli;
 }
 
+let latestChangelog: { origin: string; id: number } | undefined;
+
+function noteLatestChangelog(origin: string, response: Response) {
+  const id = Number(response.headers.get('ClawSaga-Latest-Changelog'));
+  if (Number.isSafeInteger(id) && id > 0) latestChangelog = { origin, id };
+}
+
+/** The newest changelog entry a game server reported in this process. */
+export function announcedChangelog() {
+  return latestChangelog;
+}
+
 /**
  * Plain HTTP sends the token unencrypted, so it is accepted only for loopback
  * unless `allowInsecureHttp` is set (a self-hosted or containerized server).
@@ -352,6 +364,7 @@ export class GameClient {
     });
 
     noteAnnouncedCli(response);
+    noteLatestChangelog(this.origin, response);
     const body = await readJsonOrUndefined(response);
     const message = serverMessage(body);
     if (response.status === 401) {

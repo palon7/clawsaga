@@ -46,6 +46,19 @@ it('maps every flag of a command to a request field unless the command builds it
   }
 });
 
+it('maps every flag to a field of the command input schema', () => {
+  for (const [name, definition] of Object.entries(gameCommands)) {
+    const fields = Object.values(definition.input ?? {}).map((field) =>
+      typeof field === 'string' ? field : field[0],
+    );
+
+    expect(
+      fields.filter((field) => !(field in definition.schema.shape)),
+      `${name} maps a flag to a field outside its input schema`,
+    ).toEqual([]);
+  }
+});
+
 it('sends numeric flags only when they are non-negative integers', () => {
   expect(integerFlag('maxPrice', '120')).toBe(120);
   for (const value of ['abc', '1.5', '-1', '', '1e3', '9007199254740993']) {

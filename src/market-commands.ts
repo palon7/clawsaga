@@ -116,7 +116,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ],
       requestFlag,
     ],
-    help: 'Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.',
+    help: 'Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, an order that would cross your own open order is rejected, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage',
     ],
@@ -139,7 +139,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ['--unit-price <gold>', 'Bid price per unit', true],
       requestFlag,
     ],
-    help: 'Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit; the rest stays in market custody to claim. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.',
+    help: 'Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit (withdraw them with withdraw); the rest stays in market custody to claim. An order that would cross your own open order is rejected. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-buy -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5',
     ],
@@ -167,7 +167,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ['--order <number>', 'Numeric order ID from my-market', true],
       requestFlag,
     ],
-    help: 'Collect held items or leftover gold from one of your orders from anywhere. Items bought by a buy order can be collected while it stays open; leftover gold only after the order ends. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.',
+    help: 'Collect held items or leftover gold from one of your orders from anywhere. Needed only when my-market shows pending: receive or pending: return (items that fit already moved into storage on fill or cancel). Items bought by a buy order can be collected while it stays open; leftover gold only after the order ends. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.',
     examples: ['clawsaga market-order-claim -c m7Qp2_aR9L-x --order 12'],
   },
   'market-list': {

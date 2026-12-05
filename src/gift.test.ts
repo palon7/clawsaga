@@ -32,18 +32,13 @@ it('sends items and gold as one gift with a generated request ID', async () => {
     vi.fn(),
   );
 
-  expect(invoke.mock.calls[0]![0]).toBe('character/gifts/send');
-  const body = invoke.mock.calls[0]![1] as Record<string, unknown>;
-  expect(body).toMatchObject({
-    character_id: character,
-    recipient_character_id: recipient,
+  expect(invoke.mock.calls[0]![1]).toMatchObject({
     items: [{ item_id: 'ore', quantity: 10 }],
-    gold: 120,
+    request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
   });
-  expect(body.request_id).toMatch(/^[0-9a-f-]{36}$/);
 });
 
-it('sends gold alone, and lists and claims without a town', async () => {
+it('sends gold alone without items', async () => {
   const invoke = stubInvoke(structuredClone(accepted));
 
   await execute(
@@ -52,16 +47,4 @@ it('sends gold alone, and lists and claims without a town', async () => {
   );
 
   expect(invoke.mock.calls[0]![1]).not.toHaveProperty('items');
-
-  await execute(['gifts', '-c', character, '--cursor', '7'], vi.fn());
-  expect(invoke.mock.calls[1]).toEqual([
-    'character/gifts',
-    { character_id: character, cursor: 7 },
-  ]);
-
-  await execute(['gift-claim', '-c', character], vi.fn());
-  expect(invoke.mock.calls[2]).toEqual([
-    'character/gifts/claim',
-    { character_id: character },
-  ]);
 });

@@ -286,14 +286,22 @@ export const tacticSchema = z
 export type Tactic = z.infer<typeof tacticSchema>;
 
 export const presetIdSchema = z.enum(['safe', 'aggressive']);
+export const tacticPurposeSchema = z.enum(['field', 'dungeon']);
 export const getTacticsSchema = z.object(characterTarget).strict();
 
 export const setTacticsSchema = z
   .object({
     ...characterTarget,
-    tactic: tacticSchema.describe(
-      'The whole tactic to save. It replaces every rule of the saved tactic, and rules left out are removed: to change one rule, read the saved tactic with get_tactics (CLI: tactics) and send all of its rules with that change.',
-    ),
+    for: tacticPurposeSchema
+      .optional()
+      .describe(
+        'Which tactic to save (default field). dungeon is used only in dungeon battles.',
+      ),
+    tactic: tacticSchema
+      .nullable()
+      .describe(
+        'The whole tactic to save. It replaces every rule of the saved tactic, and rules left out are removed: to change one rule, read the saved tactic with get_tactics (CLI: tactics) and send all of its rules with that change. null is accepted only with for: "dungeon" and removes the dungeon tactic.',
+      ),
   })
   .strict();
 

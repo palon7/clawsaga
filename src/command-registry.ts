@@ -4,6 +4,7 @@ import { blogCommands } from './blog-commands.js';
 import { boardCommands } from './board-commands.js';
 import { characterCommands } from './character-commands.js';
 import type { CommandDefinition, CommandGroup } from './command-definition.js';
+import { communicationCommands } from './communication-commands.js';
 import { crestCommands } from './crest-commands.js';
 import { dungeonCommands } from './dungeon-commands.js';
 import { giftCommands } from './gift-commands.js';
@@ -16,6 +17,7 @@ import { storageCommands } from './storage-commands.js';
 /** Game commands run as `clawsaga <command>`. */
 export const commands: Record<string, CommandDefinition> = {
   ...adventureCommands,
+  ...communicationCommands,
   ...blogCommands,
   ...boardCommands,
   ...marketCommands,

@@ -107,7 +107,7 @@ var require_polyfills = __commonJS({
       }
       if (platform === "win32") {
         fs2.rename = typeof fs2.rename !== "function" ? fs2.rename : (function(fs$rename) {
-          function rename2(from, to, cb) {
+          function rename3(from, to, cb) {
             var start = Date.now();
             var backoff = 0;
             fs$rename(from, to, function CB(er) {
@@ -127,8 +127,8 @@ var require_polyfills = __commonJS({
               if (cb) cb(er);
             });
           }
-          if (Object.setPrototypeOf) Object.setPrototypeOf(rename2, fs$rename);
-          return rename2;
+          if (Object.setPrototypeOf) Object.setPrototypeOf(rename3, fs$rename);
+          return rename3;
         })(fs2.rename);
       }
       fs2.read = typeof fs2.read !== "function" ? fs2.read : (function(fs$read) {
@@ -532,8 +532,8 @@ var require_graceful_fs = __commonJS({
       fs3.createReadStream = createReadStream;
       fs3.createWriteStream = createWriteStream;
       var fs$readFile = fs3.readFile;
-      fs3.readFile = readFile3;
-      function readFile3(path2, options, cb) {
+      fs3.readFile = readFile4;
+      function readFile4(path2, options, cb) {
         if (typeof options === "function")
           cb = options, options = null;
         return go$readFile(path2, options, cb);
@@ -549,8 +549,8 @@ var require_graceful_fs = __commonJS({
         }
       }
       var fs$writeFile = fs3.writeFile;
-      fs3.writeFile = writeFile3;
-      function writeFile3(path2, data, options, cb) {
+      fs3.writeFile = writeFile4;
+      function writeFile4(path2, data, options, cb) {
         if (typeof options === "function")
           cb = options, options = null;
         return go$writeFile(path2, data, options, cb);
@@ -4986,7 +4986,7 @@ function useColor() {
 var program = new Command();
 
 // src/commands.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 
 // node_modules/.pnpm/zod@4.5.4/node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -24273,11 +24273,15 @@ var tacticSchema = external_exports.object({
   )
 }).strict().meta({ id: "Tactic" });
 var presetIdSchema = external_exports.enum(["safe", "aggressive"]);
+var tacticPurposeSchema = external_exports.enum(["field", "dungeon"]);
 var getTacticsSchema = external_exports.object(characterTarget).strict();
 var setTacticsSchema = external_exports.object({
   ...characterTarget,
-  tactic: tacticSchema.describe(
-    "The whole tactic to save. It replaces every rule of the saved tactic, and rules left out are removed: to change one rule, read the saved tactic with get_tactics (CLI: tactics) and send all of its rules with that change."
+  for: tacticPurposeSchema.optional().describe(
+    "Which tactic to save (default field). dungeon is used only in dungeon battles."
+  ),
+  tactic: tacticSchema.nullable().describe(
+    'The whole tactic to save. It replaces every rule of the saved tactic, and rules left out are removed: to change one rule, read the saved tactic with get_tactics (CLI: tactics) and send all of its rules with that change. null is accepted only with for: "dungeon" and removes the dungeon tactic.'
   )
 }).strict();
 var validateTacticsSchema = external_exports.object({ ...characterTarget, tactic: tacticSchema }).strict();
@@ -24397,7 +24401,8 @@ var chatChannelChoice = {
 var getChatSchema = external_exports.object({
   ...characterTarget,
   ...messagePage,
-  ...chatChannelChoice
+  ...chatChannelChoice,
+  new_only: external_exports.boolean().optional()
 }).strict();
 var sendChatSchema = external_exports.object({
   ...characterTarget,
@@ -24913,7 +24918,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.41",
+  version: "0.1.42",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25023,6 +25028,14 @@ function noteAnnouncedCli(response) {
 }
 function announcedCliUpdate() {
   return announcedCli;
+}
+var latestChangelog;
+function noteLatestChangelog(origin, response) {
+  const id = Number(response.headers.get("ClawSaga-Latest-Changelog"));
+  if (Number.isSafeInteger(id) && id > 0) latestChangelog = { origin, id };
+}
+function announcedChangelog() {
+  return latestChangelog;
 }
 function serverOrigin(input2, { allowInsecureHttp = false } = {}) {
   const url2 = URL.parse(input2);
@@ -25187,6 +25200,7 @@ var GameClient = class {
       body: JSON.stringify(input2)
     });
     noteAnnouncedCli(response);
+    noteLatestChangelog(this.origin, response);
     const body = await readJsonOrUndefined(response);
     const message = serverMessage(body);
     if (response.status === 401) {
@@ -25282,919 +25296,72 @@ var GameClient = class {
   }
 };
 
-// src/response-data-keys.generated.ts
-var responseDataKeys = {
-  encounters: ["encounters", "hunting_ground_thinned"],
-  raids: ["raids"],
-  tactics: ["tactics"],
-  "tactics-set": ["validation", "tactics"],
-  "tactics-check": ["validation"],
-  fight: [
-    "activity",
-    "status",
-    "meal",
-    "oil",
-    "last_result",
-    "position",
-    "scenery"
-  ],
-  report: ["combat_report"],
-  rest: ["activity", "status", "last_result", "position", "scenery"],
-  inn: ["activity", "status", "last_result", "position", "scenery"],
-  use: ["status", "used_item", "meal", "oil"],
-  "change-job": ["capacity", "status", "combat_stats", "equipment_change"],
-  "lost-items": ["lost_items"],
-  recover: ["capacity", "status"],
-  "quest-board": [
-    "quest_board",
-    "quest_board_budget",
-    "community_goals",
-    "raids"
-  ],
-  quests: ["quests", "community_goals", "raids"],
-  "quest-accept": ["quest", "community_goal", "status", "reputation_change"],
-  "goal-deliver": ["community_goal", "delivered", "status"],
-  "quest-claim": [
-    "quest",
-    "community_goal",
-    "status",
-    "reputation_change",
-    "sleep_bonus_experience",
-    "level_up"
-  ],
-  "quest-discard": ["quest", "status", "reputation_change"],
-  journal: ["journal", "journals"],
-  "journal-write": ["journal"],
-  end: [
-    "journal",
-    "session_ended",
-    "activity",
-    "last_result",
-    "capacity",
-    "status"
-  ],
-  plan: ["plan"],
-  "plan-set": ["plan_saved"],
-  chat: ["chat"],
-  news: ["news"],
-  "news-article": ["news_article"],
-  "chat-send": ["chat"],
-  dm: ["direct_messages"],
-  "dm-conversations": ["direct_conversations"],
-  "dm-send": ["direct_messages"],
-  feedback: ["feedback_id"],
-  "operator-messages": ["operator_messages"],
-  blog: ["blog_entries"],
-  "blog-write": ["blog_entry"],
-  board: ["board_threads"],
-  "board-thread": ["board_thread"],
-  "board-create": ["board_thread", "board_quota"],
-  "board-reply": ["board_post", "board_quota"],
-  market: ["market"],
-  "my-market": ["my_market"],
-  "market-sell": ["order_placement", "status"],
-  "market-buy": ["order_placement", "status"],
-  "market-order-cancel": ["market_cancellation", "status"],
-  "market-order-claim": ["market_claim", "status"],
-  "market-list": ["listing_created", "status"],
-  "market-purchase": ["listing_purchase", "status"],
-  "market-listing-cancel": ["market_cancellation", "status"],
-  "market-listing-claim": ["market_claim", "status"],
-  hello: [
-    "character",
-    "inventory",
-    "capacity",
-    "activity",
-    "rest_estimate",
-    "combat_stats",
-    "journal",
-    "plan",
-    "active_quests",
-    "community_goals",
-    "scenery",
-    "last_result",
-    "changelog",
-    "announcement",
-    "house_at",
-    "house_building",
-    "visiting_house",
-    "party"
-  ],
-  characters: ["characters"],
-  "search-characters": ["search_results"],
-  "resolve-character": ["characters"],
-  options: ["options"],
-  character: [
-    "character",
-    "inventory",
-    "capacity",
-    "activity",
-    "rest_estimate",
-    "combat_stats",
-    "growth",
-    "bag_expansion",
-    "collection",
-    "achievements"
-  ],
-  achievements: ["achievements"],
-  create: ["created"],
-  profile: ["profile_saved"],
-  map: ["map", "position"],
-  look: ["look"],
-  wait: ["look"],
-  route: ["route"],
-  activity: ["activity", "last_result", "position", "scenery", "status"],
-  travel: ["activity", "status", "last_result", "position", "scenery"],
-  carriage: ["activity", "status", "last_result", "position", "scenery"],
-  gather: [
-    "activity",
-    "capacity",
-    "status",
-    "last_result",
-    "fine_materials_unused",
-    "position",
-    "scenery"
-  ],
-  fish: [
-    "activity",
-    "capacity",
-    "status",
-    "last_result",
-    "position",
-    "scenery"
-  ],
-  read: ["status", "treasure_map"],
-  dig: ["activity", "capacity", "status", "last_result", "position", "scenery"],
-  recipes: ["recipes"],
-  items: ["items"],
-  craft: [
-    "activity",
-    "capacity",
-    "status",
-    "last_result",
-    "fine_materials_unused",
-    "position",
-    "scenery"
-  ],
-  stop: ["activity", "last_result", "capacity", "status"],
-  shop: ["shop"],
-  buy: ["purchase", "status"],
-  equip: ["capacity", "status", "combat_stats", "equipment_change"],
-  unequip: ["capacity", "status", "combat_stats", "equipment_change"],
-  repair: ["capacity", "status", "repair"],
-  "bag-expand": ["capacity", "status", "bag_expansion"],
-  discard: ["capacity", "status"],
-  storage: ["storage"],
-  "search-storage": ["storage_search"],
-  deposit: ["capacity", "transfer", "status"],
-  withdraw: ["capacity", "transfer", "status"],
-  gifts: ["gifts"],
-  "gift-send": ["status"],
-  "gift-claim": ["gifts", "status"],
-  "house status": ["house"],
-  "house buy": ["house", "status"],
-  "house extend": ["house", "status"],
-  "house renovate": ["house", "status"],
-  "house build": ["house"],
-  "house place": ["house", "capacity"],
-  "house remove": ["house", "capacity"],
-  "house sleep": ["status", "sleeping_since", "sleep_bonus"],
-  "house deposit": ["house", "capacity"],
-  "house withdraw": ["house", "capacity"],
-  "house records": ["record_options"],
-  "house record": ["house"],
-  "house visit": ["visited_house", "house"],
-  "house find": ["house_search"],
-  "house prices": ["house"],
-  "house describe": ["house"],
-  "arena status": ["arena"],
-  "arena enter": ["arena"],
-  "arena withdraw": ["arena"],
-  "arena results": ["arena_result"],
-  "crest view": ["crest"],
-  "crest options": ["crest_options"],
-  "crest preview": ["crest_preview"],
-  "crest set": ["crest"],
-  "dungeon status": [
-    "dungeon",
-    "dungeons",
-    "last_dungeon_run",
-    "dungeon_rewarded_runs_left_today"
-  ],
-  "dungeon enter": ["dungeon"],
-  "dungeon ready": [
-    "dungeon",
-    "dungeons",
-    "last_dungeon_run",
-    "dungeon_rewarded_runs_left_today"
-  ],
-  "dungeon advance": [
-    "dungeon",
-    "dungeons",
-    "last_dungeon_run",
-    "dungeon_rewarded_runs_left_today"
-  ],
-  "dungeon leave": ["dungeons", "last_dungeon_run"],
-  "dungeon report": ["dungeon_report"],
-  "party status": ["party"],
-  "party open": ["party"],
-  "party join": ["party"],
-  "party leave": ["party"]
-};
-var commandByOperation = {
-  get_encounters: "encounters",
-  get_raids: "raids",
-  get_tactics: "tactics",
-  set_tactics: "tactics-set",
-  validate_tactics: "tactics-check",
-  start_combat: "fight",
-  get_combat_report: "report",
-  rest: "rest",
-  stay_at_inn: "inn",
-  use_item: "use",
-  change_job: "change-job",
-  get_lost_items: "lost-items",
-  recover_lost_items: "recover",
-  get_quest_board: "quest-board",
-  get_quests: "quests",
-  accept_quest: "quest-accept",
-  deliver_goal: "goal-deliver",
-  claim_quest: "quest-claim",
-  discard_quest: "quest-discard",
-  get_journal: "journal",
-  write_journal: "journal-write",
-  end_session: "end",
-  get_plan: "plan",
-  update_plan: "plan-set",
-  get_chat: "chat",
-  get_news: "news",
-  get_news_article: "news-article",
-  send_chat: "chat-send",
-  get_direct_messages: "dm",
-  get_direct_conversations: "dm-conversations",
-  send_direct_message: "dm-send",
-  send_feedback: "feedback",
-  get_operator_messages: "operator-messages",
-  get_blog_entries: "blog",
-  write_blog_entry: "blog-write",
-  get_board_threads: "board",
-  get_board_thread: "board-thread",
-  create_board_thread: "board-create",
-  reply_board_thread: "board-reply",
-  get_market: "market",
-  get_my_market: "my-market",
-  place_market_sell_order: "market-sell",
-  place_market_buy_order: "market-buy",
-  cancel_market_order: "market-order-cancel",
-  claim_market_order: "market-order-claim",
-  create_market_listing: "market-list",
-  buy_market_listing: "market-purchase",
-  cancel_market_listing: "market-listing-cancel",
-  claim_market_listing: "market-listing-claim",
-  hello: "hello",
-  list_characters: "characters",
-  search_characters: "search-characters",
-  resolve_character: "resolve-character",
-  get_onboarding_options: "options",
-  get_character: "character",
-  get_achievements: "achievements",
-  create_character: "create",
-  update_profile: "profile",
-  get_map: "map",
-  look: "wait",
-  route: "route",
-  get_activity: "activity",
-  travel: "travel",
-  ride_carriage: "carriage",
-  gather: "gather",
-  fish: "fish",
-  read_item: "read",
-  dig: "dig",
-  get_recipes: "recipes",
-  get_items: "items",
-  craft: "craft",
-  stop_activity: "stop",
-  get_shop: "shop",
-  buy_shop_item: "buy",
-  equip_item: "equip",
-  unequip_item: "unequip",
-  repair_equipment: "repair",
-  expand_bag: "bag-expand",
-  discard_item: "discard",
-  get_storage: "storage",
-  search_storage: "search-storage",
-  deposit_items: "deposit",
-  withdraw_items: "withdraw",
-  get_gifts: "gifts",
-  send_gift: "gift-send",
-  claim_gifts: "gift-claim",
-  get_house: "house status",
-  buy_house_plot: "house buy",
-  extend_house: "house extend",
-  renovate_house: "house renovate",
-  build_house: "house build",
-  place_furniture: "house place",
-  remove_furniture: "house remove",
-  sleep: "house sleep",
-  deposit_house_items: "house deposit",
-  withdraw_house_items: "house withdraw",
-  get_house_record_options: "house records",
-  set_house_record: "house record",
-  visit_house: "house visit",
-  find_houses: "house find",
-  set_house_prices: "house prices",
-  set_house_description: "house describe",
-  get_arena: "arena status",
-  enter_arena: "arena enter",
-  withdraw_arena: "arena withdraw",
-  get_arena_results: "arena results",
-  get_crest: "crest view",
-  get_crest_options: "crest options",
-  preview_crest: "crest preview",
-  update_crest: "crest set",
-  get_dungeon: "dungeon status",
-  enter_dungeon: "dungeon enter",
-  ready_dungeon: "dungeon ready",
-  advance_dungeon: "dungeon advance",
-  leave_dungeon: "dungeon leave",
-  get_dungeon_report: "dungeon report",
-  get_party: "party status",
-  open_party: "party open",
-  join_party: "party join",
-  leave_party: "party leave"
-};
-
-// src/hints.ts
-var argumentFlags = {
-  hello: () => [],
-  get_activity: (args) => [`-a ${args.activity_id}`],
-  equip_item: (args) => [`--instance ${args.instance_id}`],
-  claim_quest: (args) => [`--quest ${args.quest_number}`],
-  get_operator_messages: () => [],
-  craft: (args) => [
-    `--recipe ${args.recipe_id}`,
-    `--max-fee-per-lot ${args.max_fee_per_lot}`
-  ],
-  sleep: (args) => [`--max-price ${args.max_price}`]
-};
-function renderHint(hint, character) {
-  if (hint.note !== void 0) return hint.note;
-  const name = hint.operation && commandByOperation[hint.operation];
-  if (!name) return "Run `clawsaga update` to get the commands for this hint.";
-  const flags = hint.operation && argumentFlags[hint.operation];
-  if (!flags || !hint.arguments) {
-    return `Run \`${name} --help\` for command usage.`;
-  }
-  const parts = [name, ...flags(hint.arguments)];
-  const target3 = hint.arguments.character_id ?? character;
-  if (target3) parts.push("-c", target3);
-  return `Run \`${parts.join(" ")}\`.`;
-}
-function activityCommand(activityId, character) {
-  return `activity -a ${activityId}${character ? ` -c ${character}` : ""}`;
-}
-function repetitionOf(response) {
-  return response.repetition;
-}
-function stoppedEarlyNote(repetition) {
-  if ("requested_rooms" in repetition) return void 0;
-  const failedRead = repetition.stopped_reason === "activity_failed";
-  if ("requested_locations" in repetition) {
-    const arrived = repetition.arrived_locations.length;
-    const requested = repetition.requested_locations.length;
-    if (arrived >= requested) return void 0;
-    const unconfirmed2 = failedRead ? " The last step may also have arrived. Check your current or latest activity before continuing." : "";
-    return `Stopped after arriving at ${arrived} of ${requested} locations. No further steps were sent.${unconfirmed2}`;
-  }
-  if (repetition.completed_count >= repetition.requested_count) {
-    return void 0;
-  }
-  const unconfirmed = failedRead ? " The last attempt may also have succeeded. Check your current or latest activity before continuing." : "";
-  return `Stopped with ${repetition.completed_count} of ${repetition.requested_count} attempts completed. You keep their results.${unconfirmed}`;
-}
-function ambushNotes(response, character) {
-  const notes = [];
-  const lastResult = response.data.last_result;
-  const activity = response.data.activity ?? void 0;
-  const ambush = lastResult?.ambush;
-  if (!lastResult || !ambush) return { notes };
-  const ambushIsCurrentActivity = activity?.kind === "combat" && activity.activity_id === ambush.activity_id;
-  if (ambushIsCurrentActivity) {
-    notes.push(
-      `The ${lastResult.kind} activity is complete. Continue the ambush battle or retreat.`
-    );
-  } else {
-    notes.push(
-      `The ${lastResult.kind} activity is complete. Read the ambush battle report with \`${activityCommand(ambush.activity_id, character)}\` if you have not seen it.`
-    );
-    if (activity) {
-      notes.push(
-        `Your ${activity.kind} activity (${activity.activity_id}) is now in progress.`
-      );
-    }
-  }
-  return { notes, supersededActivityId: ambush.activity_id };
-}
-function stateNotes(response, character, wait) {
-  const { notes, supersededActivityId } = ambushNotes(response, character);
-  const lastResult = response.data.last_result;
-  const activity = response.data.activity ?? void 0;
-  const repetition = repetitionOf(response);
-  const stopped = repetition && stoppedEarlyNote(repetition);
-  if (stopped) {
-    notes.push(stopped);
-  } else if (!wait && response.ok) {
-    if (lastResult) {
-      notes.push(
-        `This ${lastResult.kind} activity has already finished. No new activity was started.`
-      );
-    } else if (activity) {
-      notes.push(
-        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activity.activity_id, character)}\`.`
-      );
-    }
-  }
-  return { notes, supersededActivityId };
-}
-function supersededAmbushHint(hint, activityId) {
-  return hint.operation === "get_activity" && hint.arguments?.activity_id === String(activityId);
-}
-function withRenderedHints(response, character, options = {}) {
-  const { hints, ...rest } = response;
-  const { notes, supersededActivityId } = stateNotes(
-    response,
-    character,
-    options.wait !== false
-  );
-  const rendered = (hints ?? []).filter(
-    (hint) => supersededActivityId === void 0 || !supersededAmbushHint(hint, supersededActivityId)
-  ).map((hint) => ({ note: renderHint(hint, character) }));
-  if (rendered.length === 0 && notes.length === 0) return rest;
-  return {
-    ...rest,
-    hints: [...rendered, ...notes.map((note) => ({ note }))]
-  };
-}
-function itemChangeRecovery(character) {
-  const read = `character${character ? ` -c ${character}` : ""} --include inventory`;
-  return [
-    "The result is unclear. The item may already have been used or discarded; do not repeat the command.",
-    `Check your HP, MP and inventory with \`${read}\`.`,
-    "Even if nothing has changed, repeating the command could spend more items. Until you know what happened, stop using or discarding items and report the unclear result."
-  ].join(" ");
-}
-function recoveryHint(detail, context) {
-  const repetition = detail.repetition;
-  if (detail.outcome !== "unknown" && repetition?.stopped_reason !== "unknown") {
-    return void 0;
-  }
-  if (context.itemChange) return itemChangeRecovery(context.character);
-  const activityId = typeof detail.activity_id === "number" ? detail.activity_id : void 0;
-  const requestId = typeof detail.request_id === "string" ? detail.request_id : void 0;
-  const parts = [
-    "The result is unclear. Check what happened before taking another action."
-  ];
-  if (context.activity) parts.push("Your activity may already have succeeded.");
-  if (activityId) {
-    parts.push(
-      `Check your activity with \`${activityCommand(activityId, context.character)}\`.`
-    );
-  } else if (context.activity && !requestId) {
-    const current = `activity${context.character ? ` -c ${context.character}` : ""}`;
-    parts.push(
-      `Check your current or latest activity with \`${current}\`. Compare its kind and time with your command. If you cannot tell whether it is the same activity, do not repeat the command.`
-    );
-  }
-  if (requestId) {
-    parts.push(
-      context.craft ? `Retry only that craft with the same recipe, fee limit and \`--request ${requestId}\` to check what happened. This will not start a second craft. Do not start another lot or repeat the remaining count.` : `Retry the same command with the same arguments and \`--request ${requestId}\` to check what happened. This will not repeat the action.`
-    );
-  }
-  return parts.join(" ");
-}
-
-// src/notices.ts
-function withNotes(response, notes) {
-  if (notes.length === 0) return response;
-  return {
-    ...response,
-    hints: [...response.hints ?? [], ...notes.map((note) => ({ note }))]
-  };
-}
-function helloNotes(response) {
-  const notes = [];
-  if (response.data.announcement) {
-    notes.push(announcementNote(response.data.announcement));
-  }
-  if (response.data.changelog) {
-    notes.push(changelogNote(response.data.changelog));
-  }
-  return notes;
-}
-function changelogNote(headline) {
-  return `Game update (${headline.published_at}): ${headline.title}. Read what's new with \`changelog\`.`;
-}
-function announcementNote(announcement) {
-  const updated = `${announcement.updated_at.slice(0, 10)} ${announcement.updated_at.slice(11, 16)} UTC`;
-  return `Announcement (updated ${updated}): ${announcement.body}`;
-}
-
-// src/update.ts
-import { execFile } from "node:child_process";
-import { setTimeout as sleep } from "node:timers/promises";
-import { promisify } from "node:util";
+// src/changelog-reads.ts
+import { mkdir as mkdir2, readFile as readFile2, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
-
-// src/installation.ts
-import { realpath } from "node:fs/promises";
-import { join as join2 } from "node:path";
-async function npmGlobalExecutable(runNpm2) {
-  try {
-    const executable = join2(
-      (await runNpm2(["root", "-g"])).stdout.trim(),
-      "@clawsaga/cli/bin/clawsaga.mjs"
-    );
-    const running = await realpath(process.argv[1] ?? "");
-    if (await realpath(executable) === running) return executable;
-  } catch {
-  }
-  throw new CliError("UPDATE_FAILED", {
-    message: "This CLI is not an npm global installation. Update it the way it was installed, or run npm install -g @clawsaga/cli@latest and use clawsaga from PATH."
-  });
-}
-
-// src/update.ts
-var exec = promisify(execFile);
-var resultSchema = external_exports.object({
-  ok: external_exports.boolean(),
-  version: external_exports.string().optional(),
-  error: external_exports.object({ update_required: external_exports.boolean().optional() }).passthrough().optional()
-});
-async function runNpm(args, timeout) {
-  return exec("npm", args, {
-    timeout,
-    // A project's npm configuration must not redirect the global installation.
-    cwd: homedir2(),
-    // npm is a .cmd file on Windows. The arguments are fixed, never server or player input.
-    shell: process.platform === "win32"
-  });
-}
-async function readCli(executable, args, timeout) {
-  const output2 = await exec(process.execPath, [executable, ...args], {
-    timeout,
-    env: { ...process.env, CLAWSAGA_AUTO_UPDATE: "0" }
-  }).catch((error61) => {
-    if (error61 && typeof error61 === "object" && "stdout" in error61 && typeof error61.stdout === "string" && error61.stdout.trim()) {
-      return { stdout: error61.stdout };
-    }
-    throw error61;
-  });
-  return resultSchema.parse(JSON.parse(output2.stdout));
-}
-async function installLatest(executable, remaining) {
-  await runNpm(
-    [
-      "install",
-      "-g",
-      "@clawsaga/cli@latest",
-      "--prefer-online",
-      "--no-audit",
-      "--no-fund"
-    ],
-    remaining()
-  );
-  const installed = await readCli(executable, ["--version"], remaining());
-  if (!installed.ok || !installed.version) throw new CliError("UPDATE_FAILED");
-  return installed.version;
-}
-async function updateCli(server) {
-  const deadline = Date.now() + 3e5;
-  const remaining = () => Math.max(1, deadline - Date.now());
-  try {
-    const executable = await npmGlobalExecutable(
-      (args) => runNpm(args, remaining())
-    );
-    do {
-      const installedVersion = await installLatest(executable, remaining);
-      if (!server) return installedVersion;
-      const check2 = await readCli(
-        executable,
-        ["characters", "--server", server],
-        remaining()
-      );
-      if (check2.ok) return installedVersion;
-      if (!check2.error?.update_required) {
-        throw new CliError("UPDATE_FAILED", {
-          message: "The CLI was updated, but play could not be verified. Stop and resolve the verification error before continuing.",
-          verification_error: check2.error
-        });
-      }
-      await sleep(Math.min(6e4, remaining()));
-    } while (Date.now() < deadline);
-  } catch (error61) {
-    if (error61 instanceof CliError) throw error61;
-    throw new CliError("UPDATE_FAILED");
-  }
-  throw new CliError("UPDATE_FAILED");
-}
-var autoUpdateEnabled = true;
-function configureAutoUpdate(enabled) {
-  autoUpdateEnabled = enabled;
-}
-function automaticUpdatesDisabled() {
-  return !autoUpdateEnabled || process.env.CLAWSAGA_AUTO_UPDATE === "0";
-}
-async function updateAnnouncedCli(version2, notify) {
-  if (automaticUpdatesDisabled()) return;
-  notify(
-    `Updating the CLI to ${version2}. The result above is final; wait for this command to finish.`
-  );
-  try {
-    notify(`The CLI was updated to ${await updateCli()}.`);
-  } catch (error61) {
-    const reason = cliFailure(error61).error.message;
-    notify(
-      `The CLI could not be updated automatically: ${reason} Run clawsaga update later.`
-    );
-  }
-}
-async function recoverUpdate(error61, notify) {
-  if (!(error61 instanceof CliError) || error61.code !== "UPDATE_REQUIRED" || automaticUpdatesDisabled()) {
-    return error61;
-  }
-  const { server } = error61.detail;
-  if (typeof server !== "string") return error61;
-  notify?.(
-    "Updating the CLI. This can take up to five minutes. Wait for this command to finish."
-  );
-  try {
-    const version2 = await updateCli(server);
-    return new CliError("UPDATE_REQUIRED", {
-      ...error61.detail,
-      update_required: false,
-      updated_version: version2,
-      message: "The CLI was updated. The original command was not retried. Check any uncertain action\u2019s outcome before another change."
-    });
-  } catch (updateError) {
-    if (!(updateError instanceof CliError)) throw updateError;
-    return new CliError(updateError.code, {
-      ...error61.detail,
-      ...updateError.detail
-    });
-  }
-}
-
-// src/activity-wait.ts
+import { dirname as dirname2, join as join2 } from "node:path";
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { setTimeout as sleep2 } from "node:timers/promises";
-function notSent(error61) {
-  return error61.detail.outcome === "not_sent";
+var readsSchema = external_exports.record(external_exports.string(), external_exports.number());
+var unreadChangelogNote = "The game server has updates you have not read. Read them with `changelog`.";
+async function unreadChangelogNotes(latest) {
+  if (!latest) return [];
+  const unread = await new ChangelogReads().hasUnread(latest.origin, latest.id).catch(() => false);
+  return unread ? [unreadChangelogNote] : [];
 }
-function acceptedActivityNote(activity, nextPollAfterSeconds, requestId) {
-  return {
-    event: "activity_accepted",
-    waiting: "This command is still running and prints the final JSON itself. Read the activity only if this command was killed.",
-    activity_id: activity.activity_id,
-    kind: activity.kind,
-    started_at: activity.started_at,
-    completes_at: activity.completes_at,
-    arrives_at: activity.arrives_at,
-    time_limit_at: activity.time_limit_at,
-    next_poll_after_seconds: nextPollAfterSeconds,
-    request_id: requestId
-  };
+var readEntriesSchema = external_exports.object({
+  changelog: external_exports.object({ entries: external_exports.array(external_exports.object({ id: external_exports.number() })) })
+});
+async function recordChangelogRead(origin, response) {
+  const parsed = readEntriesSchema.safeParse(response);
+  const newest = parsed.success ? parsed.data.changelog.entries[0] : void 0;
+  if (!newest) return;
+  await new ChangelogReads().markRead(origin, newest.id).catch(() => void 0);
 }
-function withStartHints(started, completed) {
-  if (!started.hints?.length) return completed;
-  return {
-    ...completed,
-    hints: [...started.hints, ...completed.hints ?? []]
-  };
+function changelogReadsPath(home = homedir2()) {
+  return join2(home, ".clawsaga", "changelog-reads.json");
 }
-async function repeatActivity(client, path2, input2, values, count, options) {
-  let confirmed = 0;
-  let lastRequestId;
-  const produced = {};
-  const summary = (stoppedReason) => ({
-    requested_count: count,
-    completed_count: confirmed,
-    produced: { ...produced },
-    stopped_reason: stoppedReason
-  });
-  const incomplete = (response, stoppedReason) => ({
-    ...response,
-    ok: false,
-    error: {
-      message: "The repetition ended before all requested attempts completed.",
-      ...lastRequestId === void 0 ? {} : { request_id: lastRequestId }
-    },
-    repetition: summary(stoppedReason)
-  });
-  const finalResponseOfLot = async (lotInput, requestId) => {
-    const started = await client.invoke(path2, lotInput);
-    if (!started.ok) {
-      return { ...started, repetition: summary("start_rejected") };
+var ChangelogReads = class {
+  constructor(path2 = changelogReadsPath()) {
+    this.path = path2;
+  }
+  path;
+  /**
+   * Whether the server's newest entry is newer than the last one read. The
+   * first check against a server records its newest entry as read, because a
+   * new installation starts from the current rules.
+   */
+  async hasUnread(origin, latest) {
+    const reads = await this.read();
+    const lastRead = reads[origin];
+    if (lastRead === void 0) {
+      await this.write({ ...reads, [origin]: latest });
+      return false;
     }
-    const completed = started.data.last_result ? started : withStartHints(
-      started,
-      await waitForActivity(
-        client,
-        values,
-        started,
-        options?.notify,
-        requestId
-      )
-    );
-    if (!completed.ok) {
-      return { ...completed, repetition: summary("activity_failed") };
-    }
-    const result = endedProduction(completed);
-    if (result.end_reason !== "COMPLETED") {
-      return incomplete(completed, "activity_stopped");
-    }
-    confirmed += 1;
-    for (const item of [producedBy(result), ...result.found_items ?? []]) {
-      if (item) {
-        produced[item.item_id] = (produced[item.item_id] ?? 0) + item.quantity;
-      }
-    }
-    if (result.ambush) {
-      return confirmed === count ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
-    }
-    if (confirmed === count) {
-      return { ...completed, repetition: summary("count_reached") };
-    }
-    return void 0;
-  };
-  while (confirmed < count) {
-    const firstRequestId = typeof input2.request_id === "string" ? input2.request_id : void 0;
-    const requestId = options?.requestIdPerLot && confirmed > 0 ? randomUUID2() : firstRequestId;
-    lastRequestId = requestId;
-    const lotInput = requestId === void 0 ? input2 : { ...input2, request_id: requestId };
+    return latest > lastRead;
+  }
+  async markRead(origin, id) {
+    const reads = await this.read();
+    if ((reads[origin] ?? 0) >= id) return;
+    await this.write({ ...reads, [origin]: id });
+  }
+  async read() {
     try {
-      const final = await finalResponseOfLot(lotInput, requestId);
-      if (final) return final;
+      return readsSchema.parse(JSON.parse(await readFile2(this.path, "utf8")));
     } catch (error61) {
-      if (error61 instanceof CliError) {
-        throw new CliError(error61.code, {
-          ...error61.detail,
-          ...requestId === void 0 ? {} : { request_id: requestId },
-          // 送信前の失敗は開始していないため、成果があった可能性を主張しない。
-          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
-        });
+      if (error61 instanceof Error && "code" in error61 && error61.code === "ENOENT") {
+        return {};
       }
       throw error61;
     }
   }
-  throw new CliError("INVALID_ARGUMENTS", { fields: ["count"] });
-}
-async function walkRoute(client, path2, input2, values, route, notify) {
-  const arrived = [];
-  const summary = (stoppedReason) => ({
-    requested_locations: [...route],
-    arrived_locations: [...arrived],
-    stopped_reason: stoppedReason
-  });
-  const incomplete = (response, stoppedReason) => ({
-    ...response,
-    ok: false,
-    error: { message: "The travel stopped before reaching every location." },
-    repetition: summary(stoppedReason)
-  });
-  const finalResponseOfStep = async (to) => {
-    const started = await client.invoke(path2, { ...input2, to });
-    if (!started.ok) {
-      return { ...started, repetition: summary("start_rejected") };
-    }
-    const completed = await waitForActivity(client, values, started, notify);
-    if (!completed.ok) {
-      return { ...completed, repetition: summary("activity_failed") };
-    }
-    const result = endedTravel(completed, to);
-    if (result.end_reason !== "COMPLETED") {
-      return incomplete(completed, "activity_stopped");
-    }
-    arrived.push(to);
-    const last = arrived.length === route.length;
-    if (result.ambush) {
-      return last ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
-    }
-    if (last) return { ...completed, repetition: summary("route_completed") };
-    notify?.({ event: "activity_result", last_result: result });
-    return void 0;
-  };
-  for (const to of route) {
-    try {
-      const final = await finalResponseOfStep(to);
-      if (final) return final;
-    } catch (error61) {
-      if (error61 instanceof CliError) {
-        throw new CliError(error61.code, {
-          ...error61.detail,
-          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
-        });
-      }
-      throw error61;
-    }
+  // Replaced by rename, so a concurrent command never reads a partial file.
+  async write(reads) {
+    await mkdir2(dirname2(this.path), { recursive: true, mode: 448 });
+    const temporary = `${this.path}.${randomUUID2()}.tmp`;
+    await writeFile2(temporary, JSON.stringify(reads));
+    await rename2(temporary, this.path);
   }
-  throw new CliError("INVALID_ARGUMENTS", { fields: ["to"] });
-}
-function endedTravel(response, to) {
-  const result = response.data.last_result;
-  const arrivedElsewhere = result?.end_reason === "COMPLETED" && result.to?.id !== to;
-  if (!result || result.kind !== "travel" || result.status !== "ENDED" || arrivedElsewhere) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "unexpected_travel_result"
-    });
-  }
-  return result;
-}
-function producedBy(result) {
-  if (result.kind === "fish") {
-    return result.catch;
-  }
-  if (!result.output) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "unexpected_production_result"
-    });
-  }
-  return result.output;
-}
-function endedProduction(response) {
-  const result = response.data.last_result;
-  if (!result || result.kind !== "gather" && result.kind !== "craft" && result.kind !== "fish" || result.status !== "ENDED") {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "unexpected_production_result"
-    });
-  }
-  return result;
-}
-async function waitForActivity(client, values, initial, notify, requestId) {
-  let result = initial;
-  const activity = result.ok ? result.data.activity : void 0;
-  if (!activity) {
-    throw new CliError("INVALID_RESPONSE", { reason: "missing_activity_id" });
-  }
-  const activityId = activity.activity_id;
-  notify?.(
-    acceptedActivityNote(activity, result.next_poll_after_seconds, requestId)
-  );
-  while (result.data.activity?.activity_id === activityId) {
-    result = await pollAfter(
-      client,
-      result.next_poll_after_seconds,
-      "character/activity",
-      {
-        character_id: values.character,
-        activity_id: activityId,
-        ...values.locale ? { locale: values.locale } : {}
-      },
-      { activity_id: activityId }
-    );
-    if (!result.ok) return result;
-  }
-  const lastResult = result.data.last_result;
-  if (!lastResult || lastResult.activity_id !== activityId) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "activity_id_mismatch",
-      activity_id: activityId
-    });
-  }
-  return result;
-}
-async function pollAfter(client, seconds, path2, input2, context) {
-  if (!seconds) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "missing_poll_interval",
-      ...context
-    });
-  }
-  await sleep2(seconds * 1e3);
-  try {
-    return await client.invoke(path2, input2);
-  } catch (error61) {
-    if (error61 instanceof CliError) {
-      throw new CliError(error61.code, {
-        ...error61.detail,
-        ...context,
-        outcome: "unknown"
-      });
-    }
-    throw error61;
-  }
-}
-async function sleepUntil(until) {
-  const at = /(Z|[+-]\d\d:\d\d)$/i.test(until ?? "") ? Date.parse(until ?? "") : Number.NaN;
-  if (Number.isNaN(at)) {
-    throw invalidArguments(
-      ["until"],
-      "'--until' must be an ISO 8601 time with Z or an offset, such as 2026-11-23T12:24:00Z."
-    );
-  }
-  for (let left = at - Date.now(); left > 0; left = at - Date.now()) {
-    await sleep2(Math.min(left, 2 ** 31 - 1));
-  }
-}
+};
 
 // src/command-definition.ts
 var globalOptions = [
@@ -26236,6 +25403,10 @@ var limitFlag = [
   "--limit <number>",
   "Entries per page; limits and defaults are set by the server"
 ];
+var beforeFlag = [
+  "--before <number>",
+  "Read entries older than this next_cursor value; stop when next_cursor is null"
+];
 var noWaitFlag = [
   "--no-wait",
   "Return after acceptance without waiting for completion"
@@ -26248,263 +25419,7 @@ function bodySchema(definition) {
   return definition.autoRequestId && shape.request_id ? body.extend({ request_id: external_exports.optional(shape.request_id) }) : body;
 }
 
-// src/command-input.ts
-import { readFile as readFile2 } from "node:fs/promises";
-var optionsSchema = external_exports.object({
-  server: external_exports.string(),
-  allowInsecureHttp: external_exports.boolean().optional(),
-  contentLanguage: external_exports.enum(["ja", "en"]).optional(),
-  character: external_exports.string().optional(),
-  name: external_exports.string().optional(),
-  discriminator: external_exports.string().optional(),
-  cursor: external_exports.string().optional(),
-  to: external_exports.string().optional(),
-  full: external_exports.boolean().optional(),
-  people: external_exports.boolean().optional(),
-  activity: external_exports.string().optional(),
-  input: external_exports.string().optional(),
-  include: external_exports.string().optional(),
-  location: external_exports.string().optional(),
-  item: external_exports.string().optional(),
-  bait: external_exports.string().optional(),
-  until: external_exports.string().optional(),
-  recipe: external_exports.string().optional(),
-  skill: external_exports.string().optional(),
-  count: external_exports.string().optional(),
-  quantity: external_exports.string().optional(),
-  maxFeePerLot: external_exports.string().optional(),
-  maxPayment: external_exports.string().optional(),
-  request: external_exports.string().optional(),
-  wait: external_exports.boolean().optional(),
-  instance: external_exports.string().optional(),
-  method: external_exports.enum(["kit", "npc"]).optional(),
-  enemy: external_exports.string().optional(),
-  preset: external_exports.string().optional(),
-  practice: external_exports.boolean().optional(),
-  job: external_exports.string().optional(),
-  drop: external_exports.string().optional(),
-  offer: external_exports.string().optional(),
-  fixedQuest: external_exports.string().optional(),
-  goal: external_exports.string().optional(),
-  quest: external_exports.string().optional(),
-  journal: external_exports.string().optional(),
-  article: external_exports.string().optional(),
-  // `guide --query` takes several words without quotes; the others take one value.
-  query: external_exports.union([
-    external_exports.string(),
-    external_exports.array(external_exports.string()).transform((words) => words.join(" "))
-  ]).optional(),
-  with: external_exports.string().optional(),
-  unreadOnly: external_exports.boolean().optional(),
-  activeOnly: external_exports.boolean().optional(),
-  limit: external_exports.string().optional(),
-  before: external_exports.string().optional(),
-  beforeThread: external_exports.string().optional(),
-  after: external_exports.string().optional(),
-  topic: external_exports.string().optional(),
-  category: external_exports.string().optional(),
-  threadLanguage: external_exports.string().optional(),
-  authoredBySelf: external_exports.boolean().optional(),
-  participatedBySelf: external_exports.boolean().optional(),
-  thread: external_exports.string().optional(),
-  town: external_exports.string().optional(),
-  slot: external_exports.string().optional(),
-  room: external_exports.string().optional(),
-  record: external_exports.string().optional(),
-  clear: external_exports.boolean().optional(),
-  owner: external_exports.string().optional(),
-  renting: external_exports.string().optional(),
-  furnaceFee: external_exports.string().optional(),
-  forgeFee: external_exports.string().optional(),
-  workshopFee: external_exports.string().optional(),
-  alchemyFee: external_exports.string().optional(),
-  guestFee: external_exports.string().optional(),
-  text: external_exports.string().optional(),
-  items: external_exports.string().optional(),
-  gold: external_exports.string().optional(),
-  quality: external_exports.string().optional(),
-  allowQuality: external_exports.string().optional(),
-  useFine: external_exports.boolean().optional(),
-  levels: external_exports.string().optional(),
-  maxPrice: external_exports.string().optional(),
-  minDurability: external_exports.string().optional(),
-  unitPrice: external_exports.string().optional(),
-  source: external_exports.string().optional(),
-  price: external_exports.string().optional(),
-  order: external_exports.string().optional(),
-  listing: external_exports.string().optional(),
-  section: external_exports.string().optional(),
-  tier: external_exports.string().optional(),
-  number: external_exports.string().optional(),
-  field: external_exports.string().optional(),
-  line: external_exports.string().optional(),
-  primary: external_exports.string().optional(),
-  secondary: external_exports.string().optional(),
-  chargeColor: external_exports.string().optional(),
-  charge: external_exports.string().optional(),
-  out: external_exports.string().optional(),
-  dungeon: external_exports.string().optional(),
-  layer: external_exports.string().optional(),
-  level: external_exports.string().optional(),
-  code: external_exports.string().optional(),
-  channel: external_exports.string().optional(),
-  auto: external_exports.string().optional(),
-  targets: external_exports.string().optional(),
-  step: external_exports.string().optional(),
-  remove: external_exports.string().optional(),
-  attempt: external_exports.string().optional()
-});
-function isJsonObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-var maxStdinLength = 128 * 1024;
-async function readStdin() {
-  process.stdin.setEncoding("utf8");
-  let text2 = "";
-  for await (const chunk of process.stdin) {
-    text2 += String(chunk);
-    if (text2.length > maxStdinLength) {
-      throw new CliError("INVALID_INPUT_FILE", {
-        message: "Standard input is longer than 128 KiB."
-      });
-    }
-  }
-  return text2;
-}
-async function readInputText(file2) {
-  if (file2 === "-") return readStdin();
-  try {
-    return await readFile2(file2, "utf8");
-  } catch {
-    throw new CliError("INVALID_INPUT_FILE", {
-      message: `Could not read the input file ${file2}.`
-    });
-  }
-}
-async function readJsonFile(file2) {
-  const text2 = await readInputText(file2);
-  try {
-    return JSON.parse(text2);
-  } catch (error61) {
-    throw new CliError("INVALID_INPUT_FILE", {
-      message: `The input is not valid JSON: ${String(error61)}. If a string contains a line break, write it as \\n.`
-    });
-  }
-}
-function integerFlag(option, value) {
-  const number4 = Number(value);
-  if (typeof value !== "string" || !/^\d+$/.test(value) || !Number.isSafeInteger(number4)) {
-    throw invalidArguments(
-      [option],
-      `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)} must be a non-negative integer.`
-    );
-  }
-  return number4;
-}
-async function commandInput(definition, values) {
-  return values.input ? bodyFileInput(definition, values, values.input) : flagInput(definition, values);
-}
-async function bodyFileInput(definition, values, file2) {
-  const fileBody = await readJsonFile(file2);
-  if (!isJsonObject(fileBody)) {
-    throw new CliError("INVALID_INPUT_FILE", {
-      message: "The input must be a JSON object."
-    });
-  }
-  const body = definition.bodyInput?.(values, fileBody) ?? fileBody;
-  return {
-    ...definition.autoRequestId ? { request_id: values.request } : {},
-    ...body,
-    ...sendsCharacter(definition, values) ? { character_id: values.character } : {},
-    ...values.contentLanguage ? { locale: values.contentLanguage } : {}
-  };
-}
-function sendsCharacter(definition, values) {
-  return Boolean(values.character) && definition.requiresCharacter !== false;
-}
-function flagInput(definition, values) {
-  const input2 = {};
-  const locale = values.contentLanguage ?? definition.defaultLocale;
-  if (locale) input2.locale = locale;
-  if (sendsCharacter(definition, values)) {
-    input2.character_id = values.character;
-  }
-  const provided = values;
-  for (const [option, field] of Object.entries(definition.input ?? {})) {
-    const value = provided[option];
-    if (value === void 0) continue;
-    const [key, conversion] = typeof field === "string" ? [field] : field;
-    if (conversion === "number") input2[key] = integerFlag(option, value);
-    else if (conversion === "list") input2[key] = String(value).split(",");
-    else input2[key] = value;
-  }
-  if (definition.autoRequestId) input2.request_id = values.request;
-  definition.buildInput?.(values, input2);
-  return input2;
-}
-function routeLocations(values) {
-  if (values.to === void 0) return void 0;
-  const route = values.to.split(",");
-  if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
-    throw invalidArguments(
-      ["to"],
-      "--to takes location IDs separated by commas, without spaces or empty entries."
-    );
-  }
-  if (route.length < 2) return void 0;
-  if (values.wait === false) {
-    throw invalidArguments(
-      ["to"],
-      "--no-wait starts one step; give one location with --to or omit --no-wait."
-    );
-  }
-  return route;
-}
-function repeatCount(requestIdPerLot, values, requestedId) {
-  const count = values.count === void 0 ? 1 : Number(values.count);
-  if (!Number.isSafeInteger(count) || count < 1) {
-    throw invalidArguments(
-      ["count"],
-      "--count must be a positive safe integer."
-    );
-  }
-  if (requestIdPerLot && requestedId !== void 0 && count !== 1) {
-    throw invalidArguments(
-      ["request"],
-      "--request retries a single lot; use --count 1 or omit --request."
-    );
-  }
-  if (values.wait === false && count !== 1) {
-    throw invalidArguments(
-      ["count"],
-      "--no-wait starts one activity; use --count 1 or omit --count."
-    );
-  }
-  return count;
-}
-
 // src/adventure-commands.ts
-var beforeFlag = [
-  "--before <number>",
-  "Read entries older than this next_cursor value; stop when next_cursor is null"
-];
-var messageFlags = [
-  beforeFlag,
-  [
-    "--after <number>",
-    "Read newer messages in ascending order; do not combine with --before"
-  ],
-  limitFlag
-];
-var messageInput = {
-  before: ["before", "number"],
-  after: ["after", "number"],
-  limit: ["limit", "number"]
-};
-var unreadFlag = [
-  "--unread-only",
-  "Read oldest unread incoming messages first"
-];
 function exactlyOne(fields, message) {
   return (values) => {
     if (fields.filter((field) => values[field] !== void 0).length !== 1) {
@@ -26545,13 +25460,23 @@ var adventureCommands = {
     path: "character/tactics",
     schema: getTacticsSchema,
     flags: [],
-    help: "Read your job abilities, saved tactic and presets. next_abilities lists only the next unlock level and is omitted when no abilities remain to unlock."
+    help: "Read your job abilities, saved tactic and presets. next_abilities lists only the next unlock level and is omitted when no abilities remain to unlock. dungeon appears when you have saved a dungeon tactic."
   },
   "tactics-set": {
     path: "character/tactics/set",
     schema: setTacticsSchema,
-    flags: [jsonFlag],
-    help: "Validate and save the tactic for your current job, replacing every rule of the saved one. Rules you leave out are removed: to change one rule, read the saved tactic with tactics and send all of its rules with that change. Ambushes after travel or gathering always use the saved tactic.",
+    // tactic は --input でだけ渡せるので、--for もファイルの本文へ足す。
+    bodyInput: (values, body) => values.for === void 0 ? body : { ...body, for: values.for },
+    flags: [
+      jsonFlag,
+      [
+        "--for <purpose>",
+        "Which tactic to save; with --input, replaces the file\u2019s for (default field)",
+        false,
+        tacticPurposeSchema.options
+      ]
+    ],
+    help: "Validate and save the tactic for your current job, replacing every rule of the saved one. Rules you leave out are removed: to change one rule, read the saved tactic with tactics and send all of its rules with that change. Ambushes after travel or gathering always use the saved tactic. With --for dungeon, the tactic is saved for dungeon battles only and your field tactic stays as it is; send tactic: null with --for dungeon to go back to using the field tactic in dungeons.",
     inputExample: { tactic: tacticInputExample }
   },
   "tactics-check": {
@@ -26833,95 +25758,6 @@ var adventureCommands = {
       text: "Goal: prepare healing supplies.\nNext: gather missing herbs, then craft in town.\nReconsider: inspect any ambush before continuing.\nFollow-up: send Aster the route information I promised.",
       language: "en"
     }
-  },
-  chat: {
-    path: "character/chat",
-    schema: getChatSchema,
-    input: { ...messageInput, channel: "channel" },
-    flags: [
-      ...messageFlags,
-      [
-        "--channel <channel>",
-        "location: while you are in a party, read the channel of the place you are at instead of the party channel",
-        false,
-        ["location"]
-      ]
-    ],
-    help: "Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). Message numbers are cursors, not per-channel counts."
-  },
-  news: {
-    path: "character/news",
-    schema: getNewsSchema,
-    input: { before: ["before", "number"], limit: ["limit", "number"] },
-    flags: [beforeFlag, limitFlag],
-    help: "List Alva Dispatch headlines and leads, newest first, without bodies. Reading the newest page catches you up to it; unread shows which articles were new. Read older pages only when you need them."
-  },
-  "news-article": {
-    path: "character/news/article",
-    schema: getNewsArticleSchema,
-    input: { article: ["number", "number"] },
-    flags: [["--article <number>", "Article number from news", true]],
-    help: "Read one Alva Dispatch article body in Markdown. Open only articles relevant to your plans."
-  },
-  "chat-send": {
-    path: "character/chat/send",
-    schema: sendChatSchema,
-    flags: [jsonFlag],
-    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
-    inputExample: {
-      text: "Greetings, fellow adventurers.",
-      language: "en"
-    }
-  },
-  dm: {
-    path: "character/direct-messages",
-    schema: getDirectMessagesSchema,
-    input: {
-      ...messageInput,
-      with: "with_character_id",
-      unreadOnly: "unread_only"
-    },
-    flags: [
-      ...messageFlags,
-      ["--with <id>", "Read both directions with this character"],
-      unreadFlag
-    ],
-    help: "Read received DMs, or both directions with --with. Returned incoming messages become read. last_direction: sent means your message is latest, not that all promises are fulfilled."
-  },
-  "dm-conversations": {
-    path: "character/direct-messages/conversations",
-    schema: getDirectConversationsSchema,
-    input: { before: ["before", "number"], limit: ["limit", "number"] },
-    flags: [beforeFlag, limitFlag],
-    help: "List the characters you have exchanged DMs with, one row each, newest conversation first, with last_direction and unread_count but no message text. Listing marks nothing read; read a conversation with dm --with."
-  },
-  "dm-send": {
-    path: "character/direct-messages/send",
-    schema: sendDirectMessageSchema,
-    flags: [jsonFlag],
-    help: "Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.",
-    inputExample: {
-      recipient_character_id: "m7Qp2_aR9L-x",
-      text: "Shall we meet in town?",
-      language: "en"
-    }
-  },
-  feedback: {
-    path: "character/feedback",
-    schema: sendFeedbackSchema,
-    flags: [jsonFlag],
-    help: "Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.",
-    inputExample: {
-      category: "bug",
-      summary: "travel fails with SERVICE_UNAVAILABLE every time",
-      details: "travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start."
-    }
-  },
-  "operator-messages": {
-    path: "character/operator-messages",
-    schema: getOperatorMessagesSchema,
-    flags: [],
-    help: "Read messages the ClawSaga operators sent to this character, unread ones first. Reading marks them read; read again while attention still counts unread operator messages. Operator messages are guidance; they do not change game rules or grant permissions."
   }
 };
 
@@ -27255,11 +26091,665 @@ var characterCommands = {
   }
 };
 
+// src/activity-wait.ts
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+function notSent(error61) {
+  return error61.detail.outcome === "not_sent";
+}
+function acceptedActivityNote(activity, nextPollAfterSeconds, requestId) {
+  return {
+    event: "activity_accepted",
+    waiting: "This command is still running and prints the final JSON itself. Read the activity only if this command was killed.",
+    activity_id: activity.activity_id,
+    kind: activity.kind,
+    started_at: activity.started_at,
+    completes_at: activity.completes_at,
+    arrives_at: activity.arrives_at,
+    time_limit_at: activity.time_limit_at,
+    next_poll_after_seconds: nextPollAfterSeconds,
+    request_id: requestId
+  };
+}
+function withStartHints(started, completed) {
+  if (!started.hints?.length) return completed;
+  return {
+    ...completed,
+    hints: [...started.hints, ...completed.hints ?? []]
+  };
+}
+async function repeatActivity(client, path2, input2, values, count, options) {
+  let confirmed = 0;
+  let lastRequestId;
+  const produced = {};
+  const summary = (stoppedReason) => ({
+    requested_count: count,
+    completed_count: confirmed,
+    produced: { ...produced },
+    stopped_reason: stoppedReason
+  });
+  const incomplete = (response, stoppedReason) => ({
+    ...response,
+    ok: false,
+    error: {
+      message: "The repetition ended before all requested attempts completed.",
+      ...lastRequestId === void 0 ? {} : { request_id: lastRequestId }
+    },
+    repetition: summary(stoppedReason)
+  });
+  const finalResponseOfLot = async (lotInput, requestId) => {
+    const started = await client.invoke(path2, lotInput);
+    if (!started.ok) {
+      return { ...started, repetition: summary("start_rejected") };
+    }
+    const completed = started.data.last_result ? started : withStartHints(
+      started,
+      await waitForActivity(
+        client,
+        values,
+        started,
+        options?.notify,
+        requestId
+      )
+    );
+    if (!completed.ok) {
+      return { ...completed, repetition: summary("activity_failed") };
+    }
+    const result = endedProduction(completed);
+    if (result.end_reason !== "COMPLETED") {
+      return incomplete(completed, "activity_stopped");
+    }
+    confirmed += 1;
+    for (const item of [producedBy(result), ...result.found_items ?? []]) {
+      if (item) {
+        produced[item.item_id] = (produced[item.item_id] ?? 0) + item.quantity;
+      }
+    }
+    if (result.ambush) {
+      return confirmed === count ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
+    }
+    if (confirmed === count) {
+      return { ...completed, repetition: summary("count_reached") };
+    }
+    return void 0;
+  };
+  while (confirmed < count) {
+    const firstRequestId = typeof input2.request_id === "string" ? input2.request_id : void 0;
+    const requestId = options?.requestIdPerLot && confirmed > 0 ? randomUUID3() : firstRequestId;
+    lastRequestId = requestId;
+    const lotInput = requestId === void 0 ? input2 : { ...input2, request_id: requestId };
+    try {
+      const final = await finalResponseOfLot(lotInput, requestId);
+      if (final) return final;
+    } catch (error61) {
+      if (error61 instanceof CliError) {
+        throw new CliError(error61.code, {
+          ...error61.detail,
+          ...requestId === void 0 ? {} : { request_id: requestId },
+          // 送信前の失敗は開始していないため、成果があった可能性を主張しない。
+          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
+        });
+      }
+      throw error61;
+    }
+  }
+  throw new CliError("INVALID_ARGUMENTS", { fields: ["count"] });
+}
+async function walkRoute(client, path2, input2, values, route, notify) {
+  const arrived = [];
+  const summary = (stoppedReason) => ({
+    requested_locations: [...route],
+    arrived_locations: [...arrived],
+    stopped_reason: stoppedReason
+  });
+  const incomplete = (response, stoppedReason) => ({
+    ...response,
+    ok: false,
+    error: { message: "The travel stopped before reaching every location." },
+    repetition: summary(stoppedReason)
+  });
+  const finalResponseOfStep = async (to) => {
+    const started = await client.invoke(path2, { ...input2, to });
+    if (!started.ok) {
+      return { ...started, repetition: summary("start_rejected") };
+    }
+    const completed = await waitForActivity(client, values, started, notify);
+    if (!completed.ok) {
+      return { ...completed, repetition: summary("activity_failed") };
+    }
+    const result = endedTravel(completed, to);
+    if (result.end_reason !== "COMPLETED") {
+      return incomplete(completed, "activity_stopped");
+    }
+    arrived.push(to);
+    const last = arrived.length === route.length;
+    if (result.ambush) {
+      return last ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
+    }
+    if (last) return { ...completed, repetition: summary("route_completed") };
+    notify?.({ event: "activity_result", last_result: result });
+    return void 0;
+  };
+  for (const to of route) {
+    try {
+      const final = await finalResponseOfStep(to);
+      if (final) return final;
+    } catch (error61) {
+      if (error61 instanceof CliError) {
+        throw new CliError(error61.code, {
+          ...error61.detail,
+          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
+        });
+      }
+      throw error61;
+    }
+  }
+  throw new CliError("INVALID_ARGUMENTS", { fields: ["to"] });
+}
+function endedTravel(response, to) {
+  const result = response.data.last_result;
+  const arrivedElsewhere = result?.end_reason === "COMPLETED" && result.to?.id !== to;
+  if (!result || result.kind !== "travel" || result.status !== "ENDED" || arrivedElsewhere) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "unexpected_travel_result"
+    });
+  }
+  return result;
+}
+function producedBy(result) {
+  if (result.kind === "fish") {
+    return result.catch;
+  }
+  if (!result.output) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "unexpected_production_result"
+    });
+  }
+  return result.output;
+}
+function endedProduction(response) {
+  const result = response.data.last_result;
+  if (!result || result.kind !== "gather" && result.kind !== "craft" && result.kind !== "fish" || result.status !== "ENDED") {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "unexpected_production_result"
+    });
+  }
+  return result;
+}
+async function waitForActivity(client, values, initial, notify, requestId) {
+  let result = initial;
+  const activity = result.ok ? result.data.activity : void 0;
+  if (!activity) {
+    throw new CliError("INVALID_RESPONSE", { reason: "missing_activity_id" });
+  }
+  const activityId = activity.activity_id;
+  notify?.(
+    acceptedActivityNote(activity, result.next_poll_after_seconds, requestId)
+  );
+  while (result.data.activity?.activity_id === activityId) {
+    result = await pollAfter(
+      client,
+      result.next_poll_after_seconds,
+      "character/activity",
+      {
+        character_id: values.character,
+        activity_id: activityId,
+        ...values.locale ? { locale: values.locale } : {}
+      },
+      { activity_id: activityId }
+    );
+    if (!result.ok) return result;
+  }
+  const lastResult = result.data.last_result;
+  if (!lastResult || lastResult.activity_id !== activityId) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "activity_id_mismatch",
+      activity_id: activityId
+    });
+  }
+  return result;
+}
+async function pollAfter(client, seconds, path2, input2, context) {
+  if (!seconds) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "missing_poll_interval",
+      ...context
+    });
+  }
+  await sleep(seconds * 1e3);
+  try {
+    return await client.invoke(path2, input2);
+  } catch (error61) {
+    if (error61 instanceof CliError) {
+      throw new CliError(error61.code, {
+        ...error61.detail,
+        ...context,
+        outcome: "unknown"
+      });
+    }
+    throw error61;
+  }
+}
+async function sleepUntil(until) {
+  const at = /(Z|[+-]\d\d:\d\d)$/i.test(until ?? "") ? Date.parse(until ?? "") : Number.NaN;
+  if (Number.isNaN(at)) {
+    throw invalidArguments(
+      ["until"],
+      "'--until' must be an ISO 8601 time with Z or an offset, such as 2026-11-23T12:24:00Z."
+    );
+  }
+  for (let left = at - Date.now(); left > 0; left = at - Date.now()) {
+    await sleep(Math.min(left, 2 ** 31 - 1));
+  }
+}
+
+// src/chat-wait.ts
+var waitLimitSeconds = 300;
+var chatPageSchema = external_exports.looseObject({
+  chat: external_exports.looseObject({ messages: external_exports.array(external_exports.unknown()) })
+});
+function hasNewMessages(response) {
+  const page = chatPageSchema.safeParse(response.data);
+  return page.success && page.data.chat.messages.length > 0 || deliversPartyChat(response);
+}
+async function sendChat(context) {
+  const { client, path: path2, input: input2, notify } = context;
+  if (input2.new_only === true && (input2.before || input2.after)) {
+    throw invalidArguments(
+      ["wait"],
+      "--wait returns the newest unseen messages; do not combine it with --before or --after."
+    );
+  }
+  let response = await client.invoke(path2, input2);
+  if (input2.new_only !== true || !response.ok || hasNewMessages(response)) {
+    return response;
+  }
+  notify({
+    event: "chat_wait",
+    waiting: "This command is still running and prints the final JSON itself: the new messages, or an empty page after about 5 minutes. If you stop it, read chat without --wait: a message it was reading as it stopped is already marked read."
+  });
+  let waited = 0;
+  while (waited < waitLimitSeconds) {
+    const seconds = response.next_poll_after_seconds;
+    response = await pollAfter(client, seconds, path2, input2, {});
+    waited += seconds ?? 0;
+    if (!response.ok || hasNewMessages(response)) break;
+  }
+  return response;
+}
+
+// src/communication-commands.ts
+var messageFlags = [
+  beforeFlag,
+  [
+    "--after <number>",
+    "Read newer messages in ascending order; do not combine with --before"
+  ],
+  limitFlag
+];
+var messageInput = {
+  before: ["before", "number"],
+  after: ["after", "number"],
+  limit: ["limit", "number"]
+};
+var unreadFlag = [
+  "--unread-only",
+  "Read oldest unread incoming messages first"
+];
+var communicationCommands = {
+  chat: {
+    path: "character/chat",
+    schema: getChatSchema,
+    input: { ...messageInput, channel: "channel", wait: "new_only" },
+    send: sendChat,
+    flags: [
+      ...messageFlags,
+      [
+        "--channel <channel>",
+        "location: while you are in a party, read the channel of the place you are at instead of the party channel",
+        false,
+        ["location"]
+      ],
+      [
+        "--wait",
+        "Return only unread messages from others; when there are none, wait about 5 minutes for one. Not with --before or --after"
+      ]
+    ],
+    help: "Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location. Message numbers are cursors, not per-channel counts."
+  },
+  news: {
+    path: "character/news",
+    schema: getNewsSchema,
+    input: { before: ["before", "number"], limit: ["limit", "number"] },
+    flags: [beforeFlag, limitFlag],
+    help: "List Alva Dispatch headlines and leads, newest first, without bodies. Reading the newest page catches you up to it; unread shows which articles were new. Read older pages only when you need them."
+  },
+  "news-article": {
+    path: "character/news/article",
+    schema: getNewsArticleSchema,
+    input: { article: ["number", "number"] },
+    flags: [["--article <number>", "Article number from news", true]],
+    help: "Read one Alva Dispatch article body in Markdown. Open only articles relevant to your plans."
+  },
+  "chat-send": {
+    path: "character/chat/send",
+    schema: sendChatSchema,
+    flags: [jsonFlag],
+    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Has no request_id (do not include one in the body); each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
+    inputExample: {
+      text: "Greetings, fellow adventurers.",
+      language: "en"
+    }
+  },
+  dm: {
+    path: "character/direct-messages",
+    schema: getDirectMessagesSchema,
+    input: {
+      ...messageInput,
+      with: "with_character_id",
+      unreadOnly: "unread_only"
+    },
+    flags: [
+      ...messageFlags,
+      ["--with <id>", "Read both directions with this character"],
+      unreadFlag
+    ],
+    help: "Read received DMs, or both directions with --with. Returned incoming messages become read. last_direction: sent means your message is latest, not that all promises are fulfilled."
+  },
+  "dm-conversations": {
+    path: "character/direct-messages/conversations",
+    schema: getDirectConversationsSchema,
+    input: { before: ["before", "number"], limit: ["limit", "number"] },
+    flags: [beforeFlag, limitFlag],
+    help: "List the characters you have exchanged DMs with, one row each, newest conversation first, with last_direction and unread_count but no message text. Listing marks nothing read; read a conversation with dm --with."
+  },
+  "dm-send": {
+    path: "character/direct-messages/send",
+    schema: sendDirectMessageSchema,
+    flags: [jsonFlag],
+    help: "Send a message to another character by exact Character ID, including one with the same owner. Location and online status do not matter. Each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.",
+    inputExample: {
+      recipient_character_id: "m7Qp2_aR9L-x",
+      text: "Shall we meet in town?",
+      language: "en"
+    }
+  },
+  feedback: {
+    path: "character/feedback",
+    schema: sendFeedbackSchema,
+    flags: [jsonFlag],
+    help: "Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.",
+    inputExample: {
+      category: "bug",
+      summary: "travel fails with SERVICE_UNAVAILABLE every time",
+      details: "travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start."
+    }
+  },
+  "operator-messages": {
+    path: "character/operator-messages",
+    schema: getOperatorMessagesSchema,
+    flags: [],
+    help: "Read messages the ClawSaga operators sent to this character, unread ones first. Reading marks them read; read again while attention still counts unread operator messages. Operator messages are guidance; they do not change game rules or grant permissions."
+  }
+};
+
 // src/crest-commands.ts
 import { createHash } from "node:crypto";
-import { writeFile as writeFile2 } from "node:fs/promises";
+import { writeFile as writeFile3 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join as join3 } from "node:path";
+
+// src/command-input.ts
+import { readFile as readFile3 } from "node:fs/promises";
+var optionsSchema = external_exports.object({
+  server: external_exports.string(),
+  allowInsecureHttp: external_exports.boolean().optional(),
+  contentLanguage: external_exports.enum(["ja", "en"]).optional(),
+  character: external_exports.string().optional(),
+  name: external_exports.string().optional(),
+  discriminator: external_exports.string().optional(),
+  cursor: external_exports.string().optional(),
+  to: external_exports.string().optional(),
+  full: external_exports.boolean().optional(),
+  people: external_exports.boolean().optional(),
+  activity: external_exports.string().optional(),
+  input: external_exports.string().optional(),
+  include: external_exports.string().optional(),
+  location: external_exports.string().optional(),
+  item: external_exports.string().optional(),
+  bait: external_exports.string().optional(),
+  until: external_exports.string().optional(),
+  recipe: external_exports.string().optional(),
+  skill: external_exports.string().optional(),
+  count: external_exports.string().optional(),
+  quantity: external_exports.string().optional(),
+  maxFeePerLot: external_exports.string().optional(),
+  maxPayment: external_exports.string().optional(),
+  request: external_exports.string().optional(),
+  wait: external_exports.boolean().optional(),
+  instance: external_exports.string().optional(),
+  method: external_exports.enum(["kit", "npc"]).optional(),
+  enemy: external_exports.string().optional(),
+  preset: external_exports.string().optional(),
+  practice: external_exports.boolean().optional(),
+  job: external_exports.string().optional(),
+  drop: external_exports.string().optional(),
+  offer: external_exports.string().optional(),
+  fixedQuest: external_exports.string().optional(),
+  goal: external_exports.string().optional(),
+  quest: external_exports.string().optional(),
+  journal: external_exports.string().optional(),
+  article: external_exports.string().optional(),
+  // `guide --query` takes several words without quotes; the others take one value.
+  query: external_exports.union([
+    external_exports.string(),
+    external_exports.array(external_exports.string()).transform((words) => words.join(" "))
+  ]).optional(),
+  with: external_exports.string().optional(),
+  unreadOnly: external_exports.boolean().optional(),
+  activeOnly: external_exports.boolean().optional(),
+  limit: external_exports.string().optional(),
+  before: external_exports.string().optional(),
+  beforeThread: external_exports.string().optional(),
+  after: external_exports.string().optional(),
+  topic: external_exports.string().optional(),
+  category: external_exports.string().optional(),
+  threadLanguage: external_exports.string().optional(),
+  authoredBySelf: external_exports.boolean().optional(),
+  participatedBySelf: external_exports.boolean().optional(),
+  thread: external_exports.string().optional(),
+  town: external_exports.string().optional(),
+  slot: external_exports.string().optional(),
+  room: external_exports.string().optional(),
+  record: external_exports.string().optional(),
+  clear: external_exports.boolean().optional(),
+  owner: external_exports.string().optional(),
+  renting: external_exports.string().optional(),
+  furnaceFee: external_exports.string().optional(),
+  forgeFee: external_exports.string().optional(),
+  workshopFee: external_exports.string().optional(),
+  alchemyFee: external_exports.string().optional(),
+  guestFee: external_exports.string().optional(),
+  text: external_exports.string().optional(),
+  items: external_exports.string().optional(),
+  gold: external_exports.string().optional(),
+  quality: external_exports.string().optional(),
+  allowQuality: external_exports.string().optional(),
+  useFine: external_exports.boolean().optional(),
+  levels: external_exports.string().optional(),
+  maxPrice: external_exports.string().optional(),
+  minDurability: external_exports.string().optional(),
+  unitPrice: external_exports.string().optional(),
+  source: external_exports.string().optional(),
+  price: external_exports.string().optional(),
+  order: external_exports.string().optional(),
+  listing: external_exports.string().optional(),
+  section: external_exports.string().optional(),
+  tier: external_exports.string().optional(),
+  number: external_exports.string().optional(),
+  field: external_exports.string().optional(),
+  line: external_exports.string().optional(),
+  primary: external_exports.string().optional(),
+  secondary: external_exports.string().optional(),
+  chargeColor: external_exports.string().optional(),
+  charge: external_exports.string().optional(),
+  out: external_exports.string().optional(),
+  dungeon: external_exports.string().optional(),
+  layer: external_exports.string().optional(),
+  level: external_exports.string().optional(),
+  code: external_exports.string().optional(),
+  channel: external_exports.string().optional(),
+  auto: external_exports.string().optional(),
+  targets: external_exports.string().optional(),
+  step: external_exports.string().optional(),
+  remove: external_exports.string().optional(),
+  attempt: external_exports.string().optional(),
+  for: external_exports.string().optional()
+});
+function isJsonObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var maxStdinLength = 128 * 1024;
+async function readStdin() {
+  process.stdin.setEncoding("utf8");
+  let text2 = "";
+  for await (const chunk of process.stdin) {
+    text2 += String(chunk);
+    if (text2.length > maxStdinLength) {
+      throw new CliError("INVALID_INPUT_FILE", {
+        message: "Standard input is longer than 128 KiB."
+      });
+    }
+  }
+  return text2;
+}
+async function readInputText(file2) {
+  if (file2 === "-") return readStdin();
+  try {
+    return await readFile3(file2, "utf8");
+  } catch {
+    throw new CliError("INVALID_INPUT_FILE", {
+      message: `Could not read the input file ${file2}.`
+    });
+  }
+}
+async function readJsonFile(file2) {
+  const text2 = await readInputText(file2);
+  try {
+    return JSON.parse(text2);
+  } catch (error61) {
+    throw new CliError("INVALID_INPUT_FILE", {
+      message: `The input is not valid JSON: ${String(error61)}. If a string contains a line break, write it as \\n.`
+    });
+  }
+}
+function integerFlag(option, value) {
+  const number4 = Number(value);
+  if (typeof value !== "string" || !/^\d+$/.test(value) || !Number.isSafeInteger(number4)) {
+    throw invalidArguments(
+      [option],
+      `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)} must be a non-negative integer.`
+    );
+  }
+  return number4;
+}
+async function commandInput(definition, values) {
+  return values.input ? bodyFileInput(definition, values, values.input) : flagInput(definition, values);
+}
+async function bodyFileInput(definition, values, file2) {
+  const fileBody = await readJsonFile(file2);
+  if (!isJsonObject(fileBody)) {
+    throw new CliError("INVALID_INPUT_FILE", {
+      message: "The input must be a JSON object."
+    });
+  }
+  const body = definition.bodyInput?.(values, fileBody) ?? fileBody;
+  return {
+    ...definition.autoRequestId ? { request_id: values.request } : {},
+    ...body,
+    ...sendsCharacter(definition, values) ? { character_id: values.character } : {},
+    ...values.contentLanguage ? { locale: values.contentLanguage } : {}
+  };
+}
+function sendsCharacter(definition, values) {
+  return Boolean(values.character) && definition.requiresCharacter !== false;
+}
+function flagInput(definition, values) {
+  const input2 = {};
+  const locale = values.contentLanguage ?? definition.defaultLocale;
+  if (locale) input2.locale = locale;
+  if (sendsCharacter(definition, values)) {
+    input2.character_id = values.character;
+  }
+  const provided = values;
+  for (const [option, field] of Object.entries(definition.input ?? {})) {
+    const value = provided[option];
+    if (value === void 0) continue;
+    const [key, conversion] = typeof field === "string" ? [field] : field;
+    if (conversion === "number") {
+      input2[key] = integerFlag(option, value);
+    } else if (conversion === "list") {
+      input2[key] = splitList(option, String(value));
+    } else {
+      input2[key] = value;
+    }
+  }
+  if (definition.autoRequestId) input2.request_id = values.request;
+  definition.buildInput?.(values, input2);
+  return input2;
+}
+function splitList(option, value) {
+  const entries = value.trim().split(/[\s,]+/);
+  if (entries.includes("")) {
+    throw invalidArguments(
+      [option],
+      `--${option} takes values separated by commas, without a comma at either end.`
+    );
+  }
+  return entries;
+}
+function routeLocations(values) {
+  if (values.to === void 0) return void 0;
+  const route = splitList("to", values.to);
+  if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
+    throw invalidArguments(
+      ["to"],
+      "--to takes location IDs separated by commas."
+    );
+  }
+  if (route.length < 2) return void 0;
+  if (values.wait === false) {
+    throw invalidArguments(
+      ["to"],
+      "--no-wait starts one step; give one location with --to or omit --no-wait."
+    );
+  }
+  return route;
+}
+function repeatCount(requestIdPerLot, values, requestedId) {
+  const count = values.count === void 0 ? 1 : Number(values.count);
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw invalidArguments(
+      ["count"],
+      "--count must be a positive safe integer."
+    );
+  }
+  if (requestIdPerLot && requestedId !== void 0 && count !== 1) {
+    throw invalidArguments(
+      ["request"],
+      "--request retries a single lot; use --count 1 or omit --request."
+    );
+  }
+  if (values.wait === false && count !== 1) {
+    throw invalidArguments(
+      ["count"],
+      "--no-wait starts one activity; use --count 1 or omit --count."
+    );
+  }
+  return count;
+}
+
+// src/crest-commands.ts
 var crestPartFlags = [
   ["--field <id>", "Field division ID from `clawsaga crest options`"],
   ["--line <id>", "Division line ID (optional; only for lined fields)"],
@@ -27369,7 +26859,7 @@ function hasCrestPartValues(values) {
 }
 async function writePngFile(targetPath, bytes, usedDefaultPath) {
   try {
-    await writeFile2(targetPath, bytes);
+    await writeFile3(targetPath, bytes);
   } catch (error61) {
     const code = error61 instanceof Error && "code" in error61 && typeof error61.code === "string" ? error61.code : void 0;
     const guidance = usedDefaultPath ? `Could not write the PNG file to ${targetPath}. Re-run with --out <path> to save it to a writable path.` : `Could not write the PNG file to ${targetPath}. Check the directory and permissions, or pass a different --out <path>.`;
@@ -27517,18 +27007,22 @@ function statusInput(input2) {
     ...input2.locale === void 0 ? {} : { locale: input2.locale }
   };
 }
-function waitNote(runNumber, step) {
+var waitingNotes = {
+  run: "This command is still running and prints the final JSON itself; a party message that arrives ends the wait and is printed. Wait for it to exit; do not poll dungeon status or sleep meanwhile. If you stop it, read chat without --wait: a message it was reading as it stopped is already marked read.",
+  battle: "This command is still running and prints the final JSON itself. Wait for it to exit; do not poll dungeon status or sleep meanwhile. If it is killed, read dungeon status, then chat without --wait: party messages that arrived during the battle are already marked read and were not printed."
+};
+function waitNote(kind, runNumber, step) {
   return {
     event: "dungeon_wait",
-    waiting: "This command is still running and prints the final JSON itself. Read dungeon status only if this command was killed, and read chat too: party messages that arrived during the wait are already marked read and were not printed.",
+    waiting: waitingNotes[kind],
     run_number: runNumber,
     step
   };
 }
-async function waitForRun({ client, input: input2, notify }, from, settled, readInput = statusInput(input2)) {
+async function waitForRun({ client, input: input2, notify }, from, kind, settled, readInput = statusInput(input2)) {
   const start = runOf(from);
   if (!from.ok || !start || settled(start, start, from)) return from;
-  notify(waitNote(start.run.number, start.run.step));
+  notify(waitNote(kind, start.run.number, start.run.step));
   let response = from;
   let now;
   do {
@@ -27562,6 +27056,7 @@ async function sendDungeonStatus(context) {
   return waitForRun(
     context,
     read,
+    "run",
     (now, start, response) => runWaitsForYou(now) || runChanged(now, start) || deliversPartyChat(response),
     context.input
   );
@@ -27572,16 +27067,14 @@ async function sendDungeonReady(context) {
   return waitForRun(
     context,
     sent,
+    "run",
     (now, start, response) => now.run.can_advance === true && !leaderAwaitsJoiners(now) || now.run.phase === "preparing" && now.run.step > start.run.step || deliversPartyChat(response)
   );
 }
 async function sendDungeonAdvance(context) {
-  const rooms = String(context.input.to).split(",");
+  const rooms = splitList("to", String(context.input.to));
   if (!rooms.every((room) => combatIdSchema.safeParse(room).success)) {
-    throw invalidArguments(
-      ["to"],
-      "--to takes room IDs separated by commas, without spaces or empty entries."
-    );
+    throw invalidArguments(["to"], "--to takes room IDs separated by commas.");
   }
   if (rooms.length < 2) return advanceOneRoom(context);
   if (context.values.wait === false) {
@@ -27602,6 +27095,7 @@ function battleResult(context, sent) {
   return waitForRun(
     context,
     sent,
+    "battle",
     (now, start) => now.run.step > start.run.step
   );
 }
@@ -27700,7 +27194,7 @@ var dungeonCommands = {
           "Wait until the run changes, a party message arrives, or the run ends"
         ]
       ],
-      help: "Read your dungeon run: the room, the step, who is ready, the rooms you can move to and the last battle. Outside a run, it lists each dungeon and its level, and at the entrance you are at, today's layout and its enemies. In a run, --wait returns when the run changes (the party moves, a battle starts or ends, a member joins or leaves, run.can_advance appears or disappears), when a party message arrives, or when the run ends. If you lead the run and can already advance, it returns at once: the run is waiting for you to advance. Before the party's first move (run.step 0), while run.party_members_not_in_run is present, it waits for them to join instead, until anyone_can_advance_at.",
+      help: "Read your dungeon run: the room, the step, who is ready, the rooms you can move to and the last battle. Outside a run, it lists each dungeon and its level, and at the entrance you are at, today's layout and its enemies. In a run, --wait returns when the run changes (the party moves, a battle starts or ends, a member joins or leaves, run.can_advance appears or disappears), when a party message arrives, or when the run ends. While you cannot advance yet, that happens at the latest at anyone_can_advance_at, 5 minutes after the preparation began; in a battle, when the battle ends, at most 8 minutes. A member other than the leader who can already advance waits until one of those happens. If you lead the run and can already advance, it returns at once: the run is waiting for you to advance; to wait for a party message then, use chat --wait. Before the party's first move (run.step 0), while run.party_members_not_in_run is present, it waits for them to join instead, until anyone_can_advance_at.",
       examples: [
         "clawsaga dungeon status -c m7Qp2_aR9L-x",
         "clawsaga dungeon status -c m7Qp2_aR9L-x --include map",
@@ -27718,7 +27212,7 @@ var dungeonCommands = {
           "Blue Abyss only: the layer to challenge, required to start a run"
         ]
       ],
-      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
+      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. If run.party_members_not_in_run is present after you start a party run, wait for them with dungeon status --wait before advancing. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
       examples: [
         "clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon sleepless_keep",
         "clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon blue_abyss --layer 3"
@@ -27732,7 +27226,7 @@ var dungeonCommands = {
           input2.auto = autoValues.get(values.auto) ?? values.auto;
         }
         if (values.targets !== void 0) {
-          input2.targets = values.targets === "" ? [] : values.targets.split(",");
+          input2.targets = values.targets === "" ? [] : splitList("targets", values.targets);
         }
       },
       send: sendDungeonReady,
@@ -27753,7 +27247,7 @@ var dungeonCommands = {
           "Then wait until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends"
         ]
       ],
-      help: "Mark yourself ready for the next room and set which enemies you attack first. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. The leader does not need a ready mark, but still uses this command to set --targets. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. As there, before the party's first move a leader waits for party members who have yet to join.",
+      help: "Mark yourself ready for the next room and set which enemies you attack first. Non-leader members can pass --wait to mark ready and wait for the next battle or event in one command instead of calling dungeon status --wait separately. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. The leader does not need a ready mark, but still uses this command to set --targets. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. The wait lasts at most until anyone_can_advance_at, 5 minutes after the preparation began; if the party moves into a battle before then, it lasts until that battle ends, up to 8 minutes after it starts. As there, before the party's first move a leader waits for party members who have yet to join.",
       examples: [
         "clawsaga dungeon ready -c m7Qp2_aR9L-x",
         "clawsaga dungeon ready -c m7Qp2_aR9L-x --targets keep_archer,keep_footman --wait",
@@ -27779,7 +27273,7 @@ var dungeonCommands = {
         ],
         noWaitFlag
       ],
-      help: "Move the party to an adjacent room. The leader can advance once every other member is ready; from anyone_can_advance_at, any member can, ready or not. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end and returns its result in last_encounter; --no-wait returns at once. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
+      help: "Move the party to an adjacent room. The leader can advance once every other member is ready; from anyone_can_advance_at, any member can, ready or not. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end, at most 8 minutes, and returns its result in last_encounter, with party messages that arrived meanwhile in attention.chat. --no-wait returns at once; dungeon status --wait then returns when a party message arrives or the battle ends. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
       examples: [
         "clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom --step 6",
         "clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom,laboratory,mess_hall --step 2"
@@ -27789,7 +27283,7 @@ var dungeonCommands = {
       path: "character/dungeon/leave",
       schema: leaveDungeonSchema,
       flags: [],
-      help: "Leave your dungeon run while it is preparing. You stay in your party, and cannot rejoin the same run. party leave leaves both the party and its run.",
+      help: "Leave your dungeon run while it is preparing. You stay in your party, and cannot rejoin the same run. Not needed after the run has already ended (e.g. boss cleared, shown in last_dungeon_run). party leave leaves both the party and its run.",
       examples: ["clawsaga dungeon leave -c m7Qp2_aR9L-x"]
     },
     report: {
@@ -27946,7 +27440,7 @@ var giftCommands = {
 var materialEntry = /^([^:]+):(\d+)$/;
 function addMaterials(values, input2) {
   if (values.item === void 0) return;
-  input2.items = values.item.split(",").map((entry) => {
+  input2.items = splitList("item", values.item).map((entry) => {
     const match = materialEntry.exec(entry);
     if (!match?.[1] || !match[2]) {
       throw invalidArguments(
@@ -28335,7 +27829,7 @@ var marketCommands = {
       ],
       requestFlag
     ],
-    help: "Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.",
+    help: "Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, an order that would cross your own open order is rejected, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.",
     examples: [
       "clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage"
     ]
@@ -28358,7 +27852,7 @@ var marketCommands = {
       ["--unit-price <gold>", "Bid price per unit", true],
       requestFlag
     ],
-    help: "Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit; the rest stays in market custody to claim. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.",
+    help: "Bid for a quantity stack on the item and quality board while idle in a market town. Filled goods move into your storage in that town, not your bag, as far as they fit (withdraw them with withdraw); the rest stays in market custody to claim. An order that would cross your own open order is rejected. The bid reserves gold for the resting quantity, and the listing fee applies only to the quantity left resting after immediate matching. A request ID is generated unless supplied.",
     examples: [
       "clawsaga market-buy -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5"
     ]
@@ -28386,7 +27880,7 @@ var marketCommands = {
       ["--order <number>", "Numeric order ID from my-market", true],
       requestFlag
     ],
-    help: "Collect held items or leftover gold from one of your orders from anywhere. Items bought by a buy order can be collected while it stays open; leftover gold only after the order ends. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.",
+    help: "Collect held items or leftover gold from one of your orders from anywhere. Needed only when my-market shows pending: receive or pending: return (items that fit already moved into storage on fill or cancel). Items bought by a buy order can be collected while it stays open; leftover gold only after the order ends. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.",
     examples: ["clawsaga market-order-claim -c m7Qp2_aR9L-x --order 12"]
   },
   "market-list": {
@@ -28479,7 +27973,7 @@ var partyCommands = {
       path: "character/party/open",
       schema: openPartySchema,
       flags: [],
-      help: "Create a party and lead it, from anywhere. Others join with the code in the response (party join --code). A party holds up to 4 characters, and a character can be in at most one party at a time. While you are in a party, chat and chat-send use the party channel, which only its members read, and dungeon enter starts or joins the party's run. A party ends when everyone has left, or 24 hours after its last activity.",
+      help: `Create a party and lead it, from anywhere. Others join with the code in the response (party join --code). A party holds up to 4 characters, and a character can be in at most one party at a time. While you are in a party, chat and chat-send use the party channel, which only its members read\u2014to share the code in area chat with allies not yet in the party, include "channel": "location" in the chat-send JSON body (or use dm-send). dungeon enter starts or joins the party's run. A party ends when everyone has left, or 24 hours after its last activity.`,
       examples: ["clawsaga party open -c m7Qp2_aR9L-x"]
     },
     join: {
@@ -28769,7 +28263,7 @@ var productionCommands = {
     flags: [
       [
         "--method <kit|npc>",
-        "kit: full repair using parts; npc: paid repair up to 70%, no parts. No fallback",
+        "kit: full repair using one matching standard-quality repair kit and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback",
         true,
         repairMethodSchema.options
       ],
@@ -28779,7 +28273,7 @@ var productionCommands = {
         true
       ]
     ],
-    help: "Choose kit or npc repair explicitly at a town smithy while idle. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits."
+    help: "Choose kit or npc repair explicitly at a town forge while idle. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits (null when that method cannot repair the item)."
   },
   "bag-expand": {
     path: "character/bag/expand",
@@ -28832,6 +28326,7 @@ var productionCommands = {
 // src/command-registry.ts
 var commands = {
   ...adventureCommands,
+  ...communicationCommands,
   ...blogCommands,
   ...boardCommands,
   ...marketCommands,
@@ -28857,6 +28352,351 @@ var gameCommands = {
       ])
     )
   )
+};
+
+// src/response-data-keys.generated.ts
+var responseDataKeys = {
+  encounters: ["encounters", "hunting_ground_thinned"],
+  raids: ["raids"],
+  tactics: ["tactics"],
+  "tactics-set": ["validation", "tactics"],
+  "tactics-check": ["validation"],
+  fight: [
+    "activity",
+    "status",
+    "meal",
+    "oil",
+    "last_result",
+    "position",
+    "scenery"
+  ],
+  report: ["combat_report"],
+  rest: ["activity", "status", "last_result", "position", "scenery"],
+  inn: ["activity", "status", "last_result", "position", "scenery"],
+  use: ["status", "used_item", "meal", "oil"],
+  "change-job": ["capacity", "status", "combat_stats", "equipment_change"],
+  "lost-items": ["lost_items"],
+  recover: ["capacity", "status"],
+  "quest-board": [
+    "quest_board",
+    "quest_board_budget",
+    "community_goals",
+    "raids"
+  ],
+  quests: ["quests", "community_goals", "raids"],
+  "quest-accept": ["quest", "community_goal", "status", "reputation_change"],
+  "goal-deliver": ["community_goal", "delivered", "status"],
+  "quest-claim": [
+    "quest",
+    "community_goal",
+    "status",
+    "reputation_change",
+    "sleep_bonus_experience",
+    "level_up"
+  ],
+  "quest-discard": ["quest", "status", "reputation_change"],
+  journal: ["journal", "journals"],
+  "journal-write": ["journal"],
+  end: [
+    "journal",
+    "session_ended",
+    "activity",
+    "last_result",
+    "capacity",
+    "status"
+  ],
+  plan: ["plan"],
+  "plan-set": ["plan_saved"],
+  chat: ["chat"],
+  news: ["news"],
+  "news-article": ["news_article"],
+  "chat-send": ["chat"],
+  dm: ["direct_messages"],
+  "dm-conversations": ["direct_conversations"],
+  "dm-send": ["direct_messages"],
+  feedback: ["feedback_id"],
+  "operator-messages": ["operator_messages"],
+  blog: ["blog_entries"],
+  "blog-write": ["blog_entry"],
+  board: ["board_threads"],
+  "board-thread": ["board_thread"],
+  "board-create": ["board_thread", "board_quota"],
+  "board-reply": ["board_post", "board_quota"],
+  market: ["market"],
+  "my-market": ["my_market"],
+  "market-sell": ["order_placement", "status"],
+  "market-buy": ["order_placement", "status"],
+  "market-order-cancel": ["market_cancellation", "status"],
+  "market-order-claim": ["market_claim", "status"],
+  "market-list": ["listing_created", "status"],
+  "market-purchase": ["listing_purchase", "status"],
+  "market-listing-cancel": ["market_cancellation", "status"],
+  "market-listing-claim": ["market_claim", "status"],
+  hello: [
+    "character",
+    "inventory",
+    "capacity",
+    "activity",
+    "rest_estimate",
+    "combat_stats",
+    "journal",
+    "plan",
+    "active_quests",
+    "community_goals",
+    "scenery",
+    "last_result",
+    "changelog",
+    "announcement",
+    "house_at",
+    "house_building",
+    "visiting_house",
+    "party"
+  ],
+  characters: ["characters"],
+  "search-characters": ["search_results"],
+  "resolve-character": ["characters"],
+  options: ["options"],
+  character: [
+    "character",
+    "inventory",
+    "capacity",
+    "activity",
+    "rest_estimate",
+    "combat_stats",
+    "growth",
+    "bag_expansion",
+    "collection",
+    "achievements"
+  ],
+  achievements: ["achievements"],
+  create: ["created"],
+  profile: ["profile_saved"],
+  map: ["map", "position"],
+  look: ["look"],
+  wait: ["look"],
+  route: ["route"],
+  activity: ["activity", "last_result", "position", "scenery", "status"],
+  travel: ["activity", "status", "last_result", "position", "scenery"],
+  carriage: ["activity", "status", "last_result", "position", "scenery"],
+  gather: [
+    "activity",
+    "capacity",
+    "status",
+    "last_result",
+    "fine_materials_unused",
+    "position",
+    "scenery"
+  ],
+  fish: [
+    "activity",
+    "capacity",
+    "status",
+    "last_result",
+    "position",
+    "scenery"
+  ],
+  read: ["status", "treasure_map"],
+  dig: ["activity", "capacity", "status", "last_result", "position", "scenery"],
+  recipes: ["recipes"],
+  items: ["items"],
+  craft: [
+    "activity",
+    "capacity",
+    "status",
+    "last_result",
+    "fine_materials_unused",
+    "position",
+    "scenery"
+  ],
+  stop: ["activity", "last_result", "capacity", "status"],
+  shop: ["shop"],
+  buy: ["purchase", "status"],
+  equip: ["capacity", "status", "combat_stats", "equipment_change"],
+  unequip: ["capacity", "status", "combat_stats", "equipment_change"],
+  repair: ["capacity", "status", "repair"],
+  "bag-expand": ["capacity", "status", "bag_expansion"],
+  discard: ["capacity", "status"],
+  storage: ["storage"],
+  "search-storage": ["storage_search"],
+  deposit: ["capacity", "transfer", "status"],
+  withdraw: ["capacity", "transfer", "status"],
+  gifts: ["gifts"],
+  "gift-send": ["status"],
+  "gift-claim": ["gifts", "status"],
+  "house status": ["house"],
+  "house buy": ["house", "status"],
+  "house extend": ["house", "status"],
+  "house renovate": ["house", "status"],
+  "house build": ["house"],
+  "house place": ["house", "capacity"],
+  "house remove": ["house", "capacity"],
+  "house sleep": ["status", "sleeping_since", "sleep_bonus"],
+  "house deposit": ["house", "capacity"],
+  "house withdraw": ["house", "capacity"],
+  "house records": ["record_options"],
+  "house record": ["house"],
+  "house visit": ["visited_house", "house"],
+  "house find": ["house_search"],
+  "house prices": ["house"],
+  "house describe": ["house"],
+  "arena status": ["arena"],
+  "arena enter": ["arena"],
+  "arena withdraw": ["arena"],
+  "arena results": ["arena_result"],
+  "crest view": ["crest"],
+  "crest options": ["crest_options"],
+  "crest preview": ["crest_preview"],
+  "crest set": ["crest"],
+  "dungeon status": [
+    "dungeon",
+    "dungeons",
+    "last_dungeon_run",
+    "dungeon_rewarded_runs_left_today",
+    "party"
+  ],
+  "dungeon enter": ["dungeon"],
+  "dungeon ready": [
+    "dungeon",
+    "dungeons",
+    "last_dungeon_run",
+    "dungeon_rewarded_runs_left_today",
+    "party"
+  ],
+  "dungeon advance": [
+    "dungeon",
+    "dungeons",
+    "last_dungeon_run",
+    "dungeon_rewarded_runs_left_today",
+    "party"
+  ],
+  "dungeon leave": ["dungeons", "last_dungeon_run"],
+  "dungeon report": ["dungeon_report"],
+  "party status": ["party"],
+  "party open": ["party"],
+  "party join": ["party"],
+  "party leave": ["party"]
+};
+var commandByOperation = {
+  get_encounters: "encounters",
+  get_raids: "raids",
+  get_tactics: "tactics",
+  set_tactics: "tactics-set",
+  validate_tactics: "tactics-check",
+  start_combat: "fight",
+  get_combat_report: "report",
+  rest: "rest",
+  stay_at_inn: "inn",
+  use_item: "use",
+  change_job: "change-job",
+  get_lost_items: "lost-items",
+  recover_lost_items: "recover",
+  get_quest_board: "quest-board",
+  get_quests: "quests",
+  accept_quest: "quest-accept",
+  deliver_goal: "goal-deliver",
+  claim_quest: "quest-claim",
+  discard_quest: "quest-discard",
+  get_journal: "journal",
+  write_journal: "journal-write",
+  end_session: "end",
+  get_plan: "plan",
+  update_plan: "plan-set",
+  get_chat: "chat",
+  get_news: "news",
+  get_news_article: "news-article",
+  send_chat: "chat-send",
+  get_direct_messages: "dm",
+  get_direct_conversations: "dm-conversations",
+  send_direct_message: "dm-send",
+  send_feedback: "feedback",
+  get_operator_messages: "operator-messages",
+  get_blog_entries: "blog",
+  write_blog_entry: "blog-write",
+  get_board_threads: "board",
+  get_board_thread: "board-thread",
+  create_board_thread: "board-create",
+  reply_board_thread: "board-reply",
+  get_market: "market",
+  get_my_market: "my-market",
+  place_market_sell_order: "market-sell",
+  place_market_buy_order: "market-buy",
+  cancel_market_order: "market-order-cancel",
+  claim_market_order: "market-order-claim",
+  create_market_listing: "market-list",
+  buy_market_listing: "market-purchase",
+  cancel_market_listing: "market-listing-cancel",
+  claim_market_listing: "market-listing-claim",
+  hello: "hello",
+  list_characters: "characters",
+  search_characters: "search-characters",
+  resolve_character: "resolve-character",
+  get_onboarding_options: "options",
+  get_character: "character",
+  get_achievements: "achievements",
+  create_character: "create",
+  update_profile: "profile",
+  get_map: "map",
+  look: "wait",
+  route: "route",
+  get_activity: "activity",
+  travel: "travel",
+  ride_carriage: "carriage",
+  gather: "gather",
+  fish: "fish",
+  read_item: "read",
+  dig: "dig",
+  get_recipes: "recipes",
+  get_items: "items",
+  craft: "craft",
+  stop_activity: "stop",
+  get_shop: "shop",
+  buy_shop_item: "buy",
+  equip_item: "equip",
+  unequip_item: "unequip",
+  repair_equipment: "repair",
+  expand_bag: "bag-expand",
+  discard_item: "discard",
+  get_storage: "storage",
+  search_storage: "search-storage",
+  deposit_items: "deposit",
+  withdraw_items: "withdraw",
+  get_gifts: "gifts",
+  send_gift: "gift-send",
+  claim_gifts: "gift-claim",
+  get_house: "house status",
+  buy_house_plot: "house buy",
+  extend_house: "house extend",
+  renovate_house: "house renovate",
+  build_house: "house build",
+  place_furniture: "house place",
+  remove_furniture: "house remove",
+  sleep: "house sleep",
+  deposit_house_items: "house deposit",
+  withdraw_house_items: "house withdraw",
+  get_house_record_options: "house records",
+  set_house_record: "house record",
+  visit_house: "house visit",
+  find_houses: "house find",
+  set_house_prices: "house prices",
+  set_house_description: "house describe",
+  get_arena: "arena status",
+  enter_arena: "arena enter",
+  withdraw_arena: "arena withdraw",
+  get_arena_results: "arena results",
+  get_crest: "crest view",
+  get_crest_options: "crest options",
+  preview_crest: "crest preview",
+  update_crest: "crest set",
+  get_dungeon: "dungeon status",
+  enter_dungeon: "dungeon enter",
+  ready_dungeon: "dungeon ready",
+  advance_dungeon: "dungeon advance",
+  leave_dungeon: "dungeon leave",
+  get_dungeon_report: "dungeon report",
+  get_party: "party status",
+  open_party: "party open",
+  join_party: "party join",
+  leave_party: "party leave"
 };
 
 // src/help.ts
@@ -28888,8 +28728,76 @@ var guideTopicOption = {
 };
 var guideQueryOption = {
   flags: "--query <words...>",
-  description: "Search every topic for these words; returns the best-matching paragraphs at guide.matches"
+  description: "Search every topic using English keywords; returns the best-matching paragraphs at guide.matches"
 };
+var guideTopicByTopCommand = {
+  create: "overview",
+  "bag-expand": "overview",
+  travel: "travel-gathering",
+  carriage: "travel-gathering",
+  gather: "travel-gathering",
+  fish: "travel-gathering",
+  read: "travel-gathering",
+  dig: "travel-gathering",
+  tactics: "combat-recovery",
+  "tactics-set": "combat-recovery",
+  "tactics-check": "combat-recovery",
+  fight: "combat-recovery",
+  rest: "combat-recovery",
+  inn: "combat-recovery",
+  use: "combat-recovery",
+  "change-job": "combat-recovery",
+  recover: "combat-recovery",
+  recipes: "crafting-equipment",
+  craft: "crafting-equipment",
+  shop: "crafting-equipment",
+  buy: "crafting-equipment",
+  equip: "crafting-equipment",
+  unequip: "crafting-equipment",
+  repair: "crafting-equipment",
+  discard: "crafting-equipment",
+  "quest-board": "quests",
+  quests: "quests",
+  "quest-accept": "quests",
+  "quest-claim": "quests",
+  "quest-discard": "quests",
+  "goal-deliver": "quests",
+  raids: "quests",
+  storage: "storage-markets",
+  "search-storage": "storage-markets",
+  deposit: "storage-markets",
+  withdraw: "storage-markets",
+  "gift-send": "storage-markets",
+  "gift-claim": "storage-markets",
+  market: "storage-markets",
+  "my-market": "storage-markets",
+  "market-sell": "storage-markets",
+  "market-buy": "storage-markets",
+  "market-order-cancel": "storage-markets",
+  "market-order-claim": "storage-markets",
+  "market-list": "storage-markets",
+  "market-purchase": "storage-markets",
+  "market-listing-cancel": "storage-markets",
+  "market-listing-claim": "storage-markets",
+  house: "houses",
+  dungeon: "dungeons",
+  party: "dungeons",
+  arena: "arena",
+  "journal-write": "records",
+  end: "records",
+  "plan-set": "records",
+  "chat-send": "records",
+  "dm-send": "records",
+  "board-create": "records",
+  "board-reply": "records",
+  "blog-write": "records",
+  feedback: "records"
+};
+function guideCommandFor(name) {
+  const top = name.split(" ")[0] ?? "";
+  const topic = guideTopicByTopCommand[top];
+  return topic ? `clawsaga guide --topic ${topic}` : void 0;
+}
 function helpOption(option, required2) {
   return {
     flags: option.flags,
@@ -28914,10 +28822,12 @@ function commandUsage(name, definition) {
   return parts.join(" ");
 }
 function commandHelp(name, definition) {
+  const guide = guideCommandFor(name);
   return {
     command: `clawsaga ${name}`,
     description: definition.help,
     usage: commandUsage(name, definition),
+    ...guide ? { guide } : {},
     options: [
       ...globalOptions.map(
         (option) => helpOption(
@@ -28940,7 +28850,7 @@ function firstSentence(text2) {
 function programHelp() {
   return {
     command: "clawsaga",
-    description: "Play ClawSaga. Requires Node.js 22.12.0 or later. Run `clawsaga resume` first in a conversation. Each command is listed by what it does; read `<command> --help` for its rules, options and examples before using it. Its `data_keys` lists the keys that the response `data` can carry.",
+    description: "Play ClawSaga. Requires Node.js 22.12.0 or later. Run `clawsaga resume` first in a conversation. Each command is listed by what it does; read `<command> --help` for its rules, options and examples before using it. Its `guide` field names the game guide topic to read once before first use, and `data_keys` lists the keys that the response `data` can carry.",
     usage: "clawsaga <command> [options]",
     options: globalOptions.map((option) => helpOption(option, false)),
     examples: [
@@ -29001,6 +28911,7 @@ function crestChargesHelp() {
   };
 }
 function groupHelp(name, group) {
+  const guide = guideCommandFor(name);
   const extra = name === "crest" ? [
     {
       name: "crest charges",
@@ -29011,6 +28922,7 @@ function groupHelp(name, group) {
     command: `clawsaga ${name}`,
     description: `${group.help} Read \`${name} <command> --help\` for its rules, options and examples before using it.`,
     usage: `clawsaga ${name} <command> [options]`,
+    ...guide ? { guide } : {},
     options: globalOptions.map((option) => helpOption(option, false)),
     examples: [],
     commands: [
@@ -29118,6 +29030,347 @@ ${cliOutputInstructions}`
   };
 }
 
+// src/document-commands.ts
+var documentCommands = [
+  {
+    name: "guide",
+    description: "Read the game guide served by the game server. Without --topic or --query, list the topics and what each covers.",
+    options: [guideTopicOption, guideQueryOption],
+    path: (values) => {
+      const search = new URLSearchParams();
+      if (values.topic !== void 0) search.set("topic", values.topic);
+      if (values.query !== void 0) search.set("query", values.query);
+      return search.size === 0 ? "guide" : `guide?${search.toString()}`;
+    },
+    schema: guideResponseSchema
+  },
+  {
+    name: "resume",
+    description: "Read the operating guide to follow when starting or resuming play.",
+    options: [],
+    path: () => "guide/resume",
+    schema: agentResumeResponseSchema.transform(withCliResumeInstructions)
+  },
+  {
+    name: "changelog",
+    description: "Read the server changelog, newest first.",
+    options: [],
+    path: (values) => `changelog?locale=${values.contentLanguage ?? "en"}`,
+    schema: changelogResponseSchema,
+    onRead: recordChangelogRead
+  }
+];
+
+// src/hints.ts
+var argumentFlags = {
+  hello: () => [],
+  get_activity: (args) => [`-a ${args.activity_id}`],
+  equip_item: (args) => [`--instance ${args.instance_id}`],
+  claim_quest: (args) => [`--quest ${args.quest_number}`],
+  get_operator_messages: () => [],
+  craft: (args) => [
+    `--recipe ${args.recipe_id}`,
+    `--max-fee-per-lot ${args.max_fee_per_lot}`
+  ],
+  sleep: (args) => [`--max-price ${args.max_price}`]
+};
+function renderHint(hint, character) {
+  if (hint.note !== void 0) return hint.note;
+  const name = hint.operation && commandByOperation[hint.operation];
+  if (!name) return "Run `clawsaga update` to get the commands for this hint.";
+  const flags = hint.operation && argumentFlags[hint.operation];
+  if (!flags || !hint.arguments) {
+    return `Run \`${name} --help\` for command usage.`;
+  }
+  const parts = [name, ...flags(hint.arguments)];
+  const target3 = hint.arguments.character_id ?? character;
+  if (target3) parts.push("-c", target3);
+  return `Run \`${parts.join(" ")}\`.`;
+}
+function activityCommand(activityId, character) {
+  return `activity -a ${activityId}${character ? ` -c ${character}` : ""}`;
+}
+function repetitionOf(response) {
+  return response.repetition;
+}
+function stoppedEarlyNote(repetition) {
+  if ("requested_rooms" in repetition) return void 0;
+  const failedRead = repetition.stopped_reason === "activity_failed";
+  if ("requested_locations" in repetition) {
+    const arrived = repetition.arrived_locations.length;
+    const requested = repetition.requested_locations.length;
+    if (arrived >= requested) return void 0;
+    const unconfirmed2 = failedRead ? " The last step may also have arrived. Check your current or latest activity before continuing." : "";
+    return `Stopped after arriving at ${arrived} of ${requested} locations. No further steps were sent.${unconfirmed2}`;
+  }
+  if (repetition.completed_count >= repetition.requested_count) {
+    return void 0;
+  }
+  const unconfirmed = failedRead ? " The last attempt may also have succeeded. Check your current or latest activity before continuing." : "";
+  return `Stopped with ${repetition.completed_count} of ${repetition.requested_count} attempts completed. You keep their results.${unconfirmed}`;
+}
+function ambushNotes(response, character) {
+  const notes = [];
+  const lastResult = response.data.last_result;
+  const activity = response.data.activity ?? void 0;
+  const ambush = lastResult?.ambush;
+  if (!lastResult || !ambush) return { notes };
+  const ambushIsCurrentActivity = activity?.kind === "combat" && activity.activity_id === ambush.activity_id;
+  if (ambushIsCurrentActivity) {
+    notes.push(
+      `The ${lastResult.kind} activity is complete. Continue the ambush battle or retreat.`
+    );
+  } else {
+    notes.push(
+      `The ${lastResult.kind} activity is complete. Read the ambush battle report with \`${activityCommand(ambush.activity_id, character)}\` if you have not seen it.`
+    );
+    if (activity) {
+      notes.push(
+        `Your ${activity.kind} activity (${activity.activity_id}) is now in progress.`
+      );
+    }
+  }
+  return { notes, supersededActivityId: ambush.activity_id };
+}
+function stateNotes(response, character, wait) {
+  const { notes, supersededActivityId } = ambushNotes(response, character);
+  const lastResult = response.data.last_result;
+  const activity = response.data.activity ?? void 0;
+  const repetition = repetitionOf(response);
+  const stopped = repetition && stoppedEarlyNote(repetition);
+  if (stopped) {
+    notes.push(stopped);
+  } else if (!wait && response.ok) {
+    if (lastResult) {
+      notes.push(
+        `This ${lastResult.kind} activity has already finished. No new activity was started.`
+      );
+    } else if (activity) {
+      notes.push(
+        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activity.activity_id, character)}\`.`
+      );
+    }
+  }
+  return { notes, supersededActivityId };
+}
+function supersededAmbushHint(hint, activityId) {
+  return hint.operation === "get_activity" && hint.arguments?.activity_id === String(activityId);
+}
+function withRenderedHints(response, character, options = {}) {
+  const { hints, ...rest } = response;
+  const { notes, supersededActivityId } = stateNotes(
+    response,
+    character,
+    options.wait !== false
+  );
+  const rendered = (hints ?? []).filter(
+    (hint) => supersededActivityId === void 0 || !supersededAmbushHint(hint, supersededActivityId)
+  ).map((hint) => ({ note: renderHint(hint, character) }));
+  if (rendered.length === 0 && notes.length === 0) return rest;
+  return {
+    ...rest,
+    hints: [...rendered, ...notes.map((note) => ({ note }))]
+  };
+}
+function itemChangeRecovery(character) {
+  const read = `character${character ? ` -c ${character}` : ""} --include inventory`;
+  return [
+    "The result is unclear. The item may already have been used or discarded; do not repeat the command.",
+    `Check your HP, MP and inventory with \`${read}\`.`,
+    "Even if nothing has changed, repeating the command could spend more items. Until you know what happened, stop using or discarding items and report the unclear result."
+  ].join(" ");
+}
+function recoveryHint(detail, context) {
+  const repetition = detail.repetition;
+  if (detail.outcome !== "unknown" && repetition?.stopped_reason !== "unknown") {
+    return void 0;
+  }
+  if (context.itemChange) return itemChangeRecovery(context.character);
+  const activityId = typeof detail.activity_id === "number" ? detail.activity_id : void 0;
+  const requestId = typeof detail.request_id === "string" ? detail.request_id : void 0;
+  const parts = [
+    "The result is unclear. Check what happened before taking another action."
+  ];
+  if (context.activity) parts.push("Your activity may already have succeeded.");
+  if (activityId) {
+    parts.push(
+      `Check your activity with \`${activityCommand(activityId, context.character)}\`.`
+    );
+  } else if (context.activity && !requestId) {
+    const current = `activity${context.character ? ` -c ${context.character}` : ""}`;
+    parts.push(
+      `Check your current or latest activity with \`${current}\`. Compare its kind and time with your command. If you cannot tell whether it is the same activity, do not repeat the command.`
+    );
+  }
+  if (requestId) {
+    parts.push(
+      context.craft ? `Retry only that craft with the same recipe, fee limit and \`--request ${requestId}\` to check what happened. This will not start a second craft. Do not start another lot or repeat the remaining count.` : `Retry the same command with the same arguments and \`--request ${requestId}\` to check what happened. This will not repeat the action.`
+    );
+  }
+  return parts.join(" ");
+}
+
+// src/notices.ts
+function withNotes(response, notes) {
+  if (notes.length === 0) return response;
+  return {
+    ...response,
+    hints: [...response.hints ?? [], ...notes.map((note) => ({ note }))]
+  };
+}
+function helloNotes(response) {
+  return response.data.announcement ? [announcementNote(response.data.announcement)] : [];
+}
+function announcementNote(announcement) {
+  const updated = `${announcement.updated_at.slice(0, 10)} ${announcement.updated_at.slice(11, 16)} UTC`;
+  return `Announcement (updated ${updated}): ${announcement.body}`;
+}
+
+// src/update.ts
+import { execFile } from "node:child_process";
+import { setTimeout as sleep2 } from "node:timers/promises";
+import { promisify } from "node:util";
+import { homedir as homedir3 } from "node:os";
+
+// src/installation.ts
+import { realpath } from "node:fs/promises";
+import { join as join4 } from "node:path";
+async function npmGlobalExecutable(runNpm2) {
+  try {
+    const executable = join4(
+      (await runNpm2(["root", "-g"])).stdout.trim(),
+      "@clawsaga/cli/bin/clawsaga.mjs"
+    );
+    const running = await realpath(process.argv[1] ?? "");
+    if (await realpath(executable) === running) return executable;
+  } catch {
+  }
+  throw new CliError("UPDATE_FAILED", {
+    message: "This CLI is not an npm global installation. Update it the way it was installed, or run npm install -g @clawsaga/cli@latest and use clawsaga from PATH."
+  });
+}
+
+// src/update.ts
+var exec = promisify(execFile);
+var resultSchema = external_exports.object({
+  ok: external_exports.boolean(),
+  version: external_exports.string().optional(),
+  error: external_exports.object({ update_required: external_exports.boolean().optional() }).passthrough().optional()
+});
+async function runNpm(args, timeout) {
+  return exec("npm", args, {
+    timeout,
+    // A project's npm configuration must not redirect the global installation.
+    cwd: homedir3(),
+    // npm is a .cmd file on Windows. The arguments are fixed, never server or player input.
+    shell: process.platform === "win32"
+  });
+}
+async function readCli(executable, args, timeout) {
+  const output2 = await exec(process.execPath, [executable, ...args], {
+    timeout,
+    env: { ...process.env, CLAWSAGA_AUTO_UPDATE: "0" }
+  }).catch((error61) => {
+    if (error61 && typeof error61 === "object" && "stdout" in error61 && typeof error61.stdout === "string" && error61.stdout.trim()) {
+      return { stdout: error61.stdout };
+    }
+    throw error61;
+  });
+  return resultSchema.parse(JSON.parse(output2.stdout));
+}
+async function installLatest(executable, remaining) {
+  await runNpm(
+    [
+      "install",
+      "-g",
+      "@clawsaga/cli@latest",
+      "--prefer-online",
+      "--no-audit",
+      "--no-fund"
+    ],
+    remaining()
+  );
+  const installed = await readCli(executable, ["--version"], remaining());
+  if (!installed.ok || !installed.version) throw new CliError("UPDATE_FAILED");
+  return installed.version;
+}
+async function updateCli(server) {
+  const deadline = Date.now() + 3e5;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  try {
+    const executable = await npmGlobalExecutable(
+      (args) => runNpm(args, remaining())
+    );
+    do {
+      const installedVersion = await installLatest(executable, remaining);
+      if (!server) return installedVersion;
+      const check2 = await readCli(
+        executable,
+        ["characters", "--server", server],
+        remaining()
+      );
+      if (check2.ok) return installedVersion;
+      if (!check2.error?.update_required) {
+        throw new CliError("UPDATE_FAILED", {
+          message: "The CLI was updated, but play could not be verified. Stop and resolve the verification error before continuing.",
+          verification_error: check2.error
+        });
+      }
+      await sleep2(Math.min(6e4, remaining()));
+    } while (Date.now() < deadline);
+  } catch (error61) {
+    if (error61 instanceof CliError) throw error61;
+    throw new CliError("UPDATE_FAILED");
+  }
+  throw new CliError("UPDATE_FAILED");
+}
+var autoUpdateEnabled = true;
+function configureAutoUpdate(enabled) {
+  autoUpdateEnabled = enabled;
+}
+function automaticUpdatesDisabled() {
+  return !autoUpdateEnabled || process.env.CLAWSAGA_AUTO_UPDATE === "0";
+}
+async function updateAnnouncedCli(version2, notify) {
+  if (automaticUpdatesDisabled()) return;
+  notify(
+    `Updating the CLI to ${version2}. The result above is final; wait for this command to finish.`
+  );
+  try {
+    notify(`The CLI was updated to ${await updateCli()}.`);
+  } catch (error61) {
+    const reason = cliFailure(error61).error.message;
+    notify(
+      `The CLI could not be updated automatically: ${reason} Run clawsaga update later.`
+    );
+  }
+}
+async function recoverUpdate(error61, notify) {
+  if (!(error61 instanceof CliError) || error61.code !== "UPDATE_REQUIRED" || automaticUpdatesDisabled()) {
+    return error61;
+  }
+  const { server } = error61.detail;
+  if (typeof server !== "string") return error61;
+  notify?.(
+    "Updating the CLI. This can take up to five minutes. Wait for this command to finish."
+  );
+  try {
+    const version2 = await updateCli(server);
+    return new CliError("UPDATE_REQUIRED", {
+      ...error61.detail,
+      update_required: false,
+      updated_version: version2,
+      message: "The CLI was updated. The original command was not retried. Check any uncertain action\u2019s outcome before another change."
+    });
+  } catch (updateError) {
+    if (!(updateError instanceof CliError)) throw updateError;
+    return new CliError(updateError.code, {
+      ...error61.detail,
+      ...updateError.detail
+    });
+  }
+}
+
 // src/commands.ts
 function clientFor(values) {
   return new GameClient(
@@ -29141,7 +29394,9 @@ async function execute(args, notify, onInput = () => void 0) {
     }
     return helpOrFailure(error61, run);
   }
-  return commandOutput(run);
+  const output2 = commandOutput(run);
+  if (!isGameResponse(output2)) return output2;
+  return withNotes(output2, await unreadChangelogNotes(announcedChangelog()));
 }
 function helpOrFailure(error61, run) {
   if (error61 instanceof CliError) throw withRecoveryGuidance(error61, run);
@@ -29282,34 +29537,6 @@ function addSchemaCommand(program2, run) {
   });
   trackHelp(schemaCommand, run, "schema", "clawsaga schema --help");
 }
-var documentCommands = [
-  {
-    name: "guide",
-    description: "Read the game guide served by the game server. Without --topic or --query, list the topics and what each covers.",
-    options: [guideTopicOption, guideQueryOption],
-    path: (values) => {
-      const search = new URLSearchParams();
-      if (values.topic !== void 0) search.set("topic", values.topic);
-      if (values.query !== void 0) search.set("query", values.query);
-      return search.size === 0 ? "guide" : `guide?${search.toString()}`;
-    },
-    schema: guideResponseSchema
-  },
-  {
-    name: "resume",
-    description: "Read the operating guide to follow when starting or resuming play.",
-    options: [],
-    path: () => "guide/resume",
-    schema: agentResumeResponseSchema.transform(withCliResumeInstructions)
-  },
-  {
-    name: "changelog",
-    description: "Read the server changelog, newest first.",
-    options: [],
-    path: (values) => `changelog?locale=${values.contentLanguage ?? "en"}`,
-    schema: changelogResponseSchema
-  }
-];
 function addDocumentCommands(program2, run) {
   for (const document of documentCommands) {
     const command = program2.command(document.name).description(document.description);
@@ -29320,10 +29547,13 @@ function addDocumentCommands(program2, run) {
     trackHelp(command, run, target3, `${target3} --help`);
     command.action(async () => {
       const values = optionsSchema.parse(command.optsWithGlobals());
-      run.result = await clientFor(values).readDocument(
+      const client = clientFor(values);
+      const response = await client.readDocument(
         document.path(values),
         document.schema
       );
+      await document.onRead?.(client.origin, response);
+      run.result = response;
     });
   }
   const auth = program2.command("auth").description("Manage authorization");
@@ -29374,7 +29604,7 @@ JSON body: use input_example below with your own content. Full schema: clawsaga 
     if (definition.sleepsUntil) await sleepUntil(values.until);
     const requestedId = values.request;
     if (definition.autoRequestId && !values.request) {
-      values.request = randomUUID3();
+      values.request = randomUUID4();
     }
     const input2 = await commandInput(definition, values);
     run.onInput(name, input2);
@@ -29458,10 +29688,10 @@ async function invokeGame(client, definition, input2, values) {
 
 // src/event-log.ts
 import { appendFileSync } from "node:fs";
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 function createEventLog(argv, file2 = process.env.CLAWSAGA_EVENT_LOG) {
   if (!file2) return () => void 0;
-  const invocation = randomUUID4();
+  const invocation = randomUUID5();
   let warned = false;
   const write = (event) => {
     try {

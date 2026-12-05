@@ -13,24 +13,12 @@ export function withNotes(
   };
 }
 
+// The changelog headline stays in `data.changelog`; whether it is unread is
+// noted on every command instead.
 export function helloNotes(response: AgentGameResponse): string[] {
-  const notes: string[] = [];
-  if (response.data.announcement) {
-    notes.push(announcementNote(response.data.announcement));
-  }
-
-  if (response.data.changelog) {
-    notes.push(changelogNote(response.data.changelog));
-  }
-
-  return notes;
-}
-
-export function changelogNote(headline: {
-  published_at: string;
-  title: string;
-}): string {
-  return `Game update (${headline.published_at}): ${headline.title}. Read what's new with \`changelog\`.`;
+  return response.data.announcement
+    ? [announcementNote(response.data.announcement)]
+    : [];
 }
 
 // 分まで示し、同じ日に書き換えたお知らせを見分けられるようにする。

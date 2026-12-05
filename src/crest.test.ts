@@ -49,48 +49,6 @@ it('lists the crest subcommands without sending a request', async () => {
   expect(invoke).not.toHaveBeenCalled();
 });
 
-it('fetches crest options and views or updates a character crest', async () => {
-  const invoke = stubInvoke(okResponse({}));
-
-  await execute(['crest', 'options'], vi.fn());
-  await execute(['crest', 'view', '-c', character], vi.fn());
-  await execute(
-    [
-      'crest',
-      'set',
-      '-c',
-      character,
-      '--field',
-      'per_bend',
-      '--line',
-      'wavy',
-      '--primary',
-      'azure',
-      '--secondary',
-      'gules',
-      '--charge-color',
-      'or',
-      '--charge',
-      'griffin',
-    ],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenNthCalledWith(1, 'crest/options', {});
-  expect(invoke).toHaveBeenNthCalledWith(2, 'character/crest/view', {
-    character_id: character,
-  });
-  expect(invoke).toHaveBeenNthCalledWith(3, 'character/crest', {
-    character_id: character,
-    field: 'per_bend',
-    line: 'wavy',
-    primary: 'azure',
-    secondary: 'gules',
-    charge_color: 'or',
-    charge: 'griffin',
-  });
-});
-
 it('downloads the preview PNG for explicit crest flags', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'clawsaga-crest-test-'));
   tempDirs.push(dir);

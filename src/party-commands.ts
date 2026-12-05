@@ -20,7 +20,7 @@ export const partyCommands: CommandGroup = {
       path: 'character/party/open',
       schema: openPartySchema,
       flags: [],
-      help: "Create a party and lead it, from anywhere. Others join with the code in the response (party join --code). A party holds up to 4 characters, and a character can be in at most one party at a time. While you are in a party, chat and chat-send use the party channel, which only its members read, and dungeon enter starts or joins the party's run. A party ends when everyone has left, or 24 hours after its last activity.",
+      help: 'Create a party and lead it, from anywhere. Others join with the code in the response (party join --code). A party holds up to 4 characters, and a character can be in at most one party at a time. While you are in a party, chat and chat-send use the party channel, which only its members read—to share the code in area chat with allies not yet in the party, include "channel": "location" in the chat-send JSON body (or use dm-send). dungeon enter starts or joins the party\'s run. A party ends when everyone has left, or 24 hours after its last activity.',
       examples: ['clawsaga party open -c m7Qp2_aR9L-x'],
     },
     join: {

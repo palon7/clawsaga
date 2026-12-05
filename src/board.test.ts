@@ -15,55 +15,12 @@ const result = {
 } as const;
 
 const traveler = 'Traveler0000';
-const thread = '123';
 
-it('maps Community Board flags and cursors to the board requests', async () => {
-  const invoke = stubInvoke({
-    ...result,
-  });
+it('sends --thread as a thread number', async () => {
+  const invoke = stubInvoke({ ...result });
 
-  await execute(
-    [
-      'board',
-      '-c',
-      traveler,
-      '--category',
-      'help',
-      '--thread-language',
-      'en',
-      '--authored-by-self',
-      '--participated-by-self',
-      '--unread-only',
-      '--query',
-      'coal',
-      '--before-thread',
-      thread,
-      '--limit',
-      '10',
-    ],
-    vi.fn(),
-  );
-  expect(invoke).toHaveBeenLastCalledWith('character/board', {
-    character_id: traveler,
-    category: 'help',
-    language: 'en',
-    authored_by_self: true,
-    participated_by_self: true,
-    unread_only: true,
-    query: 'coal',
-    before: 123,
-    limit: 10,
-  });
-
-  await execute(
-    ['board-thread', '-c', traveler, '--thread', thread, '--after', '7'],
-    vi.fn(),
-  );
-  expect(invoke).toHaveBeenLastCalledWith('character/board/thread', {
-    character_id: traveler,
-    thread_number: 123,
-    after: 7,
-  });
+  await execute(['board-thread', '-c', traveler, '--thread', '123'], vi.fn());
+  expect(invoke.mock.calls[0]![1]).toMatchObject({ thread_number: 123 });
 });
 
 it('sends a body from an input file', async () => {

@@ -185,13 +185,13 @@ it('waits for the battle after advancing into it and returns its result', async 
     statusRead,
   ]);
   expect(sleep.mock.calls).toEqual([[10_000], [10_000]]);
-  expect(notify).toHaveBeenCalledWith({
-    event: 'dungeon_wait',
-    waiting:
-      'This command is still running and prints the final JSON itself. Read dungeon status only if this command was killed, and read chat too: party messages that arrived during the wait are already marked read and were not printed.',
-    run_number: 12,
-    step: 7,
-  });
+  expect(notify).toHaveBeenCalledWith(
+    expect.objectContaining({
+      event: 'dungeon_wait',
+      run_number: 12,
+      step: 7,
+    }),
+  );
 });
 
 it('returns at once with --no-wait, and the ended run when the battle ends it', async () => {

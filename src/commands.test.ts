@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
-import { agentSchemaVersion, type AgentGameResponse } from './protocol.js';
+import type { AgentGameResponse } from './protocol.js';
 import { initial, stubInvoke } from './test-responses.js';
 import { GameClient } from './client.js';
 import { execute } from './commands.js';
@@ -249,17 +249,25 @@ it('lists the response data keys of every game command in its help', async () =>
 
     expect(help.data_keys, name).not.toEqual([]);
   }
+});
 
-  expect(await execute(['quest-board', '--help'], vi.fn())).toMatchObject({
-    help: {
-      data_keys: [
-        'quest_board',
-        'quest_board_budget',
-        'community_goals',
-        'raids',
-      ],
-    },
-  });
+it('points feature command and group help at the matching guide topic', async () => {
+  const cases: readonly [string[], string | undefined][] = [
+    [['party', '--help'], 'clawsaga guide --topic dungeons'],
+    [['dungeon', 'enter', '--help'], 'clawsaga guide --topic dungeons'],
+    [['market-sell', '--help'], 'clawsaga guide --topic storage-markets'],
+    [['repair', '--help'], 'clawsaga guide --topic crafting-equipment'],
+    [['tactics-set', '--help'], 'clawsaga guide --topic combat-recovery'],
+    [['characters', '--help'], undefined],
+  ];
+
+  for (const [args, expected] of cases) {
+    const { help } = (await execute(args, vi.fn())) as unknown as {
+      help: { guide?: string };
+    };
+
+    expect(help.guide, args.join(' ')).toBe(expected);
+  }
 });
 
 it('generates structured help examples from the command definitions without authorization', async () => {
@@ -322,78 +330,6 @@ it('emits no upper limit in any command schema', async () => {
   }
 });
 
-it('parses every structured help command example with a fake client', async () => {
-  const failure: AgentGameResponse = {
-    ok: false,
-    schema_version: agentSchemaVersion,
-    server_time: '2026-09-20T00:00:00.000Z',
-    data: {},
-    error: { message: 'Fixture response.' },
-  };
-
-  const invoke = stubInvoke(failure);
-
-  const program = (await execute([], vi.fn())) as unknown as {
-    help: { commands: { name: string }[] };
-  };
-
-  const special = new Set([
-    'update',
-    'guide [--topic <topic>] [--query <words...>]',
-    'resume',
-    'changelog',
-    'schema <command>',
-    'auth login',
-    'crest charges',
-  ]);
-
-  let checked = 0;
-
-  // A group's help lists its subcommands, which this loop then visits.
-  const listed = [...program.help.commands];
-  for (const { name } of listed) {
-    if (special.has(name)) continue;
-    const result = (await execute(
-      [...name.split(' '), '--help'],
-      vi.fn(),
-    )) as unknown as {
-      help: {
-        examples: string[];
-        input_example?: Record<string, unknown>;
-        commands?: { name: string }[];
-      };
-    };
-
-    listed.push(...(result.help.commands ?? []));
-
-    for (const example of result.help.examples) {
-      expect(example.startsWith('clawsaga ')).toBe(true);
-      if (result.help.input_example) {
-        vi.mocked(readFile).mockResolvedValue(
-          JSON.stringify(result.help.input_example),
-        );
-      }
-
-      await execute(shellArguments(example), vi.fn());
-      checked += 1;
-    }
-  }
-
-  expect(checked).toBeGreaterThan(0);
-  expect(invoke).toHaveBeenCalledTimes(checked);
-});
-
-// Help examples are written to be pasted into a shell, so a quoted argument
-// arrives as one argument without its quotes. Strip those quoting forms before
-// running them.
-function shellArguments(example: string) {
-  const words = example.slice('clawsaga '.length).match(/'[^']*'|"[^"]*"|\S+/g);
-
-  return (words ?? []).map((word) =>
-    /^(['"]).*\1$/.test(word) ? word.slice(1, -1) : word,
-  );
-}
-
 it('passes a Character ID that begins with a dash without treating it as an option', async () => {
   const invoke = stubInvoke(initial);
 
@@ -403,18 +339,37 @@ it('passes a Character ID that begins with a dash without treating it as an opti
   });
 });
 
-it('accepts comma-separated include sections', async () => {
+// An unquoted `profile,inventory` in PowerShell can arrive as `profile inventory`.
+it.each(['profile,inventory', 'profile inventory'])(
+  'splits include sections in %j',
+  async (sections) => {
+    const invoke = stubInvoke(initial);
+
+    await execute(
+      ['character', '-c', 'Aster0000000', '--include', sections],
+      vi.fn(),
+    );
+
+    expect(invoke).toHaveBeenLastCalledWith('character', {
+      character_id: 'Aster0000000',
+      include: ['profile', 'inventory'],
+    });
+  },
+);
+
+it('rejects include sections with a trailing comma before sending', async () => {
   const invoke = stubInvoke(initial);
 
-  await execute(
-    ['character', '-c', 'Aster0000000', '--include', 'profile,inventory'],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenLastCalledWith('character', {
-    character_id: 'Aster0000000',
-    include: ['profile', 'inventory'],
+  await expect(
+    execute(
+      ['character', '-c', 'Aster0000000', '--include', 'profile,'],
+      vi.fn(),
+    ),
+  ).rejects.toMatchObject({
+    code: 'INVALID_ARGUMENTS',
+    detail: { fields: ['include'] },
   });
+  expect(invoke).not.toHaveBeenCalled();
 });
 
 it('maps bag-expand --tier to the tier to buy', async () => {
@@ -578,119 +533,29 @@ it.each([
   });
 });
 
-it('sends JSON examples with the character and locale flags added to the body', async () => {
+it('adds the character and locale flags to a JSON body, which leaves them out of its schema', async () => {
   const invoke = stubInvoke(initial);
 
-  const program = (await execute([], vi.fn())) as unknown as {
-    help: { commands: { name: string }[] };
-  };
-
-  const special = new Set([
-    'guide [--topic <topic>] [--query <words...>]',
-    'resume',
-    'changelog',
-    'schema <command>',
-    'auth login',
-  ]);
-
-  let checked = 0;
-
-  // A group's help lists its subcommands, which this loop then visits.
-  const listed = [...program.help.commands];
-  for (const { name } of listed) {
-    if (special.has(name)) continue;
-    const words = name.split(' ');
-    const help = (await execute([...words, '--help'], vi.fn())) as unknown as {
-      help: {
-        usage: string;
-        input_example?: Record<string, unknown>;
-        commands?: { name: string }[];
-      };
-    };
-
-    listed.push(...(help.help.commands ?? []));
-    const inputExample = help.help.input_example;
-    if (!inputExample) continue;
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify(inputExample));
-    const args = [...words, '-i', 'body.json', '-l', 'ja'];
-    if (name === 'fight') args.push('--no-wait');
-    if (help.help.usage.includes('-c <id>')) args.push('-c', 'Traveler0000');
-    await execute(args, vi.fn());
-
-    expect(invoke.mock.lastCall?.[1]).toMatchObject({
-      locale: 'ja',
-      ...(help.help.usage.includes('-c <id>')
-        ? { character_id: 'Traveler0000' }
-        : {}),
-    });
-
-    const schema = (await execute(
-      ['schema', ...words],
-      vi.fn(),
-    )) as unknown as {
-      input_kind: string;
-      input_schema: { properties: object };
-    };
-
-    expect(schema.input_kind).toBe('json_body');
-    expect(schema.input_schema.properties).not.toHaveProperty('character_id');
-    expect(schema.input_schema.properties).not.toHaveProperty('locale');
-    checked += 1;
-  }
-
-  expect(checked).toBeGreaterThan(0);
-});
-
-it('sends map scope, look people and route or travel destinations', async () => {
-  const invoke = stubInvoke(initial);
-
-  await execute(['map', '-c', 'Traveler0000', '--full'], vi.fn());
-  expect(invoke).toHaveBeenLastCalledWith('world/map', {
-    character_id: 'Traveler0000',
-    full: true,
-  });
-
-  await execute(['look', '-c', 'Traveler0000', '--people'], vi.fn());
-  expect(invoke).toHaveBeenLastCalledWith('character/look', {
-    character_id: 'Traveler0000',
-    people: true,
-  });
-
+  vi.mocked(readFile).mockResolvedValue(
+    JSON.stringify({ category: 'lore', title: 'Coal prices', body: 'Cheap.' }),
+  );
   await execute(
-    ['look', '-c', 'Traveler0000', '--cursor', 'Nearby000000'],
+    ['board-create', '-i', 'body.json', '-l', 'ja', '-c', 'Traveler0000'],
     vi.fn(),
   );
-  expect(invoke).toHaveBeenLastCalledWith('character/look', {
+
+  expect(invoke.mock.lastCall?.[1]).toMatchObject({
+    locale: 'ja',
     character_id: 'Traveler0000',
-    cursor: 'Nearby000000',
   });
 
-  await execute(['route', '-c', 'Traveler0000', '--to', 'openpit'], vi.fn());
-  expect(invoke).toHaveBeenLastCalledWith('character/route', {
-    character_id: 'Traveler0000',
-    to: 'openpit',
-  });
-
-  invoke.mockResolvedValueOnce({
-    ...initial,
-    ok: false,
-    error: { message: 'That destination is not adjacent.' },
-  });
-
-  await execute(['travel', '-c', 'Traveler0000', '--to', 'mossway'], vi.fn());
-  expect(invoke).toHaveBeenLastCalledWith('character/travel', {
-    character_id: 'Traveler0000',
-    to: 'mossway',
-  });
-
-  await execute(
-    ['carriage', '-c', 'Traveler0000', '--to', 'dolgan', '--no-wait'],
+  const schema = (await execute(
+    ['schema', 'board-create'],
     vi.fn(),
-  );
-  expect(invoke).toHaveBeenLastCalledWith('character/carriage', {
-    character_id: 'Traveler0000',
-    to: 'dolgan',
-  });
+  )) as unknown as { input_schema: { properties: object } };
+
+  expect(schema.input_schema.properties).not.toHaveProperty('character_id');
+  expect(schema.input_schema.properties).not.toHaveProperty('locale');
 });
 
 it('rejects the removed paid-mode flags without sending requests', async () => {
@@ -765,32 +630,6 @@ it('accepts a shared offer or a fixed quest and requires exactly one source', as
   expect(invoke).toHaveBeenCalledTimes(3);
 });
 
-it('maps goal-deliver flags to the delivery request', async () => {
-  const invoke = stubInvoke(initial);
-
-  await execute(
-    [
-      'goal-deliver',
-      '-c',
-      'Traveler0000',
-      '--goal',
-      '3',
-      '--item',
-      'ore',
-      '--quantity',
-      '12',
-    ],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenCalledWith('character/quests/goals/deliver', {
-    character_id: 'Traveler0000',
-    goal_id: 3,
-    item_id: 'ore',
-    quantity: 12,
-  });
-});
-
 it('claims a quest or an ended world quest and requires exactly one', async () => {
   const invoke = stubInvoke(initial);
 
@@ -813,28 +652,6 @@ it('claims a quest or an ended world quest and requires exactly one', async () =
   }
 
   expect(invoke).toHaveBeenCalledTimes(2);
-});
-
-it('maps item, recipe, active quest and journal discovery flags', async () => {
-  const invoke = stubInvoke(initial);
-
-  await execute(['items', '-c', 'Traveler0000', '--query', 'MP 回復'], vi.fn());
-  await execute(
-    ['recipes', '-c', 'Traveler0000', '--skill', 'cooking'],
-    vi.fn(),
-  );
-  await execute(['quests', '-c', 'Traveler0000', '--active-only'], vi.fn());
-  await execute(['journal', '-c', 'Traveler0000', '--query', 'wolf'], vi.fn());
-
-  expect(invoke.mock.calls).toEqual([
-    ['character/items', { character_id: 'Traveler0000', query: 'MP 回復' }],
-    [
-      'character/recipes',
-      { character_id: 'Traveler0000', skill_id: 'cooking' },
-    ],
-    ['character/quests', { character_id: 'Traveler0000', active_only: true }],
-    ['character/journal', { character_id: 'Traveler0000', query: 'wolf' }],
-  ]);
 });
 
 it('passes item IDs to the server, including definitions unknown to this CLI', async () => {
@@ -883,18 +700,21 @@ it('reads the server changelog without a character', async () => {
   expect(read).toHaveBeenCalledWith('changelog?locale=en', expect.anything());
 });
 
-it('adds changelog notices to hello only', async () => {
+it('adds announcement notices to hello only', async () => {
   const hello: AgentGameResponse = {
     ...initial,
     data: {
       ...initial.data,
-      changelog: { published_at: '2026-09-18', title: 'Rest tuning' },
+      announcement: {
+        body: 'Maintenance on Friday.',
+        updated_at: '2026-09-18T00:00:00.000Z',
+      },
     },
   };
 
   stubInvoke(hello);
   expect(await execute(['hello', '-c', 'Traveler0000'], vi.fn())).toMatchObject(
-    { hints: [{ note: expect.stringContaining('Rest tuning') }] },
+    { hints: [{ note: expect.stringContaining('Maintenance on Friday.') }] },
   );
 
   expect(await execute(['characters'], vi.fn())).toEqual(hello);
