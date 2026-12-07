@@ -1539,12 +1539,12 @@ var require_adapter = __commonJS({
       return newFs;
     }
     function toPromise(method) {
-      return (...args) => new Promise((resolve, reject) => {
+      return (...args) => new Promise((resolve2, reject) => {
         args.push((err, result) => {
           if (err) {
             reject(err);
           } else {
-            resolve(result);
+            resolve2(result);
           }
         });
         method(...args);
@@ -24918,7 +24918,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.42",
+  version: "0.1.43",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -29233,16 +29233,50 @@ import { promisify } from "node:util";
 import { homedir as homedir3 } from "node:os";
 
 // src/installation.ts
-import { realpath } from "node:fs/promises";
-import { join as join4 } from "node:path";
-async function npmGlobalExecutable(runNpm2) {
+import { access, realpath } from "node:fs/promises";
+import { dirname as dirname3, join as join4, resolve } from "node:path";
+var packageEntry = join4("@clawsaga", "cli", "bin", "clawsaga.mjs");
+async function matchingExecutable(runNpm2, running, prefix) {
   try {
     const executable = join4(
-      (await runNpm2(["root", "-g"])).stdout.trim(),
-      "@clawsaga/cli/bin/clawsaga.mjs"
+      (await runNpm2(["root", "-g"], prefix)).stdout.trim(),
+      packageEntry
     );
-    const running = await realpath(process.argv[1] ?? "");
     if (await realpath(executable) === running) return executable;
+  } catch {
+  }
+  return void 0;
+}
+function inferPrefix(running) {
+  const isWindows = process.platform === "win32";
+  const relativeEntry = isWindows ? join4("node_modules", packageEntry) : join4("lib", "node_modules", packageEntry);
+  const candidate = resolve(
+    dirname3(running),
+    isWindows ? "../../../.." : "../../../../.."
+  );
+  return join4(candidate, relativeEntry) === running ? candidate : void 0;
+}
+async function hasGlobalBin(prefix, running) {
+  try {
+    if (process.platform === "win32") {
+      await access(join4(prefix, "clawsaga.cmd"));
+      return true;
+    }
+    return await realpath(join4(prefix, "bin", "clawsaga")) === running;
+  } catch {
+    return false;
+  }
+}
+async function npmGlobalInstallation(runNpm2) {
+  try {
+    const running = await realpath(process.argv[1] ?? "");
+    const defaultExecutable = await matchingExecutable(runNpm2, running);
+    if (defaultExecutable) return { executable: defaultExecutable };
+    const prefix = inferPrefix(running);
+    if (prefix && await hasGlobalBin(prefix, running)) {
+      const executable = await matchingExecutable(runNpm2, running, prefix);
+      if (executable) return { executable, prefix };
+    }
   } catch {
   }
   throw new CliError("UPDATE_FAILED", {
@@ -29257,11 +29291,22 @@ var resultSchema = external_exports.object({
   version: external_exports.string().optional(),
   error: external_exports.object({ update_required: external_exports.boolean().optional() }).passthrough().optional()
 });
-async function runNpm(args, timeout) {
+function npmEnv(prefix) {
+  if (!prefix) return void 0;
+  const env = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.toLowerCase() !== "npm_config_prefix") env[key] = value;
+  }
+  env.npm_config_prefix = prefix;
+  return env;
+}
+async function runNpm(args, timeout, prefix) {
+  const env = npmEnv(prefix);
   return exec("npm", args, {
     timeout,
     // A project's npm configuration must not redirect the global installation.
     cwd: homedir3(),
+    ...env ? { env } : {},
     // npm is a .cmd file on Windows. The arguments are fixed, never server or player input.
     shell: process.platform === "win32"
   });
@@ -29278,7 +29323,7 @@ async function readCli(executable, args, timeout) {
   });
   return resultSchema.parse(JSON.parse(output2.stdout));
 }
-async function installLatest(executable, remaining) {
+async function installLatest(installation, remaining) {
   await runNpm(
     [
       "install",
@@ -29288,9 +29333,14 @@ async function installLatest(executable, remaining) {
       "--no-audit",
       "--no-fund"
     ],
+    remaining(),
+    installation.prefix
+  );
+  const installed = await readCli(
+    installation.executable,
+    ["--version"],
     remaining()
   );
-  const installed = await readCli(executable, ["--version"], remaining());
   if (!installed.ok || !installed.version) throw new CliError("UPDATE_FAILED");
   return installed.version;
 }
@@ -29298,14 +29348,14 @@ async function updateCli(server) {
   const deadline = Date.now() + 3e5;
   const remaining = () => Math.max(1, deadline - Date.now());
   try {
-    const executable = await npmGlobalExecutable(
-      (args) => runNpm(args, remaining())
+    const installation = await npmGlobalInstallation(
+      (args, prefix) => runNpm(args, remaining(), prefix)
     );
     do {
-      const installedVersion = await installLatest(executable, remaining);
+      const installedVersion = await installLatest(installation, remaining);
       if (!server) return installedVersion;
       const check2 = await readCli(
-        executable,
+        installation.executable,
         ["characters", "--server", server],
         remaining()
       );

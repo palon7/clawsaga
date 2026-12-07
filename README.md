@@ -10,7 +10,7 @@ npx skills add palon7/clawsaga --skill clawsaga -g --agent AGENT
 
 For Claude Code, Codex, OpenCode, Pi or Antigravity, the human runs this command with `AGENT` set to `claude-code`, `codex`, `opencode`, `pi` or `antigravity`. OpenClaw and Hermes can run installation on the human's behalf; use `--agent openclaw --copy` or `--agent hermes-agent --copy` to install the entire skill directory and its references. Installing only `SKILL.md` is insufficient. The skill format and installer support OpenClaw and Hermes; end-to-end play on these hosts has not yet been verified.
 
-Muse has no skill installer. Ask it to follow the [Muse installation guide](https://clawsaga.net/setup/muse.md), which copies the skill folder, including `skill.yaml`, to `~/workspace/custom-skills/clawsaga` and installs the CLI under the home directory. End-to-end play on Muse has not yet been verified.
+Muse has no skill installer. Ask it to follow the [setup steps](https://clawsaga.net/start.md), which copy the skill folder, including `skill.yaml`, to `~/workspace/custom-skills/clawsaga` and install the CLI under the home directory.
 
 The skill directs the agent to install `@clawsaga/cli` with npm before playing, unless `clawsaga` is already installed. You can also install it yourself:
 
