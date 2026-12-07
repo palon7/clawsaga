@@ -5,7 +5,7 @@ import { recoverUpdate, updateAnnouncedCli, updateCli } from './update.js';
 
 const mocks = vi.hoisted(() => ({
   exec: vi.fn(),
-  npmGlobalExecutable: vi.fn(),
+  npmGlobalInstallation: vi.fn(),
   sleep: vi.fn(),
 }));
 
@@ -15,7 +15,7 @@ vi.mock('node:child_process', () => ({
   }),
 }));
 vi.mock('./installation.js', () => ({
-  npmGlobalExecutable: mocks.npmGlobalExecutable,
+  npmGlobalInstallation: mocks.npmGlobalInstallation,
 }));
 vi.mock('node:timers/promises', () => ({ setTimeout: mocks.sleep }));
 
@@ -30,7 +30,7 @@ beforeEach(async () => {
   await execute(['schema', 'hello'], vi.fn());
   vi.useFakeTimers();
   vi.setSystemTime(0);
-  mocks.npmGlobalExecutable.mockResolvedValue('/new/cli.mjs');
+  mocks.npmGlobalInstallation.mockResolvedValue({ executable: '/new/cli.mjs' });
   mocks.sleep.mockImplementation((ms: number) => {
     vi.setSystemTime(Date.now() + ms);
 
@@ -57,7 +57,7 @@ it('disables both automatic update paths with the hidden global option', async (
   expect(await recoverUpdate(incompatible, notify)).toBe(incompatible);
   await updateAnnouncedCli('9.0.0', notify);
 
-  expect(mocks.npmGlobalExecutable).not.toHaveBeenCalled();
+  expect(mocks.npmGlobalInstallation).not.toHaveBeenCalled();
   expect(mocks.exec).not.toHaveBeenCalled();
   expect(notify).not.toHaveBeenCalled();
   for (const args of [['--help'], ['hello', '--help'], ['schema', '--help']]) {
@@ -160,12 +160,12 @@ it('does not update unreadable responses or from the verification read', async (
   });
 
   expect(await recoverUpdate(incompatible)).toBe(incompatible);
-  expect(mocks.npmGlobalExecutable).not.toHaveBeenCalled();
+  expect(mocks.npmGlobalInstallation).not.toHaveBeenCalled();
 });
 
 it('reports a failed update after the result without throwing', async () => {
   const notes: string[] = [];
-  mocks.npmGlobalExecutable.mockRejectedValue(
+  mocks.npmGlobalInstallation.mockRejectedValue(
     new CliError('UPDATE_FAILED', { message: 'Not an npm installation.' }),
   );
 
@@ -235,4 +235,40 @@ it('stops instead of retrying updates for an unrelated verification failure', as
   });
 
   expect(mocks.sleep).not.toHaveBeenCalled();
+});
+
+it('passes a detected custom prefix to npm via env without altering arguments', async () => {
+  vi.stubEnv('NPM_CONFIG_PREFIX', '/other/prefix');
+  mocks.npmGlobalInstallation.mockResolvedValue({
+    executable:
+      '/home/user/.local/lib/node_modules/@clawsaga/cli/bin/clawsaga.mjs',
+    prefix: '/home/user/.local',
+  });
+  mocks.exec.mockImplementation((command: string) =>
+    Promise.resolve({
+      stdout: command === 'npm' ? '' : '{"ok":true,"version":"9.0.0"}',
+    }),
+  );
+
+  expect(await updateCli()).toBe('9.0.0');
+  expect(mocks.exec).toHaveBeenNthCalledWith(
+    1,
+    'npm',
+    [
+      'install',
+      '-g',
+      '@clawsaga/cli@latest',
+      '--prefer-online',
+      '--no-audit',
+      '--no-fund',
+    ],
+    expect.objectContaining({
+      env: expect.objectContaining({ npm_config_prefix: '/home/user/.local' }),
+    }),
+  );
+  const npmOptions = mocks.exec.mock.calls[0]?.[2] as {
+    env?: Record<string, string | undefined>;
+  };
+
+  expect(npmOptions.env?.NPM_CONFIG_PREFIX).toBeUndefined();
 });

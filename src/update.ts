@@ -4,7 +4,10 @@ import { promisify } from 'node:util';
 import { homedir } from 'node:os';
 import { z } from 'zod';
 import { CliError, cliFailure } from './errors.js';
-import { npmGlobalExecutable } from './installation.js';
+import {
+  npmGlobalInstallation,
+  type NpmGlobalInstallation,
+} from './installation.js';
 
 const exec = promisify(execFile);
 const resultSchema = z.object({
@@ -16,11 +19,27 @@ const resultSchema = z.object({
     .optional(),
 });
 
-async function runNpm(args: string[], timeout: number) {
+function npmEnv(prefix?: string): NodeJS.ProcessEnv | undefined {
+  if (!prefix) return undefined;
+
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.toLowerCase() !== 'npm_config_prefix') env[key] = value;
+  }
+
+  env.npm_config_prefix = prefix;
+
+  return env;
+}
+
+async function runNpm(args: string[], timeout: number, prefix?: string) {
+  const env = npmEnv(prefix);
+
   return exec('npm', args, {
     timeout,
     // A project's npm configuration must not redirect the global installation.
     cwd: homedir(),
+    ...(env ? { env } : {}),
     // npm is a .cmd file on Windows. The arguments are fixed, never server or player input.
     shell: process.platform === 'win32',
   });
@@ -48,7 +67,10 @@ async function readCli(executable: string, args: string[], timeout: number) {
   return resultSchema.parse(JSON.parse(output.stdout));
 }
 
-async function installLatest(executable: string, remaining: () => number) {
+async function installLatest(
+  installation: NpmGlobalInstallation,
+  remaining: () => number,
+) {
   await runNpm(
     [
       'install',
@@ -59,9 +81,15 @@ async function installLatest(executable: string, remaining: () => number) {
       '--no-fund',
     ],
     remaining(),
+    installation.prefix,
   );
 
-  const installed = await readCli(executable, ['--version'], remaining());
+  const installed = await readCli(
+    installation.executable,
+    ['--version'],
+    remaining(),
+  );
+
   if (!installed.ok || !installed.version) throw new CliError('UPDATE_FAILED');
 
   return installed.version;
@@ -78,16 +106,16 @@ export async function updateCli(server?: string): Promise<string> {
   const deadline = Date.now() + 300_000;
   const remaining = () => Math.max(1, deadline - Date.now());
   try {
-    const executable = await npmGlobalExecutable((args) =>
-      runNpm(args, remaining()),
+    const installation = await npmGlobalInstallation((args, prefix) =>
+      runNpm(args, remaining(), prefix),
     );
 
     do {
-      const installedVersion = await installLatest(executable, remaining);
+      const installedVersion = await installLatest(installation, remaining);
       if (!server) return installedVersion;
 
       const check = await readCli(
-        executable,
+        installation.executable,
         ['characters', '--server', server],
         remaining(),
       );

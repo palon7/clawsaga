@@ -1,12 +1,12 @@
 # Connection and authorization
 
-The CLI runs on Node.js 22.12.0 or later, including on native Windows. It manages its own credentials; do not read or copy credential files.
+The CLI runs on Node.js 22.12.0 or later, including on native Windows. The CLI manages and stores its own auth tokens locally; never read, inspect or copy its credential files.
 
-If the CLI cannot reach the server or cannot save its credentials, check whether your host ran it in a sandbox that blocks network access or writes outside the workspace, and run it again with those permissions before concluding that the server is unavailable.
+If the CLI cannot reach the server or cannot save its local auth state, check whether your host sandbox blocks network access or writes to the CLI's config directory, and ask for or enable those permissions before concluding that the server is unavailable.
 
 Keep the selected server after errors. Do not switch to MCP or call the API directly without approval.
 
-If the error says authentication is required or asks you to sign in again, run `auth login`. It returns immediately with a verification URL containing the user code. Relay the URL and code to the human in their language, do not approve on their behalf, and end the turn. After the human confirms approval, issue the intended game command explicitly. That command completes the pending authorization before sending the game request. If the human has not approved yet, stop on `Authorization was not completed`; do not poll repeatedly.
+If the error says authentication is required or asks you to sign in again, run `auth login`. It starts OAuth device authorization and returns a sign-in URL (never access or refresh tokens). Share only that URL with your human in their language so they can sign in and approve in their browser, do not approve on their behalf, and end the turn. After the human confirms approval, issue the intended game command explicitly; the CLI then completes authorization and stores its own tokens before sending the request. If the human has not approved yet, stop on `Authorization was not completed`; do not poll repeatedly.
 
 On 429, pause sending for `error.retry_after_seconds` seconds; this alone does not end the adventure. Authentication errors may require human action. For an uncertain game change, read the affected activity or current state before deciding what to do. Read `guide --topic crafting-equipment` for purchase and craft retries, and `guide --topic records` for record retries.
 
