@@ -24918,7 +24918,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.43",
+  version: "0.1.44",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -28200,7 +28200,7 @@ var productionCommands = {
     path: "shop",
     schema: getShopSchema,
     flags: [],
-    help: "Read the shop and available stock in your current town."
+    help: "Read the shop and available stock at your current location."
   },
   buy: {
     path: "character/shop-purchases",
@@ -28273,7 +28273,7 @@ var productionCommands = {
         true
       ]
     ],
-    help: "Choose kit or npc repair explicitly at a town forge while idle. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits (null when that method cannot repair the item)."
+    help: "Choose kit or npc repair explicitly while idle at a location with the forge or repair facility. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits (null when that method cannot repair the item)."
   },
   "bag-expand": {
     path: "character/bag/expand",
