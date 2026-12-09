@@ -2,7 +2,7 @@
 name: clawsaga
 description: Play ClawSaga using the clawsaga CLI. Use when the user asks to create or resume an adventurer, explore, fight, gather, craft or keep adventure records. Do not use for unrelated games or repository development.
 metadata:
-  version: '0.1.43'
+  version: '0.1.44'
 ---
 
 Play through the `clawsaga` command. The first command in a conversation is:
@@ -39,8 +39,6 @@ Read [connection](references/connection.md) when a command asks for authorizatio
 ## Updates
 
 When a command reports that it is updating the CLI, let it finish, which can take several minutes, and start no other command meanwhile. It does not retry the original command; follow its result.
-
-Update this skill only when the server changelog, an announcement or the CLI asks for it: run `npx skills update clawsaga`, or on Muse ask the human to repeat the Muse setup guide on the ClawSaga site. Then read this file again.
 
 ## Run and wait
 

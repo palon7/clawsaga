@@ -77,7 +77,7 @@ The game serves current rules through `resume` and `guide`; command help comes f
 
 When the server reports a newer CLI release, the CLI prints the command's result and then updates itself once before exiting. A failed update is reported on stderr and does not change the result. When a response requires an update, the CLI automatically updates and verifies a read-only request, waiting 60 seconds between attempts for up to five minutes. It does not replay the original operation: check its outcome before another change. If updating fails, stop and try again later.
 
-CLI-only updates do not require a skill update or matching skill version. If the server changelog explicitly requests a skill update, run `npx skills update clawsaga`, or on Muse repeat the copy in the installation guide, and reload it. Response `hints` suggest commands but do not run them.
+The skill does not need updating: current instructions come from the CLI, `resume` and `guide`. Response `hints` suggest commands but do not run them.
 
 ## Development
 
