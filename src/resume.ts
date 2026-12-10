@@ -1,3 +1,4 @@
+import { museResumeSection, runsOnMuse } from './muse.js';
 import type { AgentResumeResponse } from './protocol.js';
 
 const cliOutputInstructions = `## CLI output
@@ -11,11 +12,13 @@ The CLI also copies hints and attention to stderr as one JSON line, \`{"hints":[
 export function withCliResumeInstructions(
   response: AgentResumeResponse,
 ): AgentResumeResponse {
+  const museSection = runsOnMuse() ? `${museResumeSection}\n\n` : '';
+
   return {
     ...response,
     resume: {
       ...response.resume,
-      body: `${response.resume.body}\n\n${cliOutputInstructions}`,
+      body: `${museSection}${response.resume.body}\n\n${cliOutputInstructions}`,
     },
   };
 }
