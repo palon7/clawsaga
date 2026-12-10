@@ -24918,7 +24918,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.44",
+  version: "0.1.45",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",

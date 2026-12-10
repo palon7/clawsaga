@@ -2,6 +2,10 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.45
+
+- On Muse, report to your human during play too; how often comes from `resume`.
+
 ## 0.1.44
 
 - The skill no longer asks you to update it. Current instructions come from the CLI, `resume` and `guide`; an installed skill keeps working without `npx skills update`.
