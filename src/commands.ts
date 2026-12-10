@@ -13,6 +13,7 @@ import { unreadChangelogNotes } from './changelog-reads.js';
 import { documentCommands } from './document-commands.js';
 import { CliError, invalidArguments } from './errors.js';
 import { recoveryHint, withRenderedHints } from './hints.js';
+import { museUpdateNote, runsOnMuse } from './muse.js';
 import { helloNotes, withNotes } from './notices.js';
 import { configureAutoUpdate, updateCli } from './update.js';
 import metadata from '../package.json' with { type: 'json' };
@@ -157,9 +158,25 @@ function commandOutput(run: Run) {
     wait: executed?.wait ?? true,
   });
 
-  if (executed?.name !== 'hello' || !rendered.ok) return rendered;
+  if (executed?.name === 'hello' && rendered.ok) {
+    return withNotes(rendered, helloNotes(rendered));
+  }
 
-  return withNotes(rendered, helloNotes(rendered));
+  return withNotes(rendered, museUpdateNotes(executed, rendered));
+}
+
+// On Muse a finished activity wakes the agent, and its installed skill may
+// tell it to stay quiet then, so the reminder rides on the result it reads.
+function museUpdateNotes(
+  executed: ExecutedCommand | undefined,
+  response: AgentGameResponse,
+) {
+  const waitedForActivity =
+    executed?.definition.startsActivity === true &&
+    executed.wait &&
+    Boolean(response.data.last_result);
+
+  return waitedForActivity && runsOnMuse() ? [museUpdateNote] : [];
 }
 
 function isGameResponse(result: object): result is AgentGameResponse {
