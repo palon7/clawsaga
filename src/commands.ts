@@ -72,6 +72,8 @@ type ExecutedCommand = {
   definition: CommandDefinition;
   character: string | undefined;
   wait: boolean;
+  /** The command waits for an activity to end before it returns. */
+  awaitsActivity: boolean;
 };
 
 /** What one `execute` call learns while commander parses and runs the command. */
@@ -172,9 +174,7 @@ function museUpdateNotes(
   response: AgentGameResponse,
 ) {
   const waitedForActivity =
-    executed?.definition.startsActivity === true &&
-    executed.wait &&
-    Boolean(response.data.last_result);
+    executed?.awaitsActivity === true && Boolean(response.data.last_result);
 
   return waitedForActivity && runsOnMuse() ? [museUpdateNote] : [];
 }
@@ -419,13 +419,13 @@ function addGameCommand(
       definition,
       character: undefined,
       wait: true,
+      awaitsActivity: false,
     };
 
     run.executed = executed;
 
     const values = optionsSchema.parse(command.optsWithGlobals());
-    executed.character = values.character;
-    executed.wait = values.wait !== false;
+    Object.assign(executed, parsedRun(definition, values));
 
     if (name === 'crest preview') {
       run.result = await runCrestPreview(
@@ -504,6 +504,21 @@ function addGameCommand(
           )
         : response;
   });
+}
+
+/** What the parsed options say about how the command runs. */
+function parsedRun(
+  definition: CommandDefinition,
+  values: Values,
+): Pick<ExecutedCommand, 'character' | 'wait' | 'awaitsActivity'> {
+  const wait = values.wait !== false;
+  // A read waits only when --wait is given; an activity start unless --no-wait.
+  const awaitsActivity =
+    definition.startsActivity === true
+      ? wait
+      : definition.waitsForActivity === true && values.wait === true;
+
+  return { character: values.character, wait, awaitsActivity };
 }
 
 function activityValues(values: Values) {

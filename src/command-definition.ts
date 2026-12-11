@@ -53,6 +53,11 @@ export type CommandDefinition = {
   /** Starts a main activity: accepts --no-wait, otherwise waits for its result. */
   startsActivity?: boolean;
   /**
+   * Reads an activity and, with --wait, waits for it as `startsActivity` does.
+   * Nothing is started, so a lost response is not an accepted activity.
+   */
+  waitsForActivity?: boolean;
+  /**
    * Accepts --count and repeats the activity one attempt at a time. Craft
    * sends a new request ID per lot.
    */

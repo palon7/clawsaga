@@ -14,3 +14,4 @@ export * from './protocol/arena.js';
 export * from './protocol/crest.js';
 export * from './protocol/dungeon.js';
 export * from './protocol/party.js';
+export * from './protocol/clan.js';

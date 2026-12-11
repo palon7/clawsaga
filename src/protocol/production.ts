@@ -6,6 +6,7 @@ import {
   activityIdSchema,
   instanceIdSchema,
   itemQualitySchema,
+  equipmentSlotSchema,
 } from './ids.js';
 import { locationIdSchema } from './movement.js';
 
@@ -28,14 +29,23 @@ export const getRecipesSchema = z
     ...characterTarget,
     location_id: locationIdSchema.optional(),
     skill_id: skillIdSchema.optional(),
+    output_item_id: itemId.optional(),
     recipe_id: z.string().min(1).optional(),
   })
   .strict();
+
+export const itemKindSchema = z.enum(['equipment', 'consumable', 'material']);
+
+const itemFilter = {
+  kind: itemKindSchema.optional(),
+  slot: equipmentSlotSchema.optional(),
+};
 
 export const getItemsSchema = z
   .object({
     ...characterTarget,
     query: z.string().min(1).optional(),
+    ...itemFilter,
     item_id: itemId.optional(),
   })
   .strict();
@@ -54,7 +64,9 @@ export const stopActivitySchema = z
   .object({ ...characterTarget, activity_id: activityIdSchema })
   .strict();
 
-export const getShopSchema = z.object(characterTarget).strict();
+export const getShopSchema = z
+  .object({ ...characterTarget, ...itemFilter })
+  .strict();
 
 export const buySchema = z
   .object({

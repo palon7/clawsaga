@@ -16,6 +16,17 @@ export const instanceIdSchema = z.string().regex(/^[0-9a-z]{10}$/);
 export const dropIdSchema = instanceIdSchema;
 export const itemIdSchema = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 export const itemQualitySchema = z.enum(['standard', 'fine', 'superior']);
+export const equipmentSlotSchema = z.enum([
+  'main_hand',
+  'off_hand',
+  'body',
+  'head',
+  'leg',
+  'foot',
+  'hands',
+  'neck',
+  'gathering_tool',
+]);
 
 export const skillIdSchema = z.enum([
   'mining',

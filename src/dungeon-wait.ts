@@ -201,12 +201,12 @@ export async function sendDungeonStatus(context: SendContext) {
 }
 
 /**
- * `dungeon ready`: with --wait, reads until you can advance, the party is
- * preparing again after the step it was at, a party message arrives or the
- * run ends. A leader with party members yet to join waits for them as
- * `dungeon status` does.
+ * `dungeon enter` and `dungeon ready`: with --wait, reads until you can
+ * advance, the party is preparing again after the step it was at, a party
+ * message arrives or the run ends. A leader with party members yet to join
+ * waits for them as `dungeon status` does.
  */
-export async function sendDungeonReady(context: SendContext) {
+export async function sendAndAwaitPreparation(context: SendContext) {
   const sent = await context.client.invoke(context.path, context.input);
   if (context.values.wait !== true) return sent;
 

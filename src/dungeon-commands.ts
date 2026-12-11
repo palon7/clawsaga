@@ -11,8 +11,8 @@ import {
 import { noWaitFlag, type CommandGroup } from './command-definition.js';
 import { splitList } from './command-input.js';
 import {
+  sendAndAwaitPreparation,
   sendDungeonAdvance,
-  sendDungeonReady,
   sendDungeonStatus,
 } from './dungeon-wait.js';
 
@@ -52,16 +52,23 @@ export const dungeonCommands: CommandGroup = {
       path: 'character/dungeon/enter',
       schema: enterDungeonSchema,
       input: { dungeon: 'dungeon_id', layer: ['layer', 'number'] },
+      send: sendAndAwaitPreparation,
+      waitsOn: 'character/dungeon',
       flags: [
         ['--dungeon <id>', 'Dungeon ID from dungeon status', true],
         [
           '--layer <n>',
           'Blue Abyss only: the layer to challenge, required to start a run',
         ],
+        [
+          '--wait',
+          'Then wait as dungeon ready --wait does, without marking you ready: for party members to join, the next battle or event, or until you can advance',
+        ],
       ],
-      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. If run.party_members_not_in_run is present after you start a party run, wait for them with dungeon status --wait before advancing. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
+      help: "Enter the dungeon whose entrance you are at, while idle. Outside a party, this starts a solo run that nobody else can join. In a party, it starts your party's run, which you then lead; if the party already has a run, it joins that run while it is preparing. Only members of the party can join. If run.party_members_not_in_run is present after you start a party run, wait for them before advancing: pass --wait to enter and wait in one command, or run dungeon status --wait. With --wait, the command waits as dungeon ready --wait does and returns the run as dungeon status does, but does not mark you ready; a member joining a run marks ready with dungeon ready --wait instead. Each dungeon has a fixed level, and members above it fight with maximum HP, abilities and equipment lowered to it. In the Blue Abyss, give --layer to start a run: each layer has its own level, and nobody's level is lowered. You cannot rejoin a run you left. The response lists every room and what the level lowers for you, and members marks the run's leader with leader.",
       examples: [
         'clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon sleepless_keep',
+        'clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon sleepless_keep --wait',
         'clawsaga dungeon enter -c m7Qp2_aR9L-x --dungeon blue_abyss --layer 3',
       ],
     },
@@ -79,7 +86,7 @@ export const dungeonCommands: CommandGroup = {
             values.targets === '' ? [] : splitList('targets', values.targets);
         }
       },
-      send: sendDungeonReady,
+      send: sendAndAwaitPreparation,
       waitsOn: 'character/dungeon',
       flags: [
         [
