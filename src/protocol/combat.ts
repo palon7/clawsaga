@@ -43,15 +43,6 @@ const combatActionKindSchema = z.enum([
   'none',
 ]);
 
-const heavyPowerAtLeastSchema = z
-  .number()
-  .int()
-  .min(1)
-  .optional()
-  .describe(
-    'Match only a heavy attack of at least this power percent, as shown by next_heavy.power_percent.',
-  );
-
 export const tacticConditionSchema = z.discriminatedUnion('kind', [
   z
     .object({
@@ -60,21 +51,14 @@ export const tacticConditionSchema = z.discriminatedUnion('kind', [
         'mp_below',
         'enemy_hp_below',
         'enemy_mp_below',
+        'mp_at_least',
+        'ally_hp_below',
       ]),
       percent: z.number().int().min(1),
     })
     .strict()
     .describe(
-      'Matches when the named current percentage is strictly below percent. HP percentages use current / maximum HP; MP uses its 0–100 value.',
-    ),
-  z
-    .object({
-      kind: z.literal('mp_at_least'),
-      percent: z.number().int().min(1),
-    })
-    .strict()
-    .describe(
-      'Matches when your current MP is at least percent. MP uses its 0–100 value.',
+      'HP percentages use current / maximum HP; MP uses its 0–100 value. hp_below: your HP is strictly below percent. mp_below: your MP is strictly below percent. enemy_hp_below: the enemy HP is strictly below percent. enemy_mp_below: the enemy MP is strictly below percent. mp_at_least: your MP is at least percent. ally_hp_below: the ally with the lowest HP percentage, you included, is strictly below percent; fighting alone, this is your own HP.',
     ),
   z
     .object({
@@ -94,29 +78,31 @@ export const tacticConditionSchema = z.discriminatedUnion('kind', [
     ),
   z
     .object({
-      kind: z.literal('enemy_winding_up'),
-      power_at_least: heavyPowerAtLeastSchema,
+      kind: z.enum(['enemy_winding_up', 'enemy_attacking_heavy']),
+      power_at_least: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe(
+          'Match only a heavy attack of at least this power percent, as shown by next_heavy.power_percent.',
+        ),
     })
     .strict()
     .describe(
-      'Matches when the enemy heavy attack is at most two ticks away, including the tick it occurs.',
+      'enemy_winding_up: an enemy heavy attack is at most two ticks away, including the tick it occurs. enemy_attacking_heavy: an enemy heavy attack occurs on this tick.',
     ),
   z
     .object({
-      kind: z.literal('enemy_attacking_heavy'),
-      power_at_least: heavyPowerAtLeastSchema,
+      kind: z.enum([
+        'enemy_recovering',
+        'enemy_heavy_interruptible',
+        'targeted_by_heavy',
+      ]),
     })
     .strict()
-    .describe('Matches on the tick when the enemy heavy attack occurs.'),
-  z
-    .object({ kind: z.literal('enemy_recovering') })
-    .strict()
-    .describe('Matches on the recovery tick after a heavy attack.'),
-  z
-    .object({ kind: z.literal('enemy_heavy_interruptible') })
-    .strict()
     .describe(
-      'Matches when the scheduled enemy heavy attack can be interrupted.',
+      'enemy_recovering: the enemy is on the recovery tick after a heavy attack. enemy_heavy_interruptible: the enemy winds up a heavy attack that can be interrupted. targeted_by_heavy: an enemy heavy attack that will hit you is at most two ticks away, including the tick it occurs.',
     ),
   z
     .object({
@@ -143,45 +129,19 @@ export const tacticConditionSchema = z.discriminatedUnion('kind', [
     ),
   z
     .object({
-      kind: z.enum(['self_has_status', 'self_missing_status']),
+      kind: z.enum([
+        'self_has_status',
+        'self_missing_status',
+        'enemy_has_status',
+        'enemy_missing_status',
+        'ally_has_status',
+        'ally_missing_status',
+      ]),
       status: combatStatusSchema,
     })
     .strict()
     .describe(
-      'Matches when the named self status has remaining ticks, or has none, respectively.',
-    ),
-  z
-    .object({
-      kind: z.enum(['enemy_has_status', 'enemy_missing_status']),
-      status: combatStatusSchema,
-    })
-    .strict()
-    .describe(
-      'Matches when the named enemy status has more than one tick left, or not; one tick left counts as missing.',
-    ),
-  z
-    .object({
-      kind: z.literal('ally_hp_below'),
-      percent: z.number().int().min(1),
-    })
-    .strict()
-    .describe(
-      'Matches when the ally with the lowest HP percentage, you included, is strictly below percent. Fighting alone, this is your own HP.',
-    ),
-  z
-    .object({
-      kind: z.enum(['ally_has_status', 'ally_missing_status']),
-      status: combatStatusSchema,
-    })
-    .strict()
-    .describe(
-      'Matches when any ally, you included, has the named status with remaining ticks, or when no ally has it, respectively.',
-    ),
-  z
-    .object({ kind: z.literal('targeted_by_heavy') })
-    .strict()
-    .describe(
-      'Matches while an enemy heavy attack that will hit you is at most two ticks away, including the tick it occurs.',
+      'self_has_status: you have the status with remaining ticks. self_missing_status: you do not have the status. enemy_has_status: the enemy has the status with more than one tick left. enemy_missing_status: the enemy has it with one tick left or not at all. ally_has_status: any ally, you included, has the status with remaining ticks. ally_missing_status: no ally has it.',
     ),
   z
     .object({
@@ -192,49 +152,26 @@ export const tacticConditionSchema = z.discriminatedUnion('kind', [
     .describe('Matches when at least count enemies are still standing.'),
 ]);
 
-const battleItemIdsSchema = z
-  .array(itemIdSchema)
-  .min(1)
-  .refine(
-    (itemIds) => new Set(itemIds).size === itemIds.length,
-    'item_ids must not repeat',
-  )
-  .optional();
-
 export const tacticActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['attack', 'defend', 'retreat']) }).strict(),
   z
     .object({
-      kind: z.literal('potion'),
-      item_ids: battleItemIdsSchema.describe(
-        'Potions this rule may drink. When omitted, any potion usable in battle.',
-      ),
+      kind: z.enum(['potion', 'cure', 'throw']),
+      item_ids: z
+        .array(itemIdSchema)
+        .min(1)
+        .refine(
+          (itemIds) => new Set(itemIds).size === itemIds.length,
+          'item_ids must not repeat',
+        )
+        .optional()
+        .describe(
+          'Items of this kind the rule may use. When omitted, any of them usable in battle.',
+        ),
     })
     .strict()
     .describe(
-      'Drinks a potion from your bag when one remains and HP is missing: the weakest that fills the missing HP, or the strongest when none does.',
-    ),
-  z
-    .object({
-      kind: z.literal('cure'),
-      item_ids: battleItemIdsSchema.describe(
-        'Cure items this rule may use. When omitted, any cure item usable in battle.',
-      ),
-    })
-    .strict()
-    .describe(
-      'Uses a cure item from your bag when it removes a status on you: the one that removes the most of them, then the one that removes the fewest kinds of status.',
-    ),
-  z
-    .object({
-      kind: z.literal('throw'),
-      item_ids: battleItemIdsSchema.describe(
-        'Pots this rule may throw. When omitted, any pot usable in battle.',
-      ),
-    })
-    .strict()
-    .describe(
-      'Throws a pot from your bag at the enemy: the one whose element the enemy resists least. Pots share the potion cooldown, do not count toward potion_limit, and one battle may throw up to 1.',
+      'potion: drinks a potion from your bag when one remains and HP is missing: the weakest that fills the missing HP, or the strongest when none does. cure: uses a cure item from your bag when it removes a status on you: the one that removes the most of them, then the one that removes the fewest kinds of status. throw: throws a pot from your bag at the enemy: the one whose element the enemy resists least. Pots share the potion cooldown, do not count toward potion_limit, and one battle may throw up to 1.',
     ),
   z
     .object({

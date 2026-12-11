@@ -74,10 +74,10 @@ const messagePage = {
 
 const chatChannelChoice = {
   channel: z
-    .literal('location')
+    .enum(['location', 'clan'])
     .optional()
     .describe(
-      'location: while you are in a party, use the channel of the place you are at instead of the party channel.',
+      "location: while you are in a party, use the channel of the place you are at instead of the party channel. clan: use your clan's channel, which only its members read.",
     ),
 };
 

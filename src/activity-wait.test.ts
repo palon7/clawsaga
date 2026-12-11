@@ -79,6 +79,83 @@ it.each(['travel', 'carriage'])(
   },
 );
 
+const travelEnded: AgentGameResponse = {
+  ...initial,
+  data: {
+    activity: null,
+    last_result: {
+      kind: 'travel',
+      activity_id: 1,
+      status: 'ENDED',
+      end_reason: 'COMPLETED',
+      ended_at: '2026-09-09T00:00:15.000Z',
+      to: { id: 'openpit', name: 'Open pit', kind: 'field' },
+    },
+  },
+};
+
+it('with activity --wait, waits for the running activity and returns its result', async () => {
+  vi.useFakeTimers();
+  const invoke = vi
+    .spyOn(GameClient.prototype, 'invoke')
+    .mockResolvedValueOnce(initial)
+    .mockResolvedValueOnce(travelEnded);
+
+  const pending = execute(
+    ['activity', '-c', 'Traveler0000', '--wait'],
+    vi.fn(),
+  );
+
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await pending).toEqual(travelEnded);
+  expect(invoke.mock.calls).toEqual([
+    ['character/activity', { character_id: 'Traveler0000' }],
+    ['character/activity', { character_id: 'Traveler0000', activity_id: 1 }],
+  ]);
+});
+
+it.each([
+  ['an ended activity with --wait', ['--wait'], travelEnded],
+  ['a running activity without --wait', [], initial],
+  [
+    'an ended activity by -a while another runs',
+    ['-a', '7', '--wait'],
+    {
+      ...initial,
+      data: {
+        ...initial.data,
+        last_result: { ...travelEnded.data.last_result!, activity_id: 7 },
+      },
+    },
+  ],
+  [
+    'a dungeon run with --wait, which returns no poll interval',
+    ['--wait'],
+    {
+      ...initial,
+      next_poll_after_seconds: undefined,
+      data: {
+        ...initial.data,
+        activity: {
+          kind: 'dungeon',
+          activity_id: 1,
+          started_at: '2026-09-09T00:00:00.000Z',
+        },
+      },
+    },
+  ],
+])('returns the read of %s at once', async (_label, flags, read) => {
+  const invoke = stubInvoke(read);
+
+  const result = await execute(
+    ['activity', '-c', 'Traveler0000', ...flags],
+    vi.fn(),
+  );
+
+  expect(result).toMatchObject({ data: read.data });
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+
 it('returns one acceptance for --no-wait travel and inn without polling or a wait input', async () => {
   const invoke = stubInvoke(initial);
 
@@ -173,14 +250,18 @@ it.each(lostStartResponses)(
     expect(hint).not.toMatch(/-a /);
 
     // A read keeps its own diagnostics; only a main activity gets the step.
-    const map = await execute(['map', '-c', 'Traveler0000'], vi.fn()).catch(
-      (thrown: unknown) => thrown,
-    );
+    // activity --wait waits for an activity, but its read starts none.
+    for (const read of [['map'], ['activity', '--wait']]) {
+      const failed = await execute(
+        [...read, '-c', 'Traveler0000'],
+        vi.fn(),
+      ).catch((thrown: unknown) => thrown);
 
-    if (!(map instanceof CliError)) throw new Error('Expected a CliError');
-    expect(map.code).toBe(code);
-    expect(map.detail).not.toHaveProperty('outcome');
-    expect(map.detail).not.toHaveProperty('hint');
+      if (!(failed instanceof CliError)) throw new Error('Expected a CliError');
+      expect(failed.code).toBe(code);
+      expect(failed.detail).not.toHaveProperty('outcome');
+      expect(failed.detail).not.toHaveProperty('hint');
+    }
   },
 );
 

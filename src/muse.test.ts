@@ -60,6 +60,31 @@ it('reminds Muse to report after a waited activity and leaves other hosts untouc
   });
 });
 
+it('reminds Muse to report after activity --wait, but not after a plain activity read', async () => {
+  vi.stubEnv('JARVIS_USER_TIMEZONE', 'Asia/Tokyo');
+  const invoke = vi
+    .spyOn(GameClient.prototype, 'invoke')
+    .mockResolvedValue(arrived);
+
+  expect(await execute(['activity', '-c', 'Traveler0000'], vi.fn())).toEqual(
+    arrived,
+  );
+
+  vi.useFakeTimers();
+  invoke.mockResolvedValueOnce(initial).mockResolvedValueOnce(arrived);
+
+  const pending = execute(
+    ['activity', '-c', 'Traveler0000', '--wait'],
+    vi.fn(),
+  );
+
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(await pending).toEqual({
+    ...arrived,
+    hints: [{ note: museUpdateNote }],
+  });
+});
+
 it('puts the Muse section first in resume only on Muse', () => {
   const response = { resume: { body: '# ClawSaga operating guide' } };
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { AgentGameResponse, AgentRunningActivity } from './protocol.js';
 import type { GameClient } from './client.js';
+import type { SendContext } from './command-definition.js';
 import { CliError, invalidArguments } from './errors.js';
 import type { RepetitionSummary, RouteSummary } from './hints.js';
 
@@ -348,6 +349,39 @@ export async function waitForActivity(
   }
 
   return result;
+}
+
+/**
+ * `activity`: with --wait, waits for the activity it read while that activity
+ * is still running and returns its result. Without --wait, when the read
+ * activity has ended, or for a dungeon run, returns the read as it is.
+ */
+export async function sendActivityRead({
+  client,
+  path,
+  input,
+  values,
+  notify,
+}: SendContext) {
+  const read = await client.invoke(path, input);
+  const running = read.ok ? read.data.activity : undefined;
+  if (values.wait !== true || !running) return read;
+  // With -a for an ended activity, the read still shows the one running now.
+  const readsAnother =
+    input.activity_id !== undefined &&
+    input.activity_id !== running.activity_id;
+
+  // A dungeon run has no poll interval here; dungeon status --wait follows it.
+  const isDungeonRun = running.kind === 'dungeon';
+
+  if (readsAnother || isDungeonRun) return read;
+
+  return waitForActivity(
+    client,
+    { character: values.character, locale: values.contentLanguage },
+    read,
+    notify,
+  );
 }
 
 /**

@@ -108,6 +108,10 @@ export const optionsSchema = z.object({
   targets: z.string().optional(),
   step: z.string().optional(),
   remove: z.string().optional(),
+  tag: z.string().optional(),
+  member: z.string().optional(),
+  role: z.string().optional(),
+  tail: z.string().optional(),
   attempt: z.string().optional(),
   for: z.string().optional(),
 });

@@ -419,25 +419,31 @@ it('with status --wait, the leader does not wait for absent party members after 
   expect(invoke).toHaveBeenCalledTimes(1);
 });
 
-it('with ready --wait, the leader also waits for party members who have not joined', async () => {
-  const waiting = {
-    step: 0,
-    can_advance: true as const,
-    party_members_not_in_run: 1,
-    seconds_until_anyone_can_advance: 200,
-  };
+it.each([[['ready']], [['enter', '--dungeon', 'sleepless_keep']]])(
+  'with %j --wait, the leader also waits for party members who have not joined',
+  async (command) => {
+    const waiting = {
+      step: 0,
+      can_advance: true as const,
+      party_members_not_in_run: 1,
+      seconds_until_anyone_can_advance: 200,
+    };
 
-  const invoke = stubResponses(
-    inRun(waiting),
-    inRun(waiting),
-    inRun({ step: 0, can_advance: true }),
-  );
+    const invoke = stubResponses(
+      inRun(waiting),
+      inRun(waiting),
+      inRun({ step: 0, can_advance: true }),
+    );
 
-  expect(
-    await execute(['dungeon', 'ready', '-c', character, '--wait'], vi.fn()),
-  ).toMatchObject({ data: { dungeon: { run: { can_advance: true } } } });
-  expect(invoke).toHaveBeenCalledTimes(3);
-});
+    expect(
+      await execute(
+        ['dungeon', ...command, '-c', character, '--wait'],
+        vi.fn(),
+      ),
+    ).toMatchObject({ data: { dungeon: { run: { can_advance: true } } } });
+    expect(invoke).toHaveBeenCalledTimes(3);
+  },
+);
 
 it('with status --wait, a member who can advance waits for the leader to move', async () => {
   const members = {
@@ -460,10 +466,17 @@ it('with status --wait, a member who can advance waits for the leader to move', 
 });
 
 it.each([
-  ['status', statusRead],
-  ['ready', ['character/dungeon/ready', { character_id: character }]],
+  [['status'], statusRead],
+  [['ready'], ['character/dungeon/ready', { character_id: character }]],
+  [
+    ['enter', '--dungeon', 'sleepless_keep'],
+    [
+      'character/dungeon/enter',
+      { character_id: character, dungeon_id: 'sleepless_keep' },
+    ],
+  ],
 ])(
-  'with %s --wait, returns when a party message arrives',
+  'with %j --wait, returns when a party message arrives',
   async (command, firstCall) => {
     const message = { number: 9, user_content: { text: 'Archers first?' } };
     const asked = {
@@ -476,7 +489,10 @@ it.each([
     const invoke = stubResponses(inRun({ step: 4 }), asked);
 
     expect(
-      await execute(['dungeon', command, '-c', character, '--wait'], vi.fn()),
+      await execute(
+        ['dungeon', ...command, '-c', character, '--wait'],
+        vi.fn(),
+      ),
     ).toMatchObject({ attention: { chat: { messages: [message] } } });
     expect(invoke.mock.calls).toEqual([firstCall, statusRead]);
   },

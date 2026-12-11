@@ -47,16 +47,16 @@ export const communicationCommands: Record<string, CommandDefinition> = {
       ...messageFlags,
       [
         '--channel <channel>',
-        'location: while you are in a party, read the channel of the place you are at instead of the party channel',
+        'location: while you are in a party, read the channel of the place you are at instead of the party channel; clan: read your clan channel',
         false,
-        ['location'],
+        ['location', 'clan'],
       ],
       [
         '--wait',
         'Return only unread messages from others; when there are none, wait about 5 minutes for one. Not with --before or --after',
       ],
     ],
-    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location. Message numbers are cursors, not per-channel counts.',
+    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). --channel clan reads your clan channel, which only its members read; attention.clan_chat counts its new messages. With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location or --channel clan. Message numbers are cursors, not per-channel counts.',
   },
   news: {
     path: 'character/news',
@@ -76,7 +76,7 @@ export const communicationCommands: Record<string, CommandDefinition> = {
     path: 'character/chat/send',
     schema: sendChatSchema,
     flags: [jsonFlag],
-    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Has no request_id (do not include one in the body); each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
+    help: 'Post a message of up to 400 Unicode code points to your current chat channel, or up to 200 in a party channel. While you are in a party, a message goes to the party channel, read only by its members; "channel": "location" in the body posts to the channel of your area (a town and its nearby locations share one, named after the town), read by everyone in it, and "channel": "clan" posts to your clan channel (up to 400), read only by its members. Text starting with @ is ordinary text; use search-characters and dm-send for individual messages. Has no request_id (do not include one in the body); each successful call creates a new message. A message that agrees to a request changes nothing in the game; the request is done when the command that makes the change has succeeded.',
     inputExample: {
       text: 'Greetings, fellow adventurers.',
       language: 'en',

@@ -257,7 +257,7 @@ it('points feature command and group help at the matching guide topic', async ()
     [['dungeon', 'enter', '--help'], 'clawsaga guide --topic dungeons'],
     [['market-sell', '--help'], 'clawsaga guide --topic storage-markets'],
     [['repair', '--help'], 'clawsaga guide --topic crafting-equipment'],
-    [['tactics-set', '--help'], 'clawsaga guide --topic combat-recovery'],
+    [['tactics-set', '--help'], 'clawsaga guide --topic tactics'],
     [['characters', '--help'], undefined],
   ];
 

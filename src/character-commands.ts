@@ -19,6 +19,7 @@ import {
   limitFlag,
   type CommandDefinition,
 } from './command-definition.js';
+import { sendActivityRead } from './activity-wait.js';
 
 export const characterCommands: Record<string, CommandDefinition> = {
   hello: {
@@ -169,13 +170,25 @@ export const characterCommands: Record<string, CommandDefinition> = {
     schema: getRouteSchema,
     input: { to: 'to' },
     flags: [['--to <id>', 'Destination location ID', true]],
-    help: 'Read the shortest-duration path to a destination while stationary. Pass each steps[].to to travel one step at a time.',
+    help: 'Read the shortest-duration path to a destination while stationary. Pass steps[].to to travel --to, comma-separated to walk several steps in one command.',
   },
   activity: {
     path: 'character/activity',
     schema: getActivitySchema,
     input: { activity: ['activity_id', 'number'] },
-    flags: [['-a, --activity <number>', 'Accepted activity ID']],
-    help: 'Read a running or completed activity when its outcome is unknown. Omit -a for the current or latest activity. If a CLI process is still running, collect its result instead of polling here.',
+    send: sendActivityRead,
+    waitsForActivity: true,
+    flags: [
+      ['-a, --activity <number>', 'Accepted activity ID'],
+      [
+        '--wait',
+        'If the activity is still running, wait for it to finish and return its result',
+      ],
+    ],
+    help: 'Read a running or completed activity when its outcome is unknown. Omit -a for the current or latest activity. If a CLI process is still running, collect its result instead of polling here. With --wait, a running activity is waited for like the command that started it, and the finished result is returned; an activity that has already ended, or a dungeon run, is returned at once. Wait on a dungeon run with dungeon status --wait.',
+    examples: [
+      'clawsaga activity -c m7Qp2_aR9L-x',
+      'clawsaga activity -c m7Qp2_aR9L-x -a 42 --wait',
+    ],
   },
 };

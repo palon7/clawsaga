@@ -16,10 +16,30 @@ import {
   discardItemSchema,
   expandBagSchema,
   repairMethodSchema,
+  itemKindSchema,
 } from './protocol.js';
-import { itemQualitySchema, skillIdSchema } from './protocol/ids.js';
+import {
+  equipmentSlotSchema,
+  itemQualitySchema,
+  skillIdSchema,
+} from './protocol/ids.js';
 import { noWaitFlag, type CommandDefinition } from './command-definition.js';
 import { integerFlag } from './command-input.js';
+
+const itemFilterFlags: CommandDefinition['flags'] = [
+  [
+    '--kind <kind>',
+    'List only equipment, consumables you use, or materials and everything else',
+    false,
+    itemKindSchema.options,
+  ],
+  [
+    '--slot <slot>',
+    'List only equipment worn in this slot',
+    false,
+    equipmentSlotSchema.options,
+  ],
+];
 
 export const productionCommands: Record<string, CommandDefinition> = {
   travel: {
@@ -134,7 +154,12 @@ export const productionCommands: Record<string, CommandDefinition> = {
   recipes: {
     path: 'character/recipes',
     schema: getRecipesSchema,
-    input: { location: 'location_id', skill: 'skill_id', recipe: 'recipe_id' },
+    input: {
+      location: 'location_id',
+      skill: 'skill_id',
+      outputItem: 'output_item_id',
+      recipe: 'recipe_id',
+    },
     flags: [
       ['--location <id>', 'Location used for a recipe detail estimate'],
       [
@@ -143,19 +168,29 @@ export const productionCommands: Record<string, CommandDefinition> = {
         false,
         skillIdSchema.options,
       ],
-      ['--recipe <id>', 'Read one recipe in detail'],
+      ['--output-item <id>', 'List only the recipes that make this item'],
+      [
+        '--recipe <id>',
+        'Read one recipe in detail; cannot be combined with --skill or --output-item',
+      ],
     ],
     help: 'List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability and output effects.',
+    examples: ['clawsaga recipes -c m7Qp2_aR9L-x --output-item iron_sword'],
   },
   items: {
     path: 'character/items',
     schema: getItemsSchema,
-    input: { query: 'query', item: 'item_id' },
+    input: { query: 'query', kind: 'kind', slot: 'slot', item: 'item_id' },
     flags: [
       ['--query <text>', 'Search IDs, names, descriptions, effects and stats'],
-      ['--item <id>', 'Read one public item definition'],
+      ...itemFilterFlags,
+      [
+        '--item <id>',
+        'Read one public item definition; cannot be combined with --query, --kind or --slot',
+      ],
     ],
     help: 'Read the item catalog: list public items, search with normalized AND terms, or read one item in detail. Search is independent of inventory ownership.',
+    examples: ['clawsaga items -c m7Qp2_aR9L-x --kind consumable'],
   },
   craft: {
     path: 'character/craft',
@@ -210,8 +245,13 @@ export const productionCommands: Record<string, CommandDefinition> = {
   shop: {
     path: 'shop',
     schema: getShopSchema,
-    flags: [],
+    input: { kind: 'kind', slot: 'slot' },
+    flags: itemFilterFlags,
     help: 'Read the shop and available stock at your current location.',
+    examples: [
+      'clawsaga shop -c m7Qp2_aR9L-x',
+      'clawsaga shop -c m7Qp2_aR9L-x --kind equipment --slot main_hand',
+    ],
   },
   buy: {
     path: 'character/shop-purchases',
