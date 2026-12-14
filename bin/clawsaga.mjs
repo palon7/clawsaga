@@ -24513,14 +24513,19 @@ var getMyMarketSchema = external_exports.object({
   section: marketSectionSchema.optional(),
   cursor: external_exports.number().int().positive().optional()
 }).strict();
-var placeMarketSellOrderSchema = external_exports.object({
-  ...change,
+var sellStack = external_exports.strictObject({
   item_id: itemIdSchema,
-  quality: itemQualitySchema,
+  quality: itemQualitySchema.optional(),
   quantity: positiveInteger,
-  unit_price: positiveInteger,
-  source: marketSourceSchema
-}).strict();
+  unit_price: positiveInteger.optional()
+});
+var placeMarketSellOrderSchema = external_exports.strictObject({
+  ...change,
+  source: marketSourceSchema,
+  ...sellStack.partial().shape,
+  instant: external_exports.literal(true).optional(),
+  items: external_exports.array(sellStack).min(1).optional()
+});
 var placeMarketBuyOrderSchema = external_exports.object({
   ...change,
   item_id: itemIdSchema,
@@ -24964,7 +24969,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.47",
+  version: "0.1.48",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -26810,6 +26815,7 @@ var optionsSchema = external_exports.object({
   bait: external_exports.string().optional(),
   until: external_exports.string().optional(),
   recipe: external_exports.string().optional(),
+  outputItem: external_exports.string().optional(),
   skill: external_exports.string().optional(),
   count: external_exports.string().optional(),
   quantity: external_exports.string().optional(),
@@ -26849,6 +26855,7 @@ var optionsSchema = external_exports.object({
   participatedBySelf: external_exports.boolean().optional(),
   thread: external_exports.string().optional(),
   town: external_exports.string().optional(),
+  kind: external_exports.string().optional(),
   slot: external_exports.string().optional(),
   room: external_exports.string().optional(),
   record: external_exports.string().optional(),
@@ -26870,6 +26877,7 @@ var optionsSchema = external_exports.object({
   maxPrice: external_exports.string().optional(),
   minDurability: external_exports.string().optional(),
   unitPrice: external_exports.string().optional(),
+  instant: external_exports.boolean().optional(),
   source: external_exports.string().optional(),
   price: external_exports.string().optional(),
   order: external_exports.string().optional(),
@@ -28038,6 +28046,25 @@ var houseCommands = {
 // src/market-commands.ts
 var qualityChoices = itemQualitySchema.options;
 var sourceChoices = marketSourceSchema.options;
+function sellInput(values, input2) {
+  if (values.instant) input2.source ??= "carried";
+  if (values.items !== void 0) {
+    if (!values.instant || values.item || values.quantity || values.quality || values.unitPrice) {
+      throw invalidArguments(
+        ["items"],
+        "Use --items with --instant and put all stack fields in the array."
+      );
+    }
+    addItemTargets(values, input2);
+    return;
+  }
+  if (!values.item || !values.quantity || !values.instant && (!values.quality || !values.unitPrice || !values.source)) {
+    throw invalidArguments(
+      ["item", "quantity"],
+      "Give --item and --quantity. Listing also requires --quality, --unit-price and --source."
+    );
+  }
+}
 function marketWriteContext(values) {
   return {
     ...values.order === void 0 ? {} : { order_id: Number(values.order) },
@@ -28108,7 +28135,9 @@ var marketCommands = {
   "market-sell": {
     path: "character/market/orders/sell",
     schema: placeMarketSellOrderSchema,
+    buildInput: sellInput,
     input: {
+      instant: "instant",
       item: "item_id",
       quality: "quality",
       quantity: ["quantity", "number"],
@@ -28118,21 +28147,36 @@ var marketCommands = {
     autoRequestId: true,
     errorContext: marketWriteContext,
     flags: [
-      ["--item <id>", "Item ID to sell", true],
-      ["--quality <quality>", "Stack quality", true, qualityChoices],
-      ["--quantity <number>", "Stack quantity to offer", true],
-      ["--unit-price <gold>", "Price per unit", true],
+      ["--instant", "Sell to existing bids only and keep unsold items"],
+      [
+        "--items <json>",
+        "With --instant, up to 20 stacks with item_id, quantity and optional quality and unit_price"
+      ],
+      ["--item <id>", "Item ID for a single stack"],
+      [
+        "--quality <quality>",
+        "Stack quality (default standard for --instant)",
+        false,
+        qualityChoices
+      ],
+      ["--quantity <number>", "Quantity for a single stack"],
+      [
+        "--unit-price <gold>",
+        "Minimum price per unit (default 1 for --instant)"
+      ],
       [
         "--source <source>",
-        "Take the stack from carried or storage",
-        true,
+        "Take all stacks from carried or storage (default carried for --instant)",
+        false,
         sourceChoices
       ],
       requestFlag
     ],
-    help: "Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, an order that would cross your own open order is rejected, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.",
+    help: "Sell while idle in a market town. Give --item, --quantity, --quality, --unit-price and --source to list any remainder after matching. With --instant, give --item and --quantity or --items to sell only to existing bids, skipping your own. A sale fee applies to each fill. A request ID is generated unless supplied.",
     examples: [
-      "clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage"
+      "clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage",
+      "clawsaga market-sell -c m7Qp2_aR9L-x --instant --item ore --quantity 10",
+      `clawsaga market-sell -c m7Qp2_aR9L-x --instant --items '[{"item_id":"ore","quantity":10,"unit_price":5},{"item_id":"fuel","quantity":3}]'`
     ]
   },
   "market-buy": {
@@ -28760,7 +28804,7 @@ var responseDataKeys = {
   "board-reply": ["board_post", "board_quota"],
   market: ["market"],
   "my-market": ["my_market"],
-  "market-sell": ["order_placement", "status"],
+  "market-sell": ["order_placement", "instant_sales", "status"],
   "market-buy": ["order_placement", "status"],
   "market-order-cancel": ["market_cancellation", "status"],
   "market-order-claim": ["market_claim", "status"],

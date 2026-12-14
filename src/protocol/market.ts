@@ -34,16 +34,20 @@ export const getMyMarketSchema = z
   })
   .strict();
 
-export const placeMarketSellOrderSchema = z
-  .object({
-    ...change,
-    item_id: itemId,
-    quality: itemQualitySchema,
-    quantity: positiveInteger,
-    unit_price: positiveInteger,
-    source: marketSourceSchema,
-  })
-  .strict();
+const sellStack = z.strictObject({
+  item_id: itemId,
+  quality: itemQualitySchema.optional(),
+  quantity: positiveInteger,
+  unit_price: positiveInteger.optional(),
+});
+
+export const placeMarketSellOrderSchema = z.strictObject({
+  ...change,
+  source: marketSourceSchema,
+  ...sellStack.partial().shape,
+  instant: z.literal(true).optional(),
+  items: z.array(sellStack).min(1).optional(),
+});
 
 export const placeMarketBuyOrderSchema = z
   .object({

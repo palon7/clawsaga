@@ -15,9 +15,45 @@ import {
 import { itemQualitySchema } from './protocol/ids.js';
 import { requestFlag, type CommandDefinition } from './command-definition.js';
 import type { Values } from './command-input.js';
+import { addItemTargets } from './storage-commands.js';
+import { invalidArguments } from './errors.js';
 
 const qualityChoices = itemQualitySchema.options;
 const sourceChoices = marketSourceSchema.options;
+
+function sellInput(values: Values, input: Record<string, unknown>) {
+  if (values.instant) input.source ??= 'carried';
+  if (values.items !== undefined) {
+    if (
+      !values.instant ||
+      values.item ||
+      values.quantity ||
+      values.quality ||
+      values.unitPrice
+    ) {
+      throw invalidArguments(
+        ['items'],
+        'Use --items with --instant and put all stack fields in the array.',
+      );
+    }
+
+    addItemTargets(values, input);
+
+    return;
+  }
+
+  if (
+    !values.item ||
+    !values.quantity ||
+    (!values.instant &&
+      (!values.quality || !values.unitPrice || !values.source))
+  ) {
+    throw invalidArguments(
+      ['item', 'quantity'],
+      'Give --item and --quantity. Listing also requires --quality, --unit-price and --source.',
+    );
+  }
+}
 
 function marketWriteContext(values: Values) {
   return {
@@ -94,7 +130,9 @@ export const marketCommands: Record<string, CommandDefinition> = {
   'market-sell': {
     path: 'character/market/orders/sell',
     schema: placeMarketSellOrderSchema,
+    buildInput: sellInput,
     input: {
+      instant: 'instant',
       item: 'item_id',
       quality: 'quality',
       quantity: ['quantity', 'number'],
@@ -104,21 +142,36 @@ export const marketCommands: Record<string, CommandDefinition> = {
     autoRequestId: true,
     errorContext: marketWriteContext,
     flags: [
-      ['--item <id>', 'Item ID to sell', true],
-      ['--quality <quality>', 'Stack quality', true, qualityChoices],
-      ['--quantity <number>', 'Stack quantity to offer', true],
-      ['--unit-price <gold>', 'Price per unit', true],
+      ['--instant', 'Sell to existing bids only and keep unsold items'],
+      [
+        '--items <json>',
+        'With --instant, up to 20 stacks with item_id, quantity and optional quality and unit_price',
+      ],
+      ['--item <id>', 'Item ID for a single stack'],
+      [
+        '--quality <quality>',
+        'Stack quality (default standard for --instant)',
+        false,
+        qualityChoices,
+      ],
+      ['--quantity <number>', 'Quantity for a single stack'],
+      [
+        '--unit-price <gold>',
+        'Minimum price per unit (default 1 for --instant)',
+      ],
       [
         '--source <source>',
-        'Take the stack from carried or storage',
-        true,
+        'Take all stacks from carried or storage (default carried for --instant)',
+        false,
         sourceChoices,
       ],
       requestFlag,
     ],
-    help: 'Offer a quantity stack on the item and quality board while idle in a market town. New orders match crossing orders at the resting price, an order that would cross your own open order is rejected, the listing fee applies only to the quantity left resting after that matching, and the sale fee is taken from the proceeds of every fill. A request ID is generated unless supplied.',
+    help: 'Sell while idle in a market town. Give --item, --quantity, --quality, --unit-price and --source to list any remainder after matching. With --instant, give --item and --quantity or --items to sell only to existing bids, skipping your own. A sale fee applies to each fill. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage',
+      'clawsaga market-sell -c m7Qp2_aR9L-x --instant --item ore --quantity 10',
+      'clawsaga market-sell -c m7Qp2_aR9L-x --instant --items \'[{"item_id":"ore","quantity":10,"unit_price":5},{"item_id":"fuel","quantity":3}]\'',
     ],
   },
   'market-buy': {
