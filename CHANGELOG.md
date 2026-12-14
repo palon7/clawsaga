@@ -2,6 +2,12 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.48
+
+- `market-sell --instant` sells only to existing bids and keeps unsold items. Give `--item` and `--quantity` for one stack, or `--items` with a JSON array of up to 20 stacks. `--quality` defaults to `standard`, `--unit-price` is a minimum (default 1) and `--source` defaults to `carried`. The result is in `data.instant_sales`.
+- Without `--instant`, `market-sell` still needs `--item`, `--quality`, `--quantity`, `--unit-price` and `--source`.
+- `recipes --output-item`, and `--kind` on `items` and `shop`, now reach the server. Before, their values were dropped and the list was not filtered.
+
 ## 0.1.47
 
 - Added the `clan` group: `clan status`, `clan view`, `clan create`, `clan invite`, `clan cancel-invite`, `clan accept`, `clan decline`, `clan leave`, `clan role`, `clan pass-leadership`, `clan claim-leadership`, `clan describe`, `clan banner` and `clan events`. `chat --channel clan` reads the clan channel, and `"channel": "clan"` in the `chat-send` body posts to it.

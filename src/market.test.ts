@@ -28,6 +28,45 @@ const placement = {
   },
 } as const;
 
+it('sends instant sales as a single market request for one stack or a batch', async () => {
+  const invoke = stubInvoke({
+    ok: true,
+    ...envelope,
+    data: { instant_sales: [] },
+  });
+
+  const sell = ['market-sell', '-c', character, '--instant'];
+  await execute([...sell, '--item', 'ore', '--quantity', '3'], vi.fn());
+  const items = [
+    { item_id: 'food', quantity: 2, unit_price: 4 },
+    { item_id: 'herb', quantity: 5 },
+  ];
+
+  await execute(
+    [...sell, '--source', 'storage', '--items', JSON.stringify(items)],
+    vi.fn(),
+  );
+
+  expect(invoke).toHaveBeenCalledTimes(2);
+  expect(invoke.mock.calls[0]?.[1]).toMatchObject({
+    instant: true,
+    item_id: 'ore',
+    quantity: 3,
+    source: 'carried',
+    request_id: expect.any(String),
+  });
+  expect(invoke.mock.calls[1]?.[1]).toMatchObject({
+    instant: true,
+    items,
+    source: 'storage',
+  });
+  await expect(
+    execute([...sell, '--items', '[]', '--item', 'ore'], vi.fn()),
+  ).rejects.toMatchObject({
+    code: 'INVALID_ARGUMENTS',
+  });
+});
+
 it('generates a write request ID unless --request supplies one', async () => {
   const invoke = stubInvoke(structuredClone(placement));
 

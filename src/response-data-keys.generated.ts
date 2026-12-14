@@ -69,7 +69,7 @@ export const responseDataKeys: Record<string, readonly string[]> = {
   'board-reply': ['board_post', 'board_quota'],
   market: ['market'],
   'my-market': ['my_market'],
-  'market-sell': ['order_placement', 'status'],
+  'market-sell': ['order_placement', 'instant_sales', 'status'],
   'market-buy': ['order_placement', 'status'],
   'market-order-cancel': ['market_cancellation', 'status'],
   'market-order-claim': ['market_claim', 'status'],

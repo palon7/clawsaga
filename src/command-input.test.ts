@@ -2,7 +2,7 @@ import { Option } from 'commander';
 import { expect, it } from 'vitest';
 import { jsonFlag } from './command-definition.js';
 import { gameCommands } from './command-registry.js';
-import { integerFlag } from './command-input.js';
+import { integerFlag, optionsSchema } from './command-input.js';
 
 // Options that steer the CLI and never reach the request body.
 const localOptions = ['input', 'wait', 'count', 'until', 'out'];
@@ -42,6 +42,21 @@ it('maps every flag of a command to a request field unless the command builds it
         (option) => !mapped.includes(option) && !localOptions.includes(option),
       ),
       `${name} has a flag without a request field`,
+    ).toEqual([]);
+  }
+});
+
+// The options schema strips keys it does not list, so an unlisted flag's value
+// never reaches the request.
+it('keeps every flag of a command when parsing the options', () => {
+  for (const [name, definition] of Object.entries(gameCommands)) {
+    const options = definition.flags.map(([flags]) =>
+      new Option(flags).attributeName(),
+    );
+
+    expect(
+      options.filter((option) => !(option in optionsSchema.shape)),
+      `${name} has a flag the options schema drops`,
     ).toEqual([]);
   }
 });
