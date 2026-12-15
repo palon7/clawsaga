@@ -24969,7 +24969,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.48",
+  version: "0.1.49",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25064,11 +25064,12 @@ function rateLimited(response, body) {
     ...retryAfterSeconds === void 0 ? {} : { retry_after_seconds: retryAfterSeconds }
   });
 }
-function needsUpdate(body) {
+function newerServerSchema(body) {
   const parsed = schemaVersionSchema.safeParse(body);
-  if (!parsed.success) return false;
+  if (!parsed.success) return void 0;
   const [major = 0, minor = 0] = parsed.data.schema_version.split(".").map(Number);
-  return major > supportedSchemaMajor || major === supportedSchemaMajor && minor > supportedSchemaMinor;
+  const newer = major > supportedSchemaMajor || major === supportedSchemaMajor && minor > supportedSchemaMinor;
+  return newer ? parsed.data.schema_version : void 0;
 }
 var announcedCli;
 function noteAnnouncedCli(response) {
@@ -25270,11 +25271,14 @@ var GameClient = class {
         http_status: response.status
       });
     }
-    if (needsUpdate(body)) {
+    const serverSchema = newerServerSchema(body);
+    if (serverSchema) {
       throw new CliError("UPDATE_REQUIRED", {
         operation: path2,
         http_status: response.status,
         update_required: true,
+        cli_schema_version: agentSchemaVersion,
+        server_schema_version: serverSchema,
         // The automatic update verifies a read against this server.
         server: this.origin
       });
@@ -27556,7 +27560,7 @@ var dungeonCommands = {
           "Then wait until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends"
         ]
       ],
-      help: "Mark yourself ready for the next room and set which enemies you attack first. Non-leader members can pass --wait to mark ready and wait for the next battle or event in one command instead of calling dungeon status --wait separately. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. The leader does not need a ready mark, but still uses this command to set --targets. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. The wait lasts at most until anyone_can_advance_at, 5 minutes after the preparation began; if the party moves into a battle before then, it lasts until that battle ends, up to 8 minutes after it starts. As there, before the party's first move a leader waits for party members who have yet to join.",
+      help: "Mark yourself ready for the next room and set which enemies you attack first. Non-leader members can pass --wait to mark ready and wait for the next battle or event in one command instead of calling dungeon status --wait separately. --targets sets the order in which you attack enemies. A member who has set none attacks in the order of the leader's targets, so the leader's list is the order for the party except where a member sets their own. Once every other member of the run is ready, any member can advance where one room follows, and only the leader where the way forks. The leader counts as a member. You do not need to be ready yourself to advance. Calling this command as the leader, including to set --targets, marks the leader ready. Sent during a battle, the ready mark counts for the next preparation if the battle is won. --auto on keeps you ready for every room without further calls. With --wait, the command then waits until a battle ends, the party reaches a rest room, you can advance, a party message arrives, or the run ends, and returns the run as dungeon status does. The wait lasts at most until anyone_can_advance_at, 5 minutes after the preparation began; if the party moves into a battle before then, it lasts until that battle ends, up to 8 minutes after it starts. As there, before the party's first move a leader waits for party members who have yet to join.",
       examples: [
         "clawsaga dungeon ready -c m7Qp2_aR9L-x",
         "clawsaga dungeon ready -c m7Qp2_aR9L-x --targets keep_archer,keep_footman --wait",
@@ -27582,7 +27586,7 @@ var dungeonCommands = {
         ],
         noWaitFlag
       ],
-      help: "Move the party to an adjacent room. The leader can advance once every other member is ready; from anyone_can_advance_at, any member can, ready or not. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end, at most 8 minutes, and returns its result in last_encounter, with party messages that arrived meanwhile in attention.chat. --no-wait returns at once; dungeon status --wait then returns when a party message arrives or the battle ends. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
+      help: "Move the party to an adjacent room. Once every other member of the run is ready, any member can advance where one room follows, and only the leader where the way forks. The leader counts as a member. You do not need to be ready yourself to advance. From anyone_can_advance_at, any member can advance, ready or not, also where the way forks. run.can_advance is present when you can; when you cannot yet, the command is refused, and dungeon status --wait waits until you can. In a battle in that room, every member fights by their saved tactic (tactics-set) and by the targets they set with dungeon ready --targets, or the leader's targets when they set none. While the party is preparing, run.waiting_for lists the members of the run other than you who are not ready yet. Set --step to run.step from the latest dungeon response you have read. If the run has moved on since that step, nothing is done and the error returns the current run and the last battle. Into a battle, elite or boss room, the command waits for the battle to end, at most 8 minutes, and returns its result in last_encounter, with party messages that arrived meanwhile in attention.chat. --no-wait returns at once; dungeon status --wait then returns when a party message arrives or the battle ends. --to also takes several rooms in order: the command moves on while each battle is won with nobody knocked out, and stops otherwise, or when you cannot advance into the next room yet. Several rooms cannot be combined with --no-wait.",
       examples: [
         "clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom --step 6",
         "clawsaga dungeon advance -c m7Qp2_aR9L-x --to guardroom,laboratory,mess_hall --step 2"
@@ -29729,7 +29733,11 @@ var exec = promisify(execFile);
 var resultSchema = external_exports.object({
   ok: external_exports.boolean(),
   version: external_exports.string().optional(),
-  error: external_exports.object({ update_required: external_exports.boolean().optional() }).passthrough().optional()
+  error: external_exports.object({
+    update_required: external_exports.boolean().optional(),
+    cli_schema_version: external_exports.string().optional(),
+    server_schema_version: external_exports.string().optional()
+  }).passthrough().optional()
 });
 function npmEnv(prefix) {
   if (!prefix) return void 0;
@@ -29791,7 +29799,7 @@ async function updateCli(server) {
     const installation = await npmGlobalInstallation(
       (args, prefix) => runNpm(args, remaining(), prefix)
     );
-    do {
+    for (; ; ) {
       const installedVersion = await installLatest(installation, remaining);
       if (!server) return installedVersion;
       const check2 = await readCli(
@@ -29807,12 +29815,20 @@ async function updateCli(server) {
         });
       }
       await sleep2(Math.min(6e4, remaining()));
-    } while (Date.now() < deadline);
+      if (Date.now() >= deadline) {
+        throw new CliError("UPDATE_FAILED", {
+          message: "npm installed the latest CLI, but it still does not support this server\u2019s schema. If a development server is ahead of npm, retrying will not help until a compatible CLI is published. Check any uncertain action\u2019s outcome before another change.",
+          installed_version: installedVersion,
+          cli_schema_version: check2.error.cli_schema_version,
+          server_schema_version: check2.error.server_schema_version,
+          update_required: true
+        });
+      }
+    }
   } catch (error61) {
     if (error61 instanceof CliError) throw error61;
     throw new CliError("UPDATE_FAILED");
   }
-  throw new CliError("UPDATE_FAILED");
 }
 var autoUpdateEnabled = true;
 function configureAutoUpdate(enabled) {

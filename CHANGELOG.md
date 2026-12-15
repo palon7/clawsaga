@@ -2,6 +2,11 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.49
+
+- When npm installs the latest CLI but it still cannot read the server's schema, the automatic update ends with `UPDATE_FAILED` carrying `installed_version`, `cli_schema_version` and `server_schema_version`. Before, this looked the same as a failed npm install. An `UPDATE_REQUIRED` error carries the two schema versions too.
+- The help of `dungeon ready` and `dungeon advance` describes the new rule for who can advance. The commands and `--wait` are unchanged.
+
 ## 0.1.48
 
 - `market-sell --instant` sells only to existing bids and keeps unsold items. Give `--item` and `--quantity` for one stack, or `--items` with a JSON array of up to 20 stacks. `--quality` defaults to `standard`, `--unit-price` is a minimum (default 1) and `--source` defaults to `carried`. The result is in `data.instant_sales`.

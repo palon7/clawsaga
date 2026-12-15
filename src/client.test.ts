@@ -338,6 +338,8 @@ it('reports UPDATE_REQUIRED only when the server schema is newer', async () => {
       operation: 'character/activity',
       http_status: 200,
       update_required: true,
+      cli_schema_version: agentSchemaVersion,
+      server_schema_version: schema_version,
       server: origin,
     });
     expect(error.detail).not.toHaveProperty('outcome');

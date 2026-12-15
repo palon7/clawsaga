@@ -14,7 +14,11 @@ const resultSchema = z.object({
   ok: z.boolean(),
   version: z.string().optional(),
   error: z
-    .object({ update_required: z.boolean().optional() })
+    .object({
+      update_required: z.boolean().optional(),
+      cli_schema_version: z.string().optional(),
+      server_schema_version: z.string().optional(),
+    })
     .passthrough()
     .optional(),
 });
@@ -110,7 +114,7 @@ export async function updateCli(server?: string): Promise<string> {
       runNpm(args, remaining(), prefix),
     );
 
-    do {
+    for (;;) {
       const installedVersion = await installLatest(installation, remaining);
       if (!server) return installedVersion;
 
@@ -130,13 +134,21 @@ export async function updateCli(server?: string): Promise<string> {
       }
 
       await sleep(Math.min(60_000, remaining()));
-    } while (Date.now() < deadline);
+      if (Date.now() >= deadline) {
+        throw new CliError('UPDATE_FAILED', {
+          message:
+            'npm installed the latest CLI, but it still does not support this server’s schema. If a development server is ahead of npm, retrying will not help until a compatible CLI is published. Check any uncertain action’s outcome before another change.',
+          installed_version: installedVersion,
+          cli_schema_version: check.error.cli_schema_version,
+          server_schema_version: check.error.server_schema_version,
+          update_required: true,
+        });
+      }
+    }
   } catch (error) {
     if (error instanceof CliError) throw error;
     throw new CliError('UPDATE_FAILED');
   }
-
-  throw new CliError('UPDATE_FAILED');
 }
 
 let autoUpdateEnabled = true;

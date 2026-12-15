@@ -78,17 +78,18 @@ function rateLimited(response: Response, body: unknown) {
   });
 }
 
-function needsUpdate(body: unknown): boolean {
+function newerServerSchema(body: unknown): string | undefined {
   const parsed = schemaVersionSchema.safeParse(body);
-  if (!parsed.success) return false;
+  if (!parsed.success) return undefined;
   const [major = 0, minor = 0] = parsed.data.schema_version
     .split('.')
     .map(Number);
 
-  return (
+  const newer =
     major > supportedSchemaMajor ||
-    (major === supportedSchemaMajor && minor > supportedSchemaMinor)
-  );
+    (major === supportedSchemaMajor && minor > supportedSchemaMinor);
+
+  return newer ? parsed.data.schema_version : undefined;
 }
 
 let announcedCli: string | undefined;
@@ -388,11 +389,14 @@ export class GameClient {
       });
     }
 
-    if (needsUpdate(body)) {
+    const serverSchema = newerServerSchema(body);
+    if (serverSchema) {
       throw new CliError('UPDATE_REQUIRED', {
         operation: path,
         http_status: response.status,
         update_required: true,
+        cli_schema_version: agentSchemaVersion,
+        server_schema_version: serverSchema,
         // The automatic update verifies a read against this server.
         server: this.origin,
       });
