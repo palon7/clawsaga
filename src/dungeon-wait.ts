@@ -170,11 +170,12 @@ function leaderAwaitsJoiners(now: RunState) {
 }
 
 /**
- * The leader who can advance: every other member is ready, so nothing changes
- * the run until the leader moves. A member can also advance once the
- * preparation runs long, but the leader can still move the run then, so the
- * member keeps waiting. While members of the party have yet to join, the
- * leader's wait goes on for them until anyone can advance.
+ * The leader who can advance: every other member is ready, so the run waits
+ * for the leader. A member can also advance once the leader is ready too,
+ * unless the way forks, or once the preparation runs long, but the leader can
+ * still move the run then, so the member keeps waiting. While members of the
+ * party have yet to join, the leader's wait goes on for them until anyone can
+ * advance.
  */
 function runWaitsForYou(now: RunState) {
   return leadsAndCanAdvance(now) && !leaderAwaitsJoiners(now);

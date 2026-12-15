@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { CliError } from './errors.js';
+import { CliError, cliFailure } from './errors.js';
 import { execute } from './commands.js';
 import { recoverUpdate, updateAnnouncedCli, updateCli } from './update.js';
 
@@ -19,10 +19,13 @@ vi.mock('./installation.js', () => ({
 }));
 vi.mock('node:timers/promises', () => ({ setTimeout: mocks.sleep }));
 
-const updateRequired = () =>
+const updateRequired = (detail?: Record<string, unknown>) =>
   Promise.reject(
     Object.assign(new Error('Command failed'), {
-      stdout: JSON.stringify({ ok: false, error: { update_required: true } }),
+      stdout: JSON.stringify({
+        ok: false,
+        error: { update_required: true, ...detail },
+      }),
     }),
   );
 
@@ -126,7 +129,50 @@ it('waits for publication and compatibility without replaying the original opera
   );
 });
 
-it('stops after five minutes when no new version is available and preserves the unknown outcome', async () => {
+it('reports the installed CLI and the last incompatible schemas after five minutes', async () => {
+  mocks.exec.mockImplementation((command: string, args: string[]) => {
+    if (command === 'npm') return Promise.resolve({ stdout: '' });
+    if (args.includes('--version')) {
+      return Promise.resolve({ stdout: '{"ok":true,"version":"0.1.32"}' });
+    }
+
+    return updateRequired({
+      operation: 'characters',
+      cli_schema_version: '3.21',
+      server_schema_version: '3.22',
+    });
+  });
+
+  const result = await recoverUpdate(
+    new CliError('UPDATE_REQUIRED', {
+      outcome: 'unknown',
+      activity_id: 'keep-me',
+      operation: 'character/travel',
+      update_required: true,
+      cli_schema_version: '3.20',
+      server_schema_version: '3.21',
+      server: 'https://dev.clawsaga.net',
+    }),
+  );
+
+  expect(cliFailure(result)).toMatchObject({
+    ok: false,
+    error: {
+      installed_version: '0.1.32',
+      cli_schema_version: '3.21',
+      server_schema_version: '3.22',
+      update_required: true,
+      outcome: 'unknown',
+      activity_id: 'keep-me',
+      operation: 'character/travel',
+    },
+  });
+
+  expect(Date.now()).toBe(300_000);
+  expect(mocks.sleep).toHaveBeenCalledTimes(5);
+});
+
+it('does not attribute the original schemas to an installed CLI that omits them', async () => {
   mocks.exec.mockImplementation((command: string, args: string[]) =>
     command === 'npm' || args.includes('--version')
       ? Promise.resolve({ stdout: '{"ok":true,"version":"0.1.20"}' })
@@ -135,19 +181,17 @@ it('stops after five minutes when no new version is available and preserves the 
 
   const result = await recoverUpdate(
     new CliError('UPDATE_REQUIRED', {
-      outcome: 'unknown',
-      activity_id: 'keep-me',
       server: 'https://clawsaga.net',
+      update_required: true,
+      cli_schema_version: '3.20',
+      server_schema_version: '3.21',
     }),
   );
 
-  expect(result).toMatchObject({
-    code: 'UPDATE_FAILED',
-    detail: { outcome: 'unknown', activity_id: 'keep-me' },
-  });
-
-  expect(Date.now()).toBe(300_000);
-  expect(mocks.sleep).toHaveBeenCalledTimes(5);
+  const { error } = cliFailure(result);
+  expect(error.installed_version).toBe('0.1.20');
+  expect(error.cli_schema_version).toBeUndefined();
+  expect(error.server_schema_version).toBeUndefined();
 });
 
 it('does not update unreadable responses or from the verification read', async () => {
@@ -210,6 +254,7 @@ it.each(['installer', 'version check'])(
         request_id: 'keep-me',
       },
     });
+    expect(cliFailure(result).error).not.toHaveProperty('installed_version');
     expect(mocks.exec).toHaveBeenCalledTimes(stage === 'installer' ? 1 : 2);
     expect(mocks.sleep).not.toHaveBeenCalled();
   },
