@@ -56,6 +56,31 @@ it('sends the whole storage batch as one request and generates a request ID', as
   expect(agentGameResponseSchema.parse(result)).toEqual(result);
 });
 
+it('rejects an explicitly empty request ID before sending a transfer', async () => {
+  const invoke = stubInvoke(structuredClone(transfer));
+
+  await expect(
+    execute(
+      [
+        'deposit',
+        '-c',
+        character,
+        '--town',
+        'selene',
+        '--items',
+        batch,
+        '--request',
+        '',
+      ],
+      vi.fn(),
+    ),
+  ).rejects.toMatchObject({
+    code: 'INVALID_ARGUMENTS',
+    detail: { fields: ['request'] },
+  });
+  expect(invoke).not.toHaveBeenCalled();
+});
+
 it('keeps a supplied request ID', async () => {
   const invoke = stubInvoke(structuredClone(transfer));
 
