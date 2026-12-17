@@ -158,6 +158,7 @@ export const boardCategorySchema = z.enum([
   'lore',
   'help',
   'trade',
+  'suggestions',
 ]);
 
 export const listBoardThreadsSchema = z

@@ -438,12 +438,12 @@ function addGameCommand(
       return;
     }
 
-    assertRequiredOptions(definition, values, command.opts());
+    validateOptions(definition, values, command.opts());
     const route = definition.walksRoute ? routeLocations(values) : undefined;
     if (definition.sleepsUntil) await sleepUntil(values.until);
 
     const requestedId = values.request;
-    if (definition.autoRequestId && !values.request) {
+    if (definition.autoRequestId && requestedId === undefined) {
       values.request = randomUUID();
     }
 
@@ -525,7 +525,7 @@ function activityValues(values: Values) {
   return { character: values.character, locale: values.contentLanguage };
 }
 
-function assertRequiredOptions(
+function validateOptions(
   definition: CommandDefinition,
   values: Values,
   provided: Record<string, unknown>,
@@ -534,6 +534,13 @@ function assertRequiredOptions(
     throw invalidArguments(
       ['character'],
       "Required option '-c, --character <id>' was not provided.",
+    );
+  }
+
+  if (values.request?.trim() === '') {
+    throw invalidArguments(
+      ['request'],
+      '--request requires a non-empty request ID.',
     );
   }
 
