@@ -15,6 +15,7 @@ export const optionsSchema = z.object({
   to: z.string().optional(),
   full: z.boolean().optional(),
   people: z.boolean().optional(),
+  weather: z.boolean().optional(),
   activity: z.string().optional(),
   input: z.string().optional(),
   include: z.string().optional(),
@@ -77,6 +78,7 @@ export const optionsSchema = z.object({
   workshopFee: z.string().optional(),
   alchemyFee: z.string().optional(),
   guestFee: z.string().optional(),
+  dormitoryFee: z.string().optional(),
   text: z.string().optional(),
   items: z.string().optional(),
   gold: z.string().optional(),
@@ -111,9 +113,17 @@ export const optionsSchema = z.object({
   targets: z.string().optional(),
   step: z.string().optional(),
   remove: z.string().optional(),
+  disband: z.boolean().optional(),
   tag: z.string().optional(),
   member: z.string().optional(),
   role: z.string().optional(),
+  withdrawItems: z.string().optional(),
+  orderCraft: z.string().optional(),
+  spendVaultGold: z.string().optional(),
+  setPrices: z.string().optional(),
+  editDisplaysAndRecords: z.string().optional(),
+  lots: z.string().optional(),
+  days: z.string().optional(),
   tail: z.string().optional(),
   attempt: z.string().optional(),
   for: z.string().optional(),
@@ -166,6 +176,11 @@ async function readJsonFile(file: string): Promise<unknown> {
   }
 }
 
+/** The flag as typed for a commander option key: `--max-price` for `maxPrice`. */
+export function flagName(option: string) {
+  return `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+}
+
 /**
  * Converts a numeric flag after checking only its form: every numeric field the
  * CLI sends is a non-negative integer. The server checks the allowed range.
@@ -179,7 +194,7 @@ export function integerFlag(option: string, value: string | boolean) {
   ) {
     throw invalidArguments(
       [option],
-      `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)} must be a non-negative integer.`,
+      `${flagName(option)} must be a non-negative integer.`,
     );
   }
 

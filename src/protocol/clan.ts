@@ -5,10 +5,12 @@ import { unicodeTextSchema } from './text.js';
 
 // The server compares tags without case and checks the reserved words; the CLI
 // only stops input that can never be a tag.
-const clanTagSchema = z
+export const clanTagSchema = z
   .string()
   .regex(/^[A-Za-z]{1,5}$/, 'A clan tag is 1 to 5 letters A-Z.')
   .describe('The clan tag: 1 to 5 letters A-Z, compared without case.');
+
+export const clanRoleSchema = z.enum(['leader', 'co_leader', 'member']);
 
 export const getClanSchema = z.object({ ...characterTarget }).strict();
 
@@ -62,6 +64,12 @@ export const leaveClanSchema = z
       .optional()
       .describe(
         'Leader or co-leader: remove this member instead of leaving. Only the leader can remove a co-leader.',
+      ),
+    disband: z
+      .literal(true)
+      .optional()
+      .describe(
+        'Required to leave as the last member: the clan ends, and its vault, hall and shared storage are lost.',
       ),
   })
   .strict();

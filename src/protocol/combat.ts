@@ -258,7 +258,13 @@ export const startCombatSchema = z
   .strict();
 
 export const restSchema = z.object(characterTarget).strict();
-export const stayAtInnSchema = restSchema;
+
+export const stayAtInnSchema = z
+  .object({
+    ...characterTarget,
+    max_price: z.number().int().min(0).optional(),
+  })
+  .strict();
 
 export const useItemSchema = z
   .object({
@@ -287,7 +293,9 @@ export const getCombatReportSchema = z
 
 export const getEncountersSchema = z.object(characterTarget).strict();
 export const getRaidsSchema = z.object(characterTarget).strict();
-export const getLostItemsSchema = z.object(characterTarget).strict();
+export const getLostItemsSchema = z
+  .object({ ...characterTarget, cursor: dropIdSchema.optional() })
+  .strict();
 
 export const recoverLostItemsSchema = z
   .object({ ...characterTarget, drop_id: dropIdSchema })

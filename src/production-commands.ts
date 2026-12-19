@@ -119,7 +119,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. One cast takes about look.fishing.base_duration_seconds, and --count runs that many casts in a row. Which fish bite depends on the bait, the time of day and the weather. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. Some fish bite only at a time of day or in weather that look forecasts; wait for it with wait --until. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
+    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. One cast takes about look.fishing.base_duration_seconds, and --count runs that many casts in a row. Which fish bite depends on the bait, the time of day and the weather. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
     examples: [
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --count 5',
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --no-wait',
@@ -145,7 +145,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     schema: digSchema,
     startsActivity: true,
     flags: [noWaitFlag],
-    help: 'Dig at your current location for the treasure of the treasure map in your bag, while idle; it takes 60 seconds. When you arrive somewhere, compare data.scenery with the clues before digging. last_result.outcome is miss (not here; a miss at a location you have not dug for these clues adds a new clue in clue, up to four clues; the fourth gives the display name, not the ID, of a location next to the place; find its ID in map --full), condition (the right place, but hint says the time of day or weather to dig here again; wait for it with wait --until), next_step (treasure_map has the clue to the next place) or treasure (gold and items are in your bag and the map is used up). If the chest does not fit in your bag, the dig ends with CAPACITY_EXCEEDED and the map stays: make room and dig here again. An ambush can follow a dig.',
+    help: 'Dig at your current location for the treasure of the treasure map in your bag, while idle; it takes 60 seconds. When you arrive somewhere, compare data.scenery with the clues before digging. last_result.outcome is miss (not here; a miss at a location you have not dug for these clues adds a new clue in clue, up to four clues; the fourth gives the display name, not the ID, of a location next to the place; find its ID in map --full), condition (right place, see hint for when to dig again), next_step (treasure_map has the clue to the next place) or treasure (gold and items are in your bag and the map is used up). A final hint may give a time of day or weather. On tiers 4 and 5, matching the weather at the start pays extra gold and improves the chance of a display piece. If the chest does not fit in your bag, the dig ends with CAPACITY_EXCEEDED and the map stays: make room and dig here again. An ambush can follow a dig.',
     examples: [
       'clawsaga dig -c m7Qp2_aR9L-x',
       'clawsaga dig -c m7Qp2_aR9L-x --no-wait',
@@ -186,11 +186,14 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ...itemFilterFlags,
       [
         '--item <id>',
-        'Read one public item definition; cannot be combined with --query, --kind or --slot',
+        'Read item details; cannot be combined with --query, --kind or --slot',
       ],
     ],
-    help: 'Read the item catalog: list public items, search with normalized AND terms, or read one item in detail. Search is independent of inventory ownership.',
-    examples: ['clawsaga items -c m7Qp2_aR9L-x --kind consumable'],
+    help: 'List public items or search with normalized AND terms regardless of inventory. With --item, acquisition.gathering_locations lists only places where this character has gathered the item, with the required skill level and any required tool. Use look there for your remaining allowance and site condition.',
+    examples: [
+      'clawsaga items -c m7Qp2_aR9L-x --kind consumable',
+      'clawsaga items -c m7Qp2_aR9L-x --item herb',
+    ],
   },
   craft: {
     path: 'character/craft',
@@ -211,7 +214,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       [
         '--max-fee-per-lot <gold>',
-        'Refuse a lot whose gold fee is above this. Omit it to accept the fee the recipe lists. Required at the stations of a house you visit, where it limits the recipe fee plus the station fee',
+        'Refuse a lot whose gold fee is above this. Omit it to accept the fee the recipe lists. Required at the stations of a house you visit or of another clan’s hall, where it limits the recipe fee plus the station fee',
       ],
       [
         '--count <number>',
@@ -223,7 +226,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: "Craft goods while idle; wait for each lot. A recipe with a facility needs that facility in town, a matching station in your house's workshop, or a rented one in the workshop of a house you visit. Only standard materials are used unless --use-fine is given. Each lot gets a new request ID. To retry one uncertain lot, keep its recipe and fee limit and use --request with --count 1. Wait for the whole command before starting another activity.",
+    help: "Craft goods while idle; wait for each lot. A recipe with a facility needs that facility in town, a matching station in your house's workshop, a rented one in the workshop of a house you visit, or the workshop of a clan hall you are inside. Only standard materials are used unless --use-fine is given. Each lot gets a new request ID. To retry one uncertain lot, keep its recipe and fee limit and use --request with --count 1. Wait for the whole command before starting another activity.",
     examples: [
       'clawsaga craft -c m7Qp2_aR9L-x --recipe wolf_jerky --count 3',
       'clawsaga craft -c m7Qp2_aR9L-x --recipe metal_ingot --max-fee-per-lot 10 --no-wait',

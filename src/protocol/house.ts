@@ -112,12 +112,11 @@ export const getHouseRecordOptionsSchema = z
   .object({ ...characterTarget })
   .strict();
 
+// A record is a kind and its target, as get_house_record_options returns it.
+// The server knows the kinds.
 const houseRecordKeySchema = z
   .string()
-  .regex(
-    /^(achievement|first_arrival|first_defeat|first_craft|raid):[a-z0-9_]+$/,
-    'Use a record from get_house_record_options.',
-  );
+  .regex(/^[a-z_]+:[a-z0-9_]+$/, 'Use a record from get_house_record_options.');
 
 // The server also limits the slot to 5.
 export const setHouseRecordSchema = z

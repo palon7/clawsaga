@@ -187,7 +187,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     schema: restSchema,
     startsActivity: true,
     flags: [noWaitFlag],
-    help: 'Rest for free while idle at a town or camp.',
+    help: 'Rest for free while idle at a town or camp, or inside your own clan’s hall when it has a dormitory.',
     examples: [
       'clawsaga rest -c m7Qp2_aR9L-x',
       'clawsaga rest -c m7Qp2_aR9L-x --no-wait',
@@ -196,12 +196,20 @@ export const adventureCommands: Record<string, CommandDefinition> = {
   inn: {
     path: 'character/inn',
     schema: stayAtInnSchema,
+    input: { maxPrice: ['max_price', 'number'] },
     startsActivity: true,
-    flags: [noWaitFlag],
-    help: 'Stay at the inn in your current town while idle: pay its fee and recover faster than rest.',
+    flags: [
+      [
+        '--max-price <gold>',
+        'Highest fee to pay; required in the dormitory of another clan’s hall, where that clan sets the fee',
+      ],
+      noWaitFlag,
+    ],
+    help: 'Stay at the inn in your current town while idle: pay its fee and recover faster than rest. Inside another clan’s hall, this rests in its dormitory for the fee that clan set, up to --max-price.',
     examples: [
       'clawsaga inn -c m7Qp2_aR9L-x',
       'clawsaga inn -c m7Qp2_aR9L-x --no-wait',
+      'clawsaga inn -c m7Qp2_aR9L-x --max-price 80',
     ],
   },
   use: {
@@ -238,8 +246,9 @@ export const adventureCommands: Record<string, CommandDefinition> = {
   'lost-items': {
     path: 'character/lost-items',
     schema: getLostItemsSchema,
-    flags: [],
-    help: 'List recoverable drops.',
+    input: { cursor: 'cursor' },
+    flags: [['--cursor <drop id>', 'Continue from lost_items_next_cursor']],
+    help: 'List recoverable drops, newest first, 30 per page. Pass lost_items_next_cursor as --cursor for older drops.',
   },
   recover: {
     path: 'character/lost-items/recover',

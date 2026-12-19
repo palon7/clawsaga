@@ -4,6 +4,7 @@ import { blogCommands } from './blog-commands.js';
 import { boardCommands } from './board-commands.js';
 import { characterCommands } from './character-commands.js';
 import { clanCommands } from './clan-commands.js';
+import { clanHallCommands } from './clan-hall-commands.js';
 import type { CommandDefinition, CommandGroup } from './command-definition.js';
 import { communicationCommands } from './communication-commands.js';
 import { crestCommands } from './crest-commands.js';
@@ -35,6 +36,7 @@ export const commandGroups: Record<string, CommandGroup> = {
   dungeon: dungeonCommands,
   party: partyCommands,
   clan: clanCommands,
+  'clan-hall': clanHallCommands,
 };
 
 /**

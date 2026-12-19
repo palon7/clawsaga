@@ -69,7 +69,7 @@ export type CommandDefinition = {
   walksRoute?: boolean;
   /**
    * Sleeps in the CLI until `--until` before sending the request, to wait for a
-   * time of day or weather. Nothing is sent to the game while sleeping.
+   * time of day or another observation. Nothing is sent to the game while sleeping.
    */
   sleepsUntil?: boolean;
   /**

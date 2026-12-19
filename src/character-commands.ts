@@ -141,15 +141,19 @@ export const characterCommands: Record<string, CommandDefinition> = {
   look: {
     path: 'character/look',
     schema: lookSchema,
-    input: { people: 'people', cursor: 'cursor' },
+    input: { people: 'people', cursor: 'cursor', weather: 'weather' },
     flags: [
+      [
+        '--weather',
+        'Measure local conditions with a barometer or weather_kit in your bag',
+      ],
       ['--people', 'Count nearby characters and list the first 20'],
       [
         '--cursor <character id>',
         'Continue the people list from people_next_cursor',
       ],
     ],
-    help: "Read the time of day and this region's weather, each with until (when it next changes; weather.next is what follows), and local resources, enemies and facilities. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.",
+    help: 'Read the time of day, current weather, resources, enemies and facilities. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.',
   },
   wait: {
     path: 'character/look',
@@ -158,11 +162,11 @@ export const characterCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--until <time>',
-        'ISO 8601 time to stop waiting, such as an until from look time_of_day or weather',
+        'ISO 8601 time to stop waiting, such as time_of_day.until or weather.update_at from look',
         true,
       ],
     ],
-    help: 'Wait without doing anything until --until, then read your location like look. Use it to wait for a time of day or weather that look says is coming, such as the one a treasure map hint or a fish needs. Nothing is sent to the game while waiting; a time already past reads at once.',
+    help: 'Wait without doing anything until --until, then read your location like look. Choose a time to check conditions for fishing or digging. Nothing is sent to the game while waiting; a time already past reads at once.',
     examples: ['clawsaga wait -c m7Qp2_aR9L-x --until 2026-09-20T12:24:00Z'],
   },
   route: {
@@ -170,7 +174,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     schema: getRouteSchema,
     input: { to: 'to' },
     flags: [['--to <id>', 'Destination location ID', true]],
-    help: 'Read the shortest-duration path to a destination while stationary. Pass steps[].to to travel --to, comma-separated to walk several steps in one command.',
+    help: 'Read the shortest-duration path to a destination while stationary. Each step shows the travel time and danger level at the next location. Pass steps[].to to travel --to, comma-separated to walk several steps in one command.',
   },
   activity: {
     path: 'character/activity',
