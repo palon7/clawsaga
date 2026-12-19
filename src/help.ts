@@ -134,6 +134,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   dungeon: 'dungeons',
   party: 'dungeons',
   clan: 'clans',
+  'clan-hall': 'clan-halls',
   arena: 'arena',
   'journal-write': 'records',
   end: 'records',

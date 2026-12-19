@@ -19,7 +19,12 @@ import {
   withdrawHouseItemsSchema,
 } from './protocol.js';
 import { allowQualityFlag, type CommandGroup } from './command-definition.js';
-import { integerFlag, splitList, type Values } from './command-input.js';
+import {
+  flagName,
+  integerFlag,
+  splitList,
+  type Values,
+} from './command-input.js';
 import { invalidArguments } from './errors.js';
 import { addItemTargets } from './storage-commands.js';
 
@@ -29,7 +34,7 @@ const materialEntry = /^([^:]+):(\d+)$/;
  * Converts `--item oak_lumber:20,metal_ingot:10` to `input.items`. Only the
  * form is checked here; the server validates the item IDs and quantities.
  */
-function addMaterials(values: Values, input: Record<string, unknown>) {
+export function addMaterials(values: Values, input: Record<string, unknown>) {
   if (values.item === undefined) return;
   input.items = splitList('item', values.item).map((entry) => {
     const match = materialEntry.exec(entry);
@@ -44,47 +49,59 @@ function addMaterials(values: Values, input: Record<string, unknown>) {
   });
 }
 
-/** Sends `--record` as the record to display, or null with `--clear`. */
-function addRecord(values: Values, input: Record<string, unknown>) {
-  if ((values.record === undefined) === (values.clear === undefined)) {
-    throw invalidArguments(
-      ['record', 'clear'],
-      'Pass either --record or --clear.',
-    );
-  }
+/**
+ * Returns the `buildInput` of a command that fills a slot or empties it. It
+ * sends the value of `option` as `field`, or null with `--clear`, and refuses
+ * both or neither.
+ */
+export function addValueOrClear(option: 'record' | 'instance', field: string) {
+  return (values: Values, input: Record<string, unknown>) => {
+    if ((values[option] === undefined) === (values.clear === undefined)) {
+      throw invalidArguments(
+        [option, 'clear'],
+        `Pass either ${flagName(option)} or --clear.`,
+      );
+    }
 
-  input.record = values.record ?? null;
+    input[field] = values[option] ?? null;
+  };
 }
 
-// Each fee option and the input field it sets.
-const feeOptions = [
+/** A fee option key and the input field it sets. */
+type FeeOption = readonly [option: keyof Values, field: string];
+
+const houseFeeOptions: readonly FeeOption[] = [
   ['furnaceFee', 'furnace_fee'],
   ['forgeFee', 'forge_fee'],
   ['workshopFee', 'workshop_fee'],
   ['alchemyFee', 'alchemy_fee'],
   ['guestFee', 'guest_fee'],
-] as const;
+];
 
 /**
- * Sends each given fee as gold, or null for `none` to stop renting that
- * station or room. An omitted option is left out so the server keeps that
- * price.
+ * Returns the `buildInput` of a command that sets fees. It sends each given
+ * fee as gold, or null for `none` to stop renting that station or room. An
+ * omitted option is left out so the server keeps that price.
  */
-function addPrices(values: Values, input: Record<string, unknown>) {
-  for (const [option, field] of feeOptions) {
-    const value = values[option];
-    if (value !== undefined) input[field] = rentalFee(option, value);
-  }
+export function addFees(feeOptions: readonly FeeOption[]) {
+  return (values: Values, input: Record<string, unknown>) => {
+    for (const [option, field] of feeOptions) {
+      const value = values[option];
+      if (value !== undefined) input[field] = rentalFee(option, value);
+    }
 
-  if (!feeOptions.some(([, field]) => field in input)) {
-    throw invalidArguments(
-      feeOptions.map(([option]) => option),
-      'Pass at least one of --furnace-fee, --forge-fee, --workshop-fee, --alchemy-fee and --guest-fee.',
-    );
-  }
+    if (!feeOptions.some(([, field]) => field in input)) {
+      const flags = feeOptions.map(([option]) => flagName(option));
+
+      throw invalidArguments(
+        feeOptions.map(([option]) => option),
+        `Pass at least one of ${flags.slice(0, -1).join(', ')} and ${flags.at(-1)}.`,
+      );
+    }
+  };
 }
 
-function rentalFee(option: string, value: string) {
+function rentalFee(option: string, value: string | boolean) {
   return value === 'none' ? null : integerFlag(option, value);
 }
 
@@ -194,10 +211,10 @@ export const houseCommands: CommandGroup = {
       flags: [
         [
           '--max-price <gold>',
-          'Highest guest room price to pay; required to sleep in the guest room of a house you visit',
+          'Highest fee to pay; required to sleep in the guest room of a house you visit or in the dormitory of another clan’s hall',
         ],
       ],
-      help: 'Sleep while idle to recover HP and MP fully and build up a sleep bonus for later experience: in your bed at your own house, or in the rented guest room of a house you visit, paying its price up to --max-price. In your bedroom, decor raises the cap and trophy room displays make it fill faster; the guest bed alone sets the cap in a guest room. Starting any activity wakes you up.',
+      help: 'Sleep while idle to recover HP and MP fully and build up a sleep bonus for later experience: in your bed at your own house, or in the rented guest room of a house you visit, paying its price up to --max-price. In your bedroom, decor raises the cap and trophy room displays make it fill faster; the guest bed alone sets the cap in a guest room. Inside a clan hall with a dormitory, sleeping builds up the bonus to the dormitory’s cap without recovering HP or MP; members sleep free, and visitors pay the clan’s fee up to --max-price. Starting any activity wakes you up.',
       examples: [
         'clawsaga house sleep -c m7Qp2_aR9L-x',
         'clawsaga house sleep -c m7Qp2_aR9L-x --max-price 120',
@@ -238,7 +255,7 @@ export const houseCommands: CommandGroup = {
       path: 'character/house/record',
       schema: setHouseRecordSchema,
       input: { slot: ['slot', 'number'] },
-      buildInput: addRecord,
+      buildInput: addValueOrClear('record', 'record'),
       flags: [
         ['--slot <n>', 'Record slot 1-5', true],
         [
@@ -291,7 +308,7 @@ export const houseCommands: CommandGroup = {
     prices: {
       path: 'character/house/prices',
       schema: setHousePricesSchema,
-      buildInput: addPrices,
+      buildInput: addFees(houseFeeOptions),
       flags: [
         [
           '--furnace-fee <gold|none>',

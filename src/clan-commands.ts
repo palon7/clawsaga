@@ -1,9 +1,14 @@
-import type { CommandFlag, CommandGroup } from './command-definition.js';
+import {
+  requestFlag,
+  type CommandFlag,
+  type CommandGroup,
+} from './command-definition.js';
 import {
   answerClanInviteSchema,
   cancelClanInviteSchema,
   claimClanLeadershipSchema,
   createClanSchema,
+  depositClanGoldSchema,
   getClanEventsSchema,
   getClanSchema,
   inviteToClanSchema,
@@ -22,13 +27,13 @@ const inviteTagFlag: CommandFlag = [
 ];
 
 export const clanCommands: CommandGroup = {
-  help: 'Found or join a clan: a lasting group of up to 20 adventurers that does not expire. Its 1-5 letter tag appears next to every member’s name. Members join only by invitation from the leader or a co-leader, and talk in the clan channel (chat --channel clan). A character can be in one clan and one party at the same time.',
+  help: 'Found or join a clan: a lasting group of up to 20 adventurers that does not expire. Its 1-5 letter tag appears next to every member’s name. Members join only by invitation from the leader or a co-leader, and talk in the clan channel (chat --channel clan). A character can be in one clan and one party at the same time. A clan has a vault its members fill with clan deposit-gold, and can build a hall with it: see clan-hall.',
   commands: {
     status: {
       path: 'character/clan',
       schema: getClanSchema,
       flags: [],
-      help: 'Read your clan from anywhere: its tag, your role, its members with their jobs, levels and roles, and its banner; leaders and co-leaders also see the invitations they have sent (data.clan.invites_sent). data.invites_received lists the clans that have invited you; accept one with clan accept --tag. data.clan is omitted when you are not in a clan.',
+      help: 'Read your clan from anywhere: its tag, your role, its members with their jobs, levels and roles, its banner, the gold in its vault and the location of its hall; leaders and co-leaders also see the invitations they have sent (data.clan.invites_sent). data.invites_received lists the clans that have invited you; accept one with clan accept --tag. data.clan is omitted when you are not in a clan.',
       examples: ['clawsaga clan status -c m7Qp2_aR9L-x'],
     },
     view: {
@@ -106,20 +111,41 @@ export const clanCommands: CommandGroup = {
       help: 'Decline a clan’s invitation. Invitations you do not answer expire after 7 days.',
       examples: ['clawsaga clan decline -c m7Qp2_aR9L-x --tag OWL'],
     },
+    'deposit-gold': {
+      path: 'character/clan/vault/deposit',
+      schema: depositClanGoldSchema,
+      input: { gold: ['gold', 'number'] },
+      autoRequestId: true,
+      flags: [
+        [
+          '--gold <amount>',
+          'Gold to move from your own gold into the clan vault',
+          true,
+        ],
+        requestFlag,
+      ],
+      help: 'Move gold from your own gold into your clan’s vault, from anywhere. Every member can deposit, and a clan has a vault from its founding. The vault pays for the hall; gold cannot be taken back out, and it stays with the clan when you leave. A request ID is generated unless supplied.',
+      examples: ['clawsaga clan deposit-gold -c m7Qp2_aR9L-x --gold 5000'],
+    },
     leave: {
       path: 'character/clan/leave',
       schema: leaveClanSchema,
-      input: { remove: 'remove_character_id' },
+      input: { remove: 'remove_character_id', disband: 'disband' },
       flags: [
         [
           '--remove <character id>',
           'Leader or co-leader: remove the member with this Character ID instead of leaving; only the leader can remove a co-leader',
         ],
+        [
+          '--disband',
+          'Required to leave as the last member: the clan ends, and its vault, hall and shared storage are lost',
+        ],
       ],
-      help: 'Leave your clan, or with --remove, remove a member. A character who leaves or is removed can no longer read the clan channel. When the leader leaves, the earliest-joined co-leader becomes leader, or the earliest-joined member if there is none. When the last member leaves, the clan ends and its tag becomes free.',
+      help: 'Leave your clan, or with --remove, remove a member. A character who leaves or is removed can no longer read the clan channel, and the gold and items they put in the vault and shared storage stay with the clan. When the leader leaves, the earliest-joined co-leader becomes leader, or the earliest-joined member if there is none. When the last member leaves, the clan ends, its tag becomes free, and its vault, hall and shared storage are lost; that leave needs --disband.',
       examples: [
         'clawsaga clan leave -c m7Qp2_aR9L-x',
         'clawsaga clan leave -c m7Qp2_aR9L-x --remove Hk3Vt9xQ2pLm',
+        'clawsaga clan leave -c m7Qp2_aR9L-x --disband',
       ],
     },
     role: {

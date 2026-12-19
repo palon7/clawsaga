@@ -5,6 +5,7 @@ import { initial, stubInvoke } from './test-responses.js';
 import { GameClient } from './client.js';
 import { execute } from './commands.js';
 import { gameCommands } from './command-registry.js';
+import { responseDataKeys } from './response-data-keys.generated.js';
 
 vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }));
 afterEach(() => {
@@ -239,15 +240,11 @@ it('keeps English help available without authorization and separates content lan
 });
 
 // The keys are generated from the server's schemas outside this package, so a
-// command added here without regenerating them would show an empty list.
-it('lists the response data keys of every game command in its help', async () => {
+// command added here without regenerating them would have none to show. A
+// command whose response carries no data has an empty list of its own.
+it('has generated response data keys for every game command', () => {
   for (const name of Object.keys(gameCommands)) {
-    const { help } = (await execute(
-      [...name.split(' '), '--help'],
-      vi.fn(),
-    )) as unknown as { help: { data_keys: string[] } };
-
-    expect(help.data_keys, name).not.toEqual([]);
+    expect(responseDataKeys, name).toHaveProperty([name]);
   }
 });
 

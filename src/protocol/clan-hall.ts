@@ -1,0 +1,178 @@
+import { z } from 'zod';
+import { clanRoleSchema, clanTagSchema } from './clan.js';
+import {
+  characterTarget,
+  instanceIdSchema,
+  itemIdSchema,
+  itemQualitySchema,
+  uuidSchema,
+} from './ids.js';
+import { locationIdSchema } from './movement.js';
+import { storageTransferItemsSchema } from './storage.js';
+
+// The great hall comes with the plot, so it is not a room to add.
+export const clanHallRoomSchema = z.enum([
+  'storage',
+  'workshop',
+  'dormitory',
+  'manufactory',
+  'trophy_room',
+]);
+
+export const clanHallMaterialSourceSchema = z.enum(['bag', 'storage']);
+
+export const getClanHallSchema = z.object({ ...characterTarget }).strict();
+export const getClanHallStorageSchema = getClanHallSchema;
+
+export const getClanHallLogSchema = z
+  .object({ ...characterTarget, cursor: z.number().int().min(1).optional() })
+  .strict();
+
+export const findClanHallsSchema = z
+  .object({ ...characterTarget, location_id: locationIdSchema.optional() })
+  .strict();
+
+export const buyClanHallPlotSchema = getClanHallSchema;
+export const moveClanHallSchema = z
+  .object({ ...characterTarget, request_id: uuidSchema })
+  .strict();
+
+export const extendClanHallSchema = z
+  .object({ ...characterTarget, room: clanHallRoomSchema })
+  .strict();
+
+// The server accepts only the level one above the room's current level.
+export const renovateClanHallSchema = z
+  .object({
+    ...characterTarget,
+    room: clanHallRoomSchema,
+    level: z.number().int().min(2),
+  })
+  .strict();
+
+// The server limits the entries, rejects a repeated item_id or instance_id,
+// and requires items or instance_ids.
+export const buildClanHallSchema = z
+  .object({
+    ...characterTarget,
+    room: clanHallRoomSchema,
+    source: clanHallMaterialSourceSchema,
+    items: z
+      .array(
+        z
+          .object({ item_id: itemIdSchema, quantity: z.number().int().min(1) })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
+    instance_ids: z
+      .array(z.string().toLowerCase().pipe(instanceIdSchema))
+      .min(1)
+      .optional(),
+    allow_quality: itemQualitySchema.optional(),
+  })
+  .strict();
+
+export const enterClanHallSchema = z
+  .object({ ...characterTarget, tag: clanTagSchema.optional() })
+  .strict();
+
+export const leaveClanHallSchema = getClanHallSchema;
+
+export const depositClanGoldSchema = z
+  .object({
+    ...characterTarget,
+    request_id: uuidSchema,
+    gold: z.number().int().min(1),
+  })
+  .strict();
+
+export const depositClanHallItemsSchema = z
+  .object({
+    ...characterTarget,
+    request_id: uuidSchema,
+    items: storageTransferItemsSchema,
+  })
+  .strict();
+
+export const withdrawClanHallItemsSchema = depositClanHallItemsSchema;
+
+// The server also limits a fee to 100,000 gold and requires at least one of
+// them. null closes that room or station to visitors, and an omitted fee
+// stays as it is.
+const clanHallFeeSchema = z.number().int().min(1).nullable().optional();
+
+export const setClanHallPricesSchema = z
+  .object({
+    ...characterTarget,
+    dormitory_fee: clanHallFeeSchema,
+    furnace_fee: clanHallFeeSchema,
+    forge_fee: clanHallFeeSchema,
+    workshop_fee: clanHallFeeSchema,
+    alchemy_fee: clanHallFeeSchema,
+  })
+  .strict();
+
+// The server also limits an order to 24 hours of the recipe's base time.
+export const orderClanCraftSchema = z
+  .object({
+    ...characterTarget,
+    request_id: uuidSchema,
+    recipe_id: z.string().min(1),
+    lots: z.number().int().min(1),
+  })
+  .strict();
+
+export const collectClanCraftSchema = getClanHallSchema;
+
+// The server also limits the days to 30.
+export const payClanHallUpkeepSchema = z
+  .object({
+    ...characterTarget,
+    request_id: uuidSchema,
+    days: z.number().int().min(1),
+  })
+  .strict();
+
+// The server also limits the slot to the slots open at the trophy room level.
+// null moves the displayed item into the shared storage.
+export const setClanHallDisplaySchema = z
+  .object({
+    ...characterTarget,
+    slot: z.number().int().min(1),
+    instance_id: z.string().toLowerCase().pipe(instanceIdSchema).nullable(),
+  })
+  .strict();
+
+export const getClanHallRecordOptionsSchema = getClanHallSchema;
+
+// A record is a kind and its target, as get_clan_hall_record_options returns
+// it; a dungeon floor adds its number. The server knows the kinds.
+const clanHallRecordKeySchema = z
+  .string()
+  .regex(
+    /^[a-z_]+:[a-z0-9_]+(:[0-9]+)?$/,
+    'Use a record from get_clan_hall_record_options.',
+  );
+
+// The server also limits the slot to 5. null empties the slot.
+export const setClanHallRecordSchema = z
+  .object({
+    ...characterTarget,
+    slot: z.number().int().min(1),
+    record: clanHallRecordKeySchema.nullable(),
+  })
+  .strict();
+
+// The server requires at least one of them; an omitted permission stays as it
+// is.
+export const setClanHallPermissionsSchema = z
+  .object({
+    ...characterTarget,
+    withdraw_items: clanRoleSchema.optional(),
+    order_craft: clanRoleSchema.optional(),
+    spend_vault_gold: clanRoleSchema.optional(),
+    set_prices: clanRoleSchema.optional(),
+    edit_displays_and_records: clanRoleSchema.optional(),
+  })
+  .strict();

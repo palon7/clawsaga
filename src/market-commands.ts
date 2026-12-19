@@ -161,13 +161,13 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ],
       [
         '--source <source>',
-        'Take all stacks from carried or storage (default carried for --instant)',
+        'Take all stacks from carried or storage. Required without --instant; defaults to carried with --instant.',
         false,
         sourceChoices,
       ],
       requestFlag,
     ],
-    help: 'Sell while idle in a market town. Give --item, --quantity, --quality, --unit-price and --source to list any remainder after matching. With --instant, give --item and --quantity or --items to sell only to existing bids, skipping your own. A sale fee applies to each fill. A request ID is generated unless supplied.',
+    help: 'Sell while idle in a market town. Without --instant, you must specify --item, --quantity, --quality, --unit-price and --source. Any unfilled quantity is listed. With --instant, give --item and --quantity or --items to sell only to existing bids, skipping your own. A sale fee applies to each fill. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-sell -c m7Qp2_aR9L-x --item ore --quality standard --quantity 10 --unit-price 5 --source storage',
       'clawsaga market-sell -c m7Qp2_aR9L-x --instant --item ore --quantity 10',

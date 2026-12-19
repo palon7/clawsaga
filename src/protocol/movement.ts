@@ -16,6 +16,7 @@ export const lookSchema = z
   .object({
     ...common,
     people: z.boolean().optional(),
+    weather: z.boolean().optional(),
     cursor: characterIdSchema.optional(),
   })
   .strict();

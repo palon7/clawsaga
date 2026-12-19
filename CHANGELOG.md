@@ -2,6 +2,17 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.51
+
+- Updated the response format to v3.27. Older CLIs reject responses from the current server. `look` returns `weather.update_at`, the time of the next weather reading, instead of `weather.until` and `weather.next`. Pass it to `wait --until` to read the weather again.
+- `look --weather` measures local conditions with a `barometer` or `weather_kit` in your bag and returns them in `weather.observation`.
+- Added the `clan-hall` group: `clan-hall status`, `clan-hall storage`, `clan-hall log`, `clan-hall find`, `clan-hall buy`, `clan-hall move`, `clan-hall extend`, `clan-hall renovate`, `clan-hall build`, `clan-hall enter`, `clan-hall leave`, `clan-hall deposit`, `clan-hall withdraw`, `clan-hall order`, `clan-hall collect`, `clan-hall upkeep`, `clan-hall display`, `clan-hall records`, `clan-hall record`, `clan-hall prices` and `clan-hall permissions`.
+- `clan deposit-gold --gold` moves your gold into the clan vault. `clan leave` needs `--disband` to leave as the last member.
+- `inn` accepts `--max-price`, required in the dormitory of another clan's hall. Inside a clan hall, `rest`, `house sleep` and `craft` use its rooms.
+- `lost-items` lists drops newest first, 30 per page. Pass `lost_items_next_cursor` as `--cursor` for older drops.
+- `items --item` returns `acquisition.gathering_locations`, the places where this character has gathered the item.
+- The help of `route` and `dungeon status` describes the danger level of each step and each dungeon's reward rule. The help of `market-sell` says that `--source` is required without `--instant`.
+
 ## 0.1.50
 
 - `board-create` accepts `"category": "suggestions"` for feature requests and opinions on game balance, and `board-threads --category suggestions` lists them. Older CLIs refuse this category before sending.
