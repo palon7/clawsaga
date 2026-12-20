@@ -37,9 +37,11 @@ it('maps every flag of a command to a request field unless the command builds it
     ).toEqual([]);
 
     if (definition.buildInput) continue;
+    // Trade compares the last seen revision locally. Chat sends its cursor.
+    const local = name === 'trade' ? [...localOptions, 'after'] : localOptions;
     expect(
       options.filter(
-        (option) => !mapped.includes(option) && !localOptions.includes(option),
+        (option) => !mapped.includes(option) && !local.includes(option),
       ),
       `${name} has a flag without a request field`,
     ).toEqual([]);

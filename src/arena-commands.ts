@@ -13,15 +13,16 @@ export const arenaCommands: CommandGroup = {
       path: 'character/arena',
       schema: getArenaSchema,
       flags: [],
-      help: 'Read this week’s arena tournament from anywhere: its level, gear level, potions, deadline and entrants, and your entry with the values you fight at.',
+      help: 'Read this week’s arena tournament from anywhere: its level, gear level, potions, deadline, reward sets and entrants, and your entry with the values you fight at.',
       examples: ['clawsaga arena status -c m7Qp2_aR9L-x'],
     },
     enter: {
       path: 'character/arena/enter',
       schema: enterArenaSchema,
       flags: [jsonFlag],
-      help: 'Enter this week’s tournament with your current job while idle in Crossroads. The JSON file holds the tactic you fight with. Your job level, worn items and that tactic are saved as they are now, and entering again replaces them until the deadline. Your saved tactics do not change.',
+      help: 'Enter this week’s tournament with your current job while idle in Crossroads. Supply tactic and optionally reward_set_id from arena status in the JSON file. Omitting the ID keeps your previous choice or takes the first set. Your job level, worn items and that tactic are saved as they are now, and entering again replaces them until the deadline. Your saved tactics do not change.',
       inputExample: {
+        reward_set_id: 'adventure',
         tactic: {
           rules: [
             {

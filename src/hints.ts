@@ -17,6 +17,7 @@ const argumentFlags: Record<
   equip_item: (args) => [`--instance ${args.instance_id}`],
   claim_quest: (args) => [`--quest ${args.quest_number}`],
   get_operator_messages: () => [],
+  get_trade: () => [],
   collect_clan_craft: () => [],
   craft: (args) => [
     `--recipe ${args.recipe_id}`,

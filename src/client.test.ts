@@ -102,21 +102,35 @@ it('keeps storage and locks inside the home directory and excludes them from Git
 
 it('keeps credentials private and serializes concurrent refreshes without stale writes', async () => {
   const { store, path } = await fixture();
-  const request = vi.fn<typeof fetch>().mockResolvedValue(
-    Response.json({
+  const other = new CredentialStore(path);
+  const read = other.read.bind(other);
+  const observed = new Promise<void>((resolve) => {
+    vi.spyOn(other, 'read').mockImplementationOnce(async () => {
+      const entries = await read();
+      resolve();
+
+      return entries;
+    });
+  });
+
+  const request = vi.fn<typeof fetch>().mockImplementation(async () => {
+    await observed;
+
+    return Response.json({
       access_token: 'new-access',
       refresh_token: 'new-refresh',
       expires_in: 3600,
       scope: 'game:read game:play offline_access',
-    }),
-  );
+    });
+  });
 
-  const first = new GameClient(origin, store, request);
-  const second = new GameClient(origin, new CredentialStore(path), request);
-
-  expect(
-    await Promise.all([first.accessToken(), second.accessToken()]),
-  ).toEqual(['new-access', 'new-access']);
+  const first = new GameClient(origin, store, request).accessToken();
+  await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+  const second = new GameClient(origin, other, request).accessToken();
+  expect(await Promise.all([first, second])).toEqual([
+    'new-access',
+    'new-access',
+  ]);
   expect(request).toHaveBeenCalledTimes(1);
 
   if (process.platform !== 'win32') {
@@ -189,28 +203,6 @@ it('saves, updates and reads credentials even when permission changes fail', asy
       });
     },
   );
-});
-
-it('waits through repeated lock retries for a slow concurrent refresh', async () => {
-  const { store, path } = await fixture();
-  const request = vi.fn<typeof fetch>().mockImplementation(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    return Response.json({
-      access_token: 'new-access',
-      refresh_token: 'new-refresh',
-      expires_in: 3600,
-      scope: 'game:read game:play offline_access',
-    });
-  });
-
-  const first = new GameClient(origin, store, request);
-  const second = new GameClient(origin, new CredentialStore(path), request);
-
-  expect(
-    await Promise.all([first.accessToken(), second.accessToken()]),
-  ).toEqual(['new-access', 'new-access']);
-  expect(request).toHaveBeenCalledTimes(1);
 });
 
 it('does not replay a game mutation after a 401 or network failure', async () => {

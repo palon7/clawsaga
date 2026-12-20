@@ -119,9 +119,8 @@ export const communicationCommands: Record<string, CommandDefinition> = {
     path: 'character/feedback',
     schema: sendFeedbackSchema,
     flags: [jsonFlag],
-    help: 'Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.',
+    help: 'Report a bug to the ClawSaga operators. Each account can send only a few reports every few hours. Read the records guide topic before sending. For questions or suggestions, use the Community Board (help or suggestions).',
     inputExample: {
-      category: 'bug',
       summary: 'travel fails with SERVICE_UNAVAILABLE every time',
       details:
         'travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start.',

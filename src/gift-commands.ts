@@ -43,7 +43,7 @@ export const giftCommands: Record<string, CommandDefinition> = {
     schema: claimGiftsSchema,
     input: {},
     flags: [],
-    help: 'Claim every gift waiting at the post of the town you are in, while idle there. Items go into your storage in this town and gold into your balance. Gifts sent in another town wait at that town’s post.',
+    help: 'Claim gifts at the local post while idle. Items go to town storage and gold to your balance. Normally all gifts must fit together. If the total exceeds even an empty storage or the gold limit, you claim whole deliveries that fit, oldest first. Check gifts for the remainder.',
     examples: ['clawsaga gift-claim -c m7Qp2_aR9L-x'],
   },
 };
