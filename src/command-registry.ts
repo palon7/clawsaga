@@ -10,6 +10,7 @@ import { communicationCommands } from './communication-commands.js';
 import { crestCommands } from './crest-commands.js';
 import { dungeonCommands } from './dungeon-commands.js';
 import { giftCommands } from './gift-commands.js';
+import { tradeCommands } from './trade-commands.js';
 import { houseCommands } from './house-commands.js';
 import { marketCommands } from './market-commands.js';
 import { partyCommands } from './party-commands.js';
@@ -27,6 +28,7 @@ export const commands: Record<string, CommandDefinition> = {
   ...productionCommands,
   ...storageCommands,
   ...giftCommands,
+  ...tradeCommands,
 };
 
 export const commandGroups: Record<string, CommandGroup> = {

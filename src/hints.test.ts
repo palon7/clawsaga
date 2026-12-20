@@ -21,6 +21,7 @@ it('renders server hints with CLI command syntax, adds the invoked character and
   const hints: AgentHint[] = [
     { operation: 'hello', arguments: { character_id: 'm7Qp2_aR9L-x' } },
     { operation: 'get_activity', arguments: { activity_id: '7' } },
+    { operation: 'get_trade', arguments: {} },
     {
       operation: 'equip_item',
       arguments: { instance_id: 'k3v9q2m7xa' },
@@ -40,6 +41,7 @@ it('renders server hints with CLI command syntax, adds the invoked character and
   expect(withRenderedHints({ ...response, hints }).hints).toEqual([
     { note: 'Run `hello -c m7Qp2_aR9L-x`.' },
     { note: 'Run `activity -a 7`.' },
+    { note: 'Run `trade`.' },
     {
       note: 'Run `equip --instance k3v9q2m7xa`.',
     },
@@ -55,6 +57,7 @@ it('renders server hints with CLI command syntax, adds the invoked character and
   ).toEqual([
     { note: 'Run `hello -c m7Qp2_aR9L-x`.' },
     { note: 'Run `activity -a 7 -c HintHero0000`.' },
+    { note: 'Run `trade -c HintHero0000`.' },
     {
       note: 'Run `equip --instance k3v9q2m7xa -c HintHero0000`.',
     },

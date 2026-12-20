@@ -129,7 +129,6 @@ export const sendDirectMessageSchema = z
 export const sendFeedbackSchema = z
   .object({
     ...characterTarget,
-    category: z.enum(['bug', 'unclear']),
     summary: text,
     details: text,
   })

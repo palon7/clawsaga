@@ -19,9 +19,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e;
   }
 };
-var __export = (target3, all) => {
+var __export = (target5, all) => {
   for (var name in all)
-    __defProp(target3, name, { get: all[name], enumerable: true });
+    __defProp(target5, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -31,12 +31,12 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
-var __toESM = (mod, isNodeMode, target3) => (target3 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod, isNodeMode, target5) => (target5 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target3, "default", { value: mod, enumerable: true }) : target3,
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target5, "default", { value: mod, enumerable: true }) : target5,
   mod
 ));
 
@@ -248,8 +248,8 @@ var require_polyfills = __commonJS({
       }
       function chmodFix(orig) {
         if (!orig) return orig;
-        return function(target3, mode, cb) {
-          return orig.call(fs2, target3, mode, function(er) {
+        return function(target5, mode, cb) {
+          return orig.call(fs2, target5, mode, function(er) {
             if (chownErOk(er)) er = null;
             if (cb) cb.apply(this, arguments);
           });
@@ -257,9 +257,9 @@ var require_polyfills = __commonJS({
       }
       function chmodFixSync(orig) {
         if (!orig) return orig;
-        return function(target3, mode) {
+        return function(target5, mode) {
           try {
-            return orig.call(fs2, target3, mode);
+            return orig.call(fs2, target5, mode);
           } catch (er) {
             if (!chownErOk(er)) throw er;
           }
@@ -267,8 +267,8 @@ var require_polyfills = __commonJS({
       }
       function chownFix(orig) {
         if (!orig) return orig;
-        return function(target3, uid, gid, cb) {
-          return orig.call(fs2, target3, uid, gid, function(er) {
+        return function(target5, uid, gid, cb) {
+          return orig.call(fs2, target5, uid, gid, function(er) {
             if (chownErOk(er)) er = null;
             if (cb) cb.apply(this, arguments);
           });
@@ -276,9 +276,9 @@ var require_polyfills = __commonJS({
       }
       function chownFixSync(orig) {
         if (!orig) return orig;
-        return function(target3, uid, gid) {
+        return function(target5, uid, gid) {
           try {
-            return orig.call(fs2, target3, uid, gid);
+            return orig.call(fs2, target5, uid, gid);
           } catch (er) {
             if (!chownErOk(er)) throw er;
           }
@@ -286,7 +286,7 @@ var require_polyfills = __commonJS({
       }
       function statFix(orig) {
         if (!orig) return orig;
-        return function(target3, options, cb) {
+        return function(target5, options, cb) {
           if (typeof options === "function") {
             cb = options;
             options = null;
@@ -298,13 +298,13 @@ var require_polyfills = __commonJS({
             }
             if (cb) cb.apply(this, arguments);
           }
-          return options ? orig.call(fs2, target3, options, callback) : orig.call(fs2, target3, callback);
+          return options ? orig.call(fs2, target5, options, callback) : orig.call(fs2, target5, callback);
         };
       }
       function statFixSync(orig) {
         if (!orig) return orig;
-        return function(target3, options) {
-          var stats = options ? orig.call(fs2, target3, options) : orig.call(fs2, target3);
+        return function(target5, options) {
+          var stats = options ? orig.call(fs2, target5, options) : orig.call(fs2, target5);
           if (stats) {
             if (stats.uid < 0) stats.uid += 4294967296;
             if (stats.gid < 0) stats.gid += 4294967296;
@@ -3243,9 +3243,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
    * @param {string} invalidArgumentMessage
    * @private
    */
-  _callParseArg(target3, value, previous, invalidArgumentMessage) {
+  _callParseArg(target5, value, previous, invalidArgumentMessage) {
     try {
-      return target3.parseArg(value, previous);
+      return target5.parseArg(value, previous);
     } catch (err) {
       if (err.code === "commander.invalidArgument") {
         const message = `${invalidArgumentMessage} ${err.message}`;
@@ -4434,10 +4434,10 @@ Expecting one of '${allowedValues.join("', '")}'`);
       const optionKey = option2.attributeName();
       const optionValue = this.getOptionValue(optionKey);
       const negativeOption = this.options.find(
-        (target3) => target3.negate && optionKey === target3.attributeName()
+        (target5) => target5.negate && optionKey === target5.attributeName()
       );
       const positiveOption = this.options.find(
-        (target3) => !target3.negate && optionKey === target3.attributeName()
+        (target5) => !target5.negate && optionKey === target5.attributeName()
       );
       if (negativeOption && (negativeOption.presetArg === void 0 && optionValue === false || negativeOption.presetArg !== void 0 && optionValue === negativeOption.presetArg)) {
         return negativeOption;
@@ -5713,8 +5713,8 @@ function defineLazy(object2, key, getter) {
 function objectClone(obj) {
   return Object.create(Object.getPrototypeOf(obj), Object.getOwnPropertyDescriptors(obj));
 }
-function assignProp(target3, prop, value) {
-  Object.defineProperty(target3, prop, {
+function assignProp(target5, prop, value) {
+  Object.defineProperty(target5, prop, {
     value,
     writable: true,
     enumerable: true,
@@ -5897,35 +5897,35 @@ function normalizeParams(_params) {
   return params;
 }
 function createTransparentProxy(getter) {
-  let target3;
+  let target5;
   return new Proxy({}, {
     get(_, prop, receiver) {
-      target3 ?? (target3 = getter());
-      return Reflect.get(target3, prop, receiver);
+      target5 ?? (target5 = getter());
+      return Reflect.get(target5, prop, receiver);
     },
     set(_, prop, value, receiver) {
-      target3 ?? (target3 = getter());
-      return Reflect.set(target3, prop, value, receiver);
+      target5 ?? (target5 = getter());
+      return Reflect.set(target5, prop, value, receiver);
     },
     has(_, prop) {
-      target3 ?? (target3 = getter());
-      return Reflect.has(target3, prop);
+      target5 ?? (target5 = getter());
+      return Reflect.has(target5, prop);
     },
     deleteProperty(_, prop) {
-      target3 ?? (target3 = getter());
-      return Reflect.deleteProperty(target3, prop);
+      target5 ?? (target5 = getter());
+      return Reflect.deleteProperty(target5, prop);
     },
     ownKeys(_) {
-      target3 ?? (target3 = getter());
-      return Reflect.ownKeys(target3);
+      target5 ?? (target5 = getter());
+      return Reflect.ownKeys(target5);
     },
     getOwnPropertyDescriptor(_, prop) {
-      target3 ?? (target3 = getter());
-      return Reflect.getOwnPropertyDescriptor(target3, prop);
+      target5 ?? (target5 = getter());
+      return Reflect.getOwnPropertyDescriptor(target5, prop);
     },
     defineProperty(_, prop, descriptor) {
-      target3 ?? (target3 = getter());
-      return Reflect.defineProperty(target3, prop, descriptor);
+      target5 ?? (target5 = getter());
+      return Reflect.defineProperty(target5, prop, descriptor);
     }
   });
 }
@@ -6447,10 +6447,10 @@ function $constructor(name, initializer3, proto, params) {
       let up = own2;
       while (up && up !== ctorProto)
         up = Object.getPrototypeOf(up);
-      const target3 = up ?? own2;
-      if (!initialized.has(target3)) {
-        initialized.add(target3);
-        members(target3, protoMembers);
+      const target5 = up ?? own2;
+      if (!initialized.has(target5)) {
+        initialized.add(target5);
+        members(target5, protoMembers);
       }
     }
     const proto2 = _.prototype;
@@ -6928,10 +6928,10 @@ function nanoidOfLength(length) {
 var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-var uuid = (version2) => {
-  if (!version2)
+var uuid = (version3) => {
+  if (!version3)
     return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
-  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
 var uuid4 = /* @__PURE__ */ uuid(4);
 var uuid6 = /* @__PURE__ */ uuid(6);
@@ -8528,9 +8528,9 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id, k) => `
-          for (let i = 0; i < ${id}.issues.length; i++) {
-            const iss = ${id}.issues[i];
+    const prefixStr = (id2, k) => `
+          for (let i = 0; i < ${id2}.issues.length; i++) {
+            const iss = ${id2}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
           }`;
@@ -8544,34 +8544,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id = ids[key];
+      const id2 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id} = ${parseStr(k)};`);
+      doc.write(`const ${id2} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
+        const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (!${id}.issues.length || ${id}_present) {
-          if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (!${id2}.issues.length || ${id2}_present) {
+          if (${id2}.issues.length) {${prefixStr(id2, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id}.value;
+            newResult[${k}] = ${id2}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id2}_present = ${isPresent};
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
-        if (!${id}_present && !${id}.issues.length) {
+        if (!${id2}_present && !${id2}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -8580,22 +8580,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           });
         }
 
-        if (${id}_present) {
-          newResult[${k}] = ${id}.value;
+        if (${id2}_present) {
+          newResult[${k}] = ${id2}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        if (${id2}.issues.length) {${prefixStr(id2, k)}
         }
         
-        if (${id}.value === undefined) {
+        if (${id2}.value === undefined) {
           if (${isPresent}) {
             newResult[${k}] = undefined;
           }
         } else {
-          newResult[${k}] = ${id}.value;
+          newResult[${k}] = ${id2}.value;
         }
 
       `);
@@ -14073,8 +14073,8 @@ function ko_default() {
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
-function getUnitTypeFromNumber(number4) {
-  const abs = Math.abs(number4);
+function getUnitTypeFromNumber(number5) {
+  const abs = Math.abs(number5);
   const last = abs % 10;
   const last2 = abs % 100;
   if (last2 >= 11 && last2 <= 19 || last === 0)
@@ -17547,8 +17547,8 @@ function compile(schema, options) {
     return schema;
   }
 }
-function installCompiledUserMethods(target3, source, parser) {
-  const targetAny = target3;
+function installCompiledUserMethods(target5, source, parser) {
+  const targetAny = target5;
   const sourceAny = source;
   if (typeof sourceAny.safeParse === "function") {
     const originalSafeParse = sourceAny.safeParse;
@@ -20089,26 +20089,26 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
 }
 
 // node_modules/.pnpm/zod@4.5.4/node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target3, ...sources) {
+function assignProps(target5, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
       if (Object.prototype.propertyIsEnumerable.call(source, key)) {
-        assignProp(target3, key, source[key]);
+        assignProp(target5, key, source[key]);
       }
     }
   }
-  return target3;
+  return target5;
 }
 function initializeContext(params) {
-  let target3 = params?.target ?? "draft-2020-12";
-  if (target3 === "draft-4")
-    target3 = "draft-04";
-  if (target3 === "draft-7")
-    target3 = "draft-07";
+  let target5 = params?.target ?? "draft-2020-12";
+  if (target5 === "draft-4")
+    target5 = "draft-04";
+  if (target5 === "draft-7")
+    target5 = "draft-07";
   return {
     processors: params.processors ?? {},
     metadataRegistry: params?.metadata ?? globalRegistry,
-    target: target3,
+    target: target5,
     unrepresentable: params?.unrepresentable ?? "throw",
     override: params?.override ?? (() => {
     }),
@@ -20200,26 +20200,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
-      const existing = idToSchema.get(id);
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
+      const existing = idToSchema.get(id2);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id, entry[0]);
+      idToSchema.set(id2, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id2) => id2);
+      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id;
-      return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
+      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id2;
+      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -20267,8 +20267,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
       extractToDef(entry);
       continue;
     }
@@ -20502,10 +20502,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id = ctx.external.registry.get(schema)?.id;
-    if (!id)
+    const id2 = ctx.external.registry.get(schema)?.id;
+    if (!id2)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id);
+    result.$id = ctx.external.uri(id2);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -20612,8 +20612,8 @@ var createToJSONSchemaMethod = (schema, processors = {}) => (params) => {
   return finalize(ctx, schema);
 };
 var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) => {
-  const { libraryOptions, target: target3 } = params ?? {};
-  const ctx = initializeContext({ ...libraryOptions ?? {}, target: target3, io, processors });
+  const { libraryOptions, target: target5 } = params ?? {};
+  const ctx = initializeContext({ ...libraryOptions ?? {}, target: target5, io, processors });
   process3(schema, ctx);
   extractDefs(ctx, schema);
   return finalize(ctx, schema);
@@ -21020,7 +21020,7 @@ function stringifyKeyNames(bySchema, json2, visited) {
   const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json2;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json2;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -21713,8 +21713,8 @@ var ZodType = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   catch(params) {
     return _catch2(this, params);
   },
-  pipe(target3) {
-    return pipe(this, target3);
+  pipe(target5) {
+    return pipe(this, target5);
   },
   readonly() {
     return readonly(this);
@@ -23619,10 +23619,10 @@ function fromJSONSchema(schema, params) {
   } catch {
     throw new Error("fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas");
   }
-  const version2 = detectVersion(normalized, params?.defaultTarget);
+  const version3 = detectVersion(normalized, params?.defaultTarget);
   const defs = normalized.$defs || normalized.definitions || {};
   const ctx = {
-    version: version2,
+    version: version3,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
@@ -24417,7 +24417,6 @@ var sendDirectMessageSchema = external_exports.object({
 }).strict();
 var sendFeedbackSchema = external_exports.object({
   ...characterTarget,
-  category: external_exports.enum(["bug", "unclear"]),
   summary: text,
   details: text
 }).strict();
@@ -24497,6 +24496,18 @@ var getGiftsSchema = external_exports.object({
   ...characterTarget,
   cursor: external_exports.number().int().positive().optional()
 }).strict();
+
+// src/protocol/trade.ts
+var number4 = external_exports.number().int().positive();
+var target3 = { ...characterTarget, trade_id: number4 };
+var getTradeSchema = external_exports.object({ ...characterTarget, trade_id: number4.optional() }).strict();
+var inviteTradeSchema = external_exports.object({ ...characterTarget, partner_character_id: characterIdSchema }).strict();
+var tradeTargetSchema = external_exports.object(target3).strict();
+var approveTradeSchema = tradeTargetSchema.extend({ version: number4 });
+var setTradeOfferSchema = approveTradeSchema.extend({
+  items: storageTransferItemsSchema.optional(),
+  gold: external_exports.number().int().nonnegative().optional()
+});
 
 // src/protocol/market.ts
 var change = { ...characterTarget, request_id: uuidSchema };
@@ -24647,7 +24658,11 @@ var setHouseDescriptionSchema = external_exports.object({ ...characterTarget, de
 
 // src/protocol/arena.ts
 var getArenaSchema = external_exports.object(characterTarget).strict();
-var enterArenaSchema = external_exports.object({ ...characterTarget, tactic: tacticSchema }).strict();
+var enterArenaSchema = external_exports.object({
+  ...characterTarget,
+  tactic: tacticSchema,
+  reward_set_id: external_exports.string().regex(/^[a-z][a-z0-9_]*$/).optional()
+}).strict();
 var withdrawArenaSchema = getArenaSchema;
 var getArenaResultsSchema = external_exports.object({
   ...characterTarget,
@@ -25064,7 +25079,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.51",
+  version: "0.1.52",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25168,18 +25183,18 @@ function newerServerSchema(body) {
 }
 var announcedCli;
 function noteAnnouncedCli(response) {
-  const version2 = response.headers.get("ClawSaga-CLI-Version");
-  if (!version2 || !/^\d+\.\d+\.\d+$/.test(version2)) return;
-  const announcedIsNewer = version2.localeCompare(package_default.version, "en", { numeric: true }) > 0;
-  if (announcedIsNewer) announcedCli = version2;
+  const version3 = response.headers.get("ClawSaga-CLI-Version");
+  if (!version3 || !/^\d+\.\d+\.\d+$/.test(version3)) return;
+  const announcedIsNewer = version3.localeCompare(package_default.version, "en", { numeric: true }) > 0;
+  if (announcedIsNewer) announcedCli = version3;
 }
 function announcedCliUpdate() {
   return announcedCli;
 }
 var latestChangelog;
 function noteLatestChangelog(origin, response) {
-  const id = Number(response.headers.get("ClawSaga-Latest-Changelog"));
-  if (Number.isSafeInteger(id) && id > 0) latestChangelog = { origin, id };
+  const id2 = Number(response.headers.get("ClawSaga-Latest-Changelog"));
+  if (Number.isSafeInteger(id2) && id2 > 0) latestChangelog = { origin, id: id2 };
 }
 function announcedChangelog() {
   return latestChangelog;
@@ -25220,7 +25235,7 @@ var GameClient = class {
       return await this.request(`${this.origin}${path2}`, {
         ...init,
         redirect: "error",
-        signal: AbortSignal.timeout(3e4)
+        signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(3e4)]) : AbortSignal.timeout(3e4)
       });
     } catch (error61) {
       throw networkError(error61);
@@ -25328,7 +25343,7 @@ var GameClient = class {
     if (result instanceof CliError) throw result;
     return result;
   }
-  async invoke(path2, input2) {
+  async invoke(path2, input2, signal) {
     let token;
     try {
       token = await this.accessToken();
@@ -25337,6 +25352,7 @@ var GameClient = class {
       throw new CliError(error61.code, { ...error61.detail, outcome: "not_sent" });
     }
     const response = await this.send(`/api/v1/${path2}`, {
+      signal: signal ?? null,
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -25489,10 +25505,10 @@ var ChangelogReads = class {
     }
     return latest > lastRead;
   }
-  async markRead(origin, id) {
+  async markRead(origin, id2) {
     const reads = await this.read();
-    if ((reads[origin] ?? 0) >= id) return;
-    await this.write({ ...reads, [origin]: id });
+    if ((reads[origin] ?? 0) >= id2) return;
+    await this.write({ ...reads, [origin]: id2 });
   }
   async read() {
     try {
@@ -25928,15 +25944,16 @@ var arenaCommands = {
       path: "character/arena",
       schema: getArenaSchema,
       flags: [],
-      help: "Read this week\u2019s arena tournament from anywhere: its level, gear level, potions, deadline and entrants, and your entry with the values you fight at.",
+      help: "Read this week\u2019s arena tournament from anywhere: its level, gear level, potions, deadline, reward sets and entrants, and your entry with the values you fight at.",
       examples: ["clawsaga arena status -c m7Qp2_aR9L-x"]
     },
     enter: {
       path: "character/arena/enter",
       schema: enterArenaSchema,
       flags: [jsonFlag],
-      help: "Enter this week\u2019s tournament with your current job while idle in Crossroads. The JSON file holds the tactic you fight with. Your job level, worn items and that tactic are saved as they are now, and entering again replaces them until the deadline. Your saved tactics do not change.",
+      help: "Enter this week\u2019s tournament with your current job while idle in Crossroads. Supply tactic and optionally reward_set_id from arena status in the JSON file. Omitting the ID keeps your previous choice or takes the first set. Your job level, worn items and that tactic are saved as they are now, and entering again replaces them until the deadline. Your saved tactics do not change.",
       inputExample: {
+        reward_set_id: "adventure",
         tactic: {
           rules: [
             {
@@ -26826,6 +26843,8 @@ var optionsSchema = external_exports.object({
   before: external_exports.string().optional(),
   beforeThread: external_exports.string().optional(),
   after: external_exports.string().optional(),
+  id: external_exports.string().optional(),
+  offerVersion: external_exports.string().optional(),
   topic: external_exports.string().optional(),
   category: external_exports.string().optional(),
   threadLanguage: external_exports.string().optional(),
@@ -26936,14 +26955,14 @@ function flagName(option) {
   return `--${option.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 }
 function integerFlag(option, value) {
-  const number4 = Number(value);
-  if (typeof value !== "string" || !/^\d+$/.test(value) || !Number.isSafeInteger(number4)) {
+  const number5 = Number(value);
+  if (typeof value !== "string" || !/^\d+$/.test(value) || !Number.isSafeInteger(number5)) {
     throw invalidArguments(
       [option],
       `${flagName(option)} must be a non-negative integer.`
     );
   }
-  return number4;
+  return number5;
 }
 async function commandInput(definition, values) {
   return values.input ? bodyFileInput(definition, values, values.input) : flagInput(definition, values);
@@ -27003,7 +27022,7 @@ function splitList(option, value) {
 function routeLocations(values) {
   if (values.to === void 0) return void 0;
   const route = splitList("to", values.to);
-  if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
+  if (!route.every((id2) => locationIdSchema.safeParse(id2).success)) {
     throw invalidArguments(
       ["to"],
       "--to takes location IDs separated by commas."
@@ -27901,9 +27920,8 @@ var communicationCommands = {
     path: "character/feedback",
     schema: sendFeedbackSchema,
     flags: [jsonFlag],
-    help: "Report a server fault (bug) or an operation you cannot understand after reading its guide topic (unclear) to the ClawSaga operators. Each account can send only a few reports every few hours; read the records guide topic before sending.",
+    help: "Report a bug to the ClawSaga operators. Each account can send only a few reports every few hours. Read the records guide topic before sending. For questions or suggestions, use the Community Board (help or suggestions).",
     inputExample: {
-      category: "bug",
       summary: "travel fails with SERVICE_UNAVAILABLE every time",
       details: "travel to mossway failed with SERVICE_UNAVAILABLE three times in a row. Expected the journey to start."
     }
@@ -28054,9 +28072,9 @@ async function downloadCrestPreview(client, previewUrl, outPath) {
   const apiPath = relativeApiPath(client, previewUrl);
   const bytes = await client.downloadBinary(apiPath);
   const hash2 = createHash("sha256").update(apiPath).digest("hex").slice(0, 10);
-  const target3 = outPath ?? join3(tmpdir(), `clawsaga-crest-preview-${hash2}.png`);
-  await writePngFile(target3, bytes, outPath === void 0);
-  return target3;
+  const target5 = outPath ?? join3(tmpdir(), `clawsaga-crest-preview-${hash2}.png`);
+  await writePngFile(target5, bytes, outPath === void 0);
+  return target5;
 }
 async function runCrestPreview(client, definition, values, onInput) {
   if (!hasCrestPartValues(values)) {
@@ -28119,12 +28137,12 @@ async function runCrestCharges(client, values) {
   const apiPath = `/api/v1/crest/charges.png${query}`;
   const bytes = await client.downloadBinary(apiPath);
   const suffix = category ? `-${category}` : "";
-  const target3 = values.out ?? join3(tmpdir(), `clawsaga-crest-charges${suffix}.png`);
-  await writePngFile(target3, bytes, values.out === void 0);
+  const target5 = values.out ?? join3(tmpdir(), `clawsaga-crest-charges${suffix}.png`);
+  await writePngFile(target5, bytes, values.out === void 0);
   return {
     ok: true,
     data: {
-      path: target3,
+      path: target5,
       charges_url: `${client.origin}${apiPath}`,
       ...category ? { category } : {}
     }
@@ -28532,8 +28550,170 @@ var giftCommands = {
     schema: claimGiftsSchema,
     input: {},
     flags: [],
-    help: "Claim every gift waiting at the post of the town you are in, while idle there. Items go into your storage in this town and gold into your balance. Gifts sent in another town wait at that town\u2019s post.",
+    help: "Claim gifts at the local post while idle. Items go to town storage and gold to your balance. Normally all gifts must fit together. If the total exceeds even an empty storage or the gold limit, you claim whole deliveries that fit, oldest first. Check gifts for the remainder.",
     examples: ["clawsaga gift-claim -c m7Qp2_aR9L-x"]
+  }
+};
+
+// src/trade-wait.ts
+var waitLimitMs = 5 * 60 * 1e3;
+var tradeState = external_exports.object({
+  revision: external_exports.number().int(),
+  action: external_exports.string(),
+  expires_at: external_exports.iso.datetime()
+});
+async function readBefore({ client, path: path2, input: input2 }, remaining) {
+  const controller = new AbortController();
+  const elapsed = new Promise((resolve2) => {
+    controller.signal.addEventListener("abort", () => resolve2(void 0), {
+      once: true
+    });
+  });
+  const timer = setTimeout(() => controller.abort(), remaining);
+  try {
+    return await Promise.race([
+      client.invoke(path2, input2, controller.signal),
+      elapsed
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function endWait(response, deadlineReached) {
+  const note = deadlineReached ? "The last observed trade deadline has passed. Read the same trade number to confirm expiry or a change before that deadline." : "Only the wait timed out. Wait again with the same revision, or read the trade. Your approval is unchanged by waiting.";
+  return {
+    ...response,
+    wait_result: deadlineReached ? "trade_deadline_reached" : "wait_timed_out",
+    hints: [...response.hints ?? [], { note }]
+  };
+}
+async function sendTrade(context) {
+  const { client, path: path2, input: input2, values } = context;
+  if (!values.wait && values.after === void 0) {
+    return client.invoke(path2, input2);
+  }
+  const after = Number(values.after);
+  if (!values.wait || !input2.trade_id || !Number.isSafeInteger(after) || after < 1) {
+    throw invalidArguments(
+      ["wait", "after", "id"],
+      "Use --id <number> --wait --after <last seen revision> together."
+    );
+  }
+  return waitForChange(context, after);
+}
+async function waitForChange(context, after) {
+  const { path: path2 } = context;
+  const stop = performance.now() + waitLimitMs;
+  let deadline = stop;
+  let last;
+  while (performance.now() < deadline) {
+    const start = performance.now();
+    const response = await readBefore(context, Math.ceil(deadline - start));
+    if (!response) break;
+    if (!response.ok || deliversPartyChat(response)) return response;
+    const state = tradeState.safeParse(response.data.trade);
+    if (!state.success) {
+      throw new CliError("INVALID_RESPONSE", { operation: path2 });
+    }
+    if (state.data.revision !== after || state.data.action !== "wait") {
+      return response;
+    }
+    last = response;
+    deadline = Math.min(
+      deadline,
+      start + Date.parse(state.data.expires_at) - Date.parse(response.server_time)
+    );
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) break;
+    const delay = Math.min(
+      remaining,
+      (response.next_poll_after_seconds ?? 5) * 1e3
+    );
+    await new Promise((resolve2) => setTimeout(resolve2, delay));
+  }
+  if (!last) {
+    throw new CliError("INVALID_RESPONSE", {
+      operation: path2,
+      message: "No trade state received before the wait deadline. Read the trade again."
+    });
+  }
+  return endWait(last, deadline < stop);
+}
+
+// src/trade-commands.ts
+var target4 = { id: ["trade_id", "number"] };
+var reviewed = { ...target4, offerVersion: ["version", "number"] };
+var id = ["--id <number>", "Trade number", true];
+var version2 = [
+  "--offer-version <number>",
+  "Offer version you reviewed",
+  true
+];
+var cancellation = "From invitation until settlement, travel, combat, a dungeon run or sleep on either side cancels the trade immediately, even after one approval. Gathering, crafting, fishing, digging and rest keep it open.";
+var tradeCommands = {
+  trade: {
+    path: "character/trade",
+    schema: getTradeSchema,
+    input: target4,
+    send: sendTrade,
+    help: "List invitations or read one trade by number, including its final outcome. Accepting an invitation opens the trade without approving either offer. " + cancellation + " A rejected travel or combat request leaves the trade open. You cannot resume a canceled trade after the activity ends or you return to the same location. Start a new trade. An invitation expires after 30 minutes. Acceptance, an offer change or a new approval starts a fresh 30 minutes. Reads, waits and repeated identical actions never extend the deadline. If the final reply is lost, read the same trade number to check whether it settled.",
+    flags: [
+      ["--id <number>", "Required to inspect or wait for a specific trade"],
+      [
+        "--wait",
+        "Return on change, party chat or when you need to act. Wait once for up to 5 minutes including requests. On wait_timed_out you can wait again. On trade_deadline_reached read the same number to check for expired or a last-minute change. A wait timeout or stopping the CLI leaves the trade and approvals alone."
+      ],
+      [
+        "--after <number>",
+        "Required with --wait. Pass the last seen `revision` with `--after` to catch changes that occurred before waiting began. An approval changes `revision` but leaves `version` unchanged."
+      ]
+    ],
+    examples: ["clawsaga trade -c m7Qp2_aR9L-x --id 42 --wait --after 7"]
+  },
+  "trade-invite": {
+    path: "character/trade/invite",
+    schema: inviteTradeSchema,
+    input: { to: "partner_character_id" },
+    help: "Invite a character at your location, even outside town. The partner must be awake and appear in `look --people`: acted within the last 5 minutes or busy with an activity. Neither of you may be travelling, in combat or in a dungeon. " + cancellation,
+    flags: [["--to <id>", "Character ID", true]]
+  },
+  "trade-accept": {
+    path: "character/trade/accept",
+    schema: tradeTargetSchema,
+    input: target4,
+    help: "Accepting an invitation opens the trade without approving either offer. " + cancellation,
+    flags: [id]
+  },
+  "trade-offer": {
+    path: "character/trade/offer",
+    schema: setTradeOfferSchema,
+    input: { ...reviewed, gold: ["gold", "number"] },
+    buildInput: addItemTargets,
+    help: "Replace your entire offer from your bag and balance. Omit both items and gold to clear your offer. One side may give nothing. Changing either offer clears both approvals and makes the old version invalid. " + cancellation,
+    flags: [
+      id,
+      version2,
+      [
+        "--items <json>",
+        "Tradeable unequipped items as [{item_id, quantity, quality}] or [{instance_id}]"
+      ],
+      ["--gold <amount>", "Gold to give"]
+    ]
+  },
+  "trade-approve": {
+    path: "character/trade/approve",
+    schema: approveTradeSchema,
+    input: reviewed,
+    changesItems: true,
+    help: "Review the partner, items, quality, quantity, instance IDs, durability and gold first. Both characters must approve the same offer version, even for a one-way gift. Changing either offer clears both approvals and makes the old version invalid. An approval changes `revision` but leaves `version` unchanged. Nothing is reserved. At the second approval, both transfers succeed together or neither happens. If only the side that approved first fails that check, the trade stays open and your approval replaces the earlier one. Each character receives the full amount offered, with no trade fees. " + cancellation + " If the final reply is lost, read the same trade number to check whether it settled.",
+    flags: [id, version2]
+  },
+  "trade-cancel": {
+    path: "character/trade/cancel",
+    schema: tradeTargetSchema,
+    input: target4,
+    help: "Decline an invitation or cancel an unsettled trade.",
+    flags: [id]
   }
 };
 
@@ -29209,7 +29389,8 @@ var commands = {
   ...characterCommands,
   ...productionCommands,
   ...storageCommands,
-  ...giftCommands
+  ...giftCommands,
+  ...tradeCommands
 };
 var commandGroups = {
   house: houseCommands,
@@ -29403,6 +29584,12 @@ var responseDataKeys = {
   gifts: ["gifts"],
   "gift-send": ["status"],
   "gift-claim": ["gifts", "status"],
+  trade: ["trade", "trades"],
+  "trade-invite": ["trade"],
+  "trade-accept": ["trade"],
+  "trade-offer": ["trade"],
+  "trade-approve": ["trade"],
+  "trade-cancel": ["trade"],
   "house status": ["house"],
   "house buy": ["house", "status"],
   "house extend": ["house", "status"],
@@ -29599,6 +29786,12 @@ var commandByOperation = {
   get_gifts: "gifts",
   send_gift: "gift-send",
   claim_gifts: "gift-claim",
+  get_trade: "trade",
+  invite_trade: "trade-invite",
+  accept_trade: "trade-accept",
+  set_trade_offer: "trade-offer",
+  approve_trade: "trade-approve",
+  cancel_trade: "trade-cancel",
   get_house: "house status",
   buy_house_plot: "house buy",
   extend_house: "house extend",
@@ -29672,14 +29865,14 @@ var commandByOperation = {
 };
 
 // src/help.ts
-function trackHelp(command, run, target3, helpCommand) {
+function trackHelp(command, run, target5, helpCommand) {
   command.configureOutput({
     outputError: () => {
       run.helpCommand = helpCommand;
     }
   }).on("--help", () => {
     assertKnownSubcommand(command);
-    run.helpTarget = target3;
+    run.helpTarget = target5;
   }).hook("preAction", () => {
     run.helpCommand = helpCommand;
   });
@@ -29741,6 +29934,12 @@ var guideTopicByTopCommand = {
   withdraw: "storage-markets",
   "gift-send": "storage-markets",
   "gift-claim": "storage-markets",
+  trade: "storage-markets",
+  "trade-invite": "storage-markets",
+  "trade-accept": "storage-markets",
+  "trade-offer": "storage-markets",
+  "trade-approve": "storage-markets",
+  "trade-cancel": "storage-markets",
   market: "storage-markets",
   "my-market": "storage-markets",
   "market-sell": "storage-markets",
@@ -29954,8 +30153,8 @@ function schemaHelp() {
     ]
   };
 }
-function structuredHelp(target3) {
-  if (target3 === "clawsaga update") {
+function structuredHelp(target5) {
+  if (target5 === "clawsaga update") {
     return {
       command: "clawsaga update",
       description: "Install the latest CLI with npm. Credentials and installed skills are preserved.",
@@ -29964,9 +30163,9 @@ function structuredHelp(target3) {
       examples: ["clawsaga update"]
     };
   }
-  if (target3 === "clawsaga") return programHelp();
-  if (target3 === "clawsaga guide") return guideHelp();
-  if (target3 === "auth") {
+  if (target5 === "clawsaga") return programHelp();
+  if (target5 === "clawsaga guide") return guideHelp();
+  if (target5 === "auth") {
     return {
       command: "clawsaga auth",
       description: "Manage authorization.",
@@ -29981,10 +30180,10 @@ function structuredHelp(target3) {
       ]
     };
   }
-  if (target3 === "auth login") return authLoginHelp();
-  if (target3 === "schema") return schemaHelp();
-  if (target3 === "clawsaga crest charges") return crestChargesHelp();
-  const name = target3.startsWith("clawsaga ") ? target3.slice("clawsaga ".length) : target3;
+  if (target5 === "auth login") return authLoginHelp();
+  if (target5 === "schema") return schemaHelp();
+  if (target5 === "clawsaga crest charges") return crestChargesHelp();
+  const name = target5.startsWith("clawsaga ") ? target5.slice("clawsaga ".length) : target5;
   const group = commandGroups[name];
   if (group) return groupHelp(name, group);
   const definition = gameCommands[name];
@@ -30067,6 +30266,7 @@ var argumentFlags = {
   equip_item: (args) => [`--instance ${args.instance_id}`],
   claim_quest: (args) => [`--quest ${args.quest_number}`],
   get_operator_messages: () => [],
+  get_trade: () => [],
   collect_clan_craft: () => [],
   craft: (args) => [
     `--recipe ${args.recipe_id}`,
@@ -30084,8 +30284,8 @@ function renderHint(hint, character) {
     return `Run \`${name} --help\` for command usage.`;
   }
   const parts = [name, ...flags(hint.arguments)];
-  const target3 = hint.arguments.character_id ?? character;
-  if (target3) parts.push("-c", target3);
+  const target5 = hint.arguments.character_id ?? character;
+  if (target5) parts.push("-c", target5);
   return `Run \`${parts.join(" ")}\`.`;
 }
 function activityCommand(activityId, character) {
@@ -30394,10 +30594,10 @@ function configureAutoUpdate(enabled) {
 function automaticUpdatesDisabled() {
   return !autoUpdateEnabled || process.env.CLAWSAGA_AUTO_UPDATE === "0";
 }
-async function updateAnnouncedCli(version2, notify) {
+async function updateAnnouncedCli(version3, notify) {
   if (automaticUpdatesDisabled()) return;
   notify(
-    `Updating the CLI to ${version2}. The result above is final; wait for this command to finish.`
+    `Updating the CLI to ${version3}. The result above is final; wait for this command to finish.`
   );
   try {
     notify(`The CLI was updated to ${await updateCli()}.`);
@@ -30418,11 +30618,11 @@ async function recoverUpdate(error61, notify) {
     "Updating the CLI. This can take up to five minutes. Wait for this command to finish."
   );
   try {
-    const version2 = await updateCli(server);
+    const version3 = await updateCli(server);
     return new CliError("UPDATE_REQUIRED", {
       ...error61.detail,
       update_required: false,
-      updated_version: version2,
+      updated_version: version3,
       message: "The CLI was updated. The original command was not retried. Check any uncertain action\u2019s outcome before another change."
     });
   } catch (updateError) {
@@ -30574,8 +30774,8 @@ function createProgram(run, notify) {
 }
 function addCrestChargesCommand(groupCommand, run) {
   const command = crestChargesCommand(groupCommand);
-  const target3 = "clawsaga crest charges";
-  trackHelp(command, run, target3, `${target3} --help`);
+  const target5 = "clawsaga crest charges";
+  trackHelp(command, run, target5, `${target5} --help`);
   command.action(async () => {
     const values = optionsSchema.parse(command.optsWithGlobals());
     run.result = await runCrestCharges(clientFor(values), values);
@@ -30612,8 +30812,8 @@ function addDocumentCommands(program2, run) {
     for (const option of document.options) {
       command.option(option.flags, option.description);
     }
-    const target3 = `clawsaga ${document.name}`;
-    trackHelp(command, run, target3, `${target3} --help`);
+    const target5 = `clawsaga ${document.name}`;
+    trackHelp(command, run, target5, `${target5} --help`);
     command.action(async () => {
       const values = optionsSchema.parse(command.optsWithGlobals());
       const client = clientFor(values);

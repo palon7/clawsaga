@@ -197,7 +197,9 @@ export class GameClient {
       return await this.request(`${this.origin}${path}`, {
         ...init,
         redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
+        signal: init.signal
+          ? AbortSignal.any([init.signal, AbortSignal.timeout(30_000)])
+          : AbortSignal.timeout(30_000),
       });
     } catch (error) {
       throw networkError(error);
@@ -341,7 +343,7 @@ export class GameClient {
     return result;
   }
 
-  async invoke(path: string, input: unknown) {
+  async invoke(path: string, input: unknown, signal?: AbortSignal) {
     let token: string;
     try {
       token = await this.accessToken();
@@ -354,6 +356,7 @@ export class GameClient {
     }
 
     const response = await this.send(`/api/v1/${path}`, {
+      signal: signal ?? null,
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
