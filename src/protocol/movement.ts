@@ -21,6 +21,10 @@ export const lookSchema = z
   })
   .strict();
 
+export const examineSchema = z
+  .object({ ...common, target_id: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/) })
+  .strict();
+
 export const getRouteSchema = z
   .object({ ...common, to: locationIdSchema })
   .strict();

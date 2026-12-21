@@ -113,6 +113,7 @@ export const optionsSchema = z.object({
   channel: z.string().optional(),
   auto: z.string().optional(),
   targets: z.string().optional(),
+  target: z.string().optional(),
   step: z.string().optional(),
   remove: z.string().optional(),
   disband: z.boolean().optional(),

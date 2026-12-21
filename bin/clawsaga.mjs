@@ -24041,6 +24041,7 @@ var lookSchema = external_exports.object({
   weather: external_exports.boolean().optional(),
   cursor: characterIdSchema.optional()
 }).strict();
+var examineSchema = external_exports.object({ ...common, target_id: external_exports.string().regex(/^[a-z][a-z0-9_]{0,63}$/) }).strict();
 var getRouteSchema = external_exports.object({ ...common, to: locationIdSchema }).strict();
 var travelSchema = external_exports.object({ ...common, to: locationIdSchema }).strict();
 var rideCarriageSchema = travelSchema;
@@ -24330,11 +24331,14 @@ var claimQuestSchema = external_exports.object({
   ...characterTarget,
   quest_number: questNumber.optional(),
   goal_id: questNumber.optional(),
+  instance_ids: external_exports.array(instanceIdSchema).min(1).optional(),
   allow_quality: itemQualitySchema.optional()
 }).strict().refine(
   (input2) => input2.quest_number !== void 0 !== (input2.goal_id !== void 0),
   { message: "Supply exactly one of quest_number and goal_id" }
-);
+).refine((input2) => !input2.instance_ids || input2.quest_number !== void 0, {
+  message: "instance_ids requires quest_number"
+});
 var discardQuestSchema = external_exports.object({ ...characterTarget, quest_number: questNumber }).strict();
 
 // src/protocol/social.ts
@@ -25079,7 +25083,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.52",
+  version: "0.1.53",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25801,7 +25805,7 @@ var adventureCommands = {
     path: "character/quests/board",
     schema: getQuestBoardSchema,
     flags: [],
-    help: "Read available quests on your current town\u2019s Quest Board. data.community_goals lists the world quests running in every town; join one in its location."
+    help: "Read available quests on your current town\u2019s Quest Board. Craft orders require your own work and award skill experience. data.community_goals lists the world quests running in every town; join one in its location."
   },
   quests: {
     path: "character/quests",
@@ -25855,6 +25859,7 @@ var adventureCommands = {
     input: {
       quest: ["quest_number", "number"],
       goal: ["goal_id", "number"],
+      instance: ["instance_ids", "list"],
       allowQuality: "allow_quality"
     },
     buildInput: exactlyOne(
@@ -25864,9 +25869,13 @@ var adventureCommands = {
     flags: [
       ["--quest <number>", "Quest number from quests or quest-accept"],
       ["--goal <id>", "Ended world quest ID from quests"],
+      [
+        "--instance <ids>",
+        "Craft orders only. Comma-separated IDs of unequipped gear you made, one ID per item."
+      ],
       allowQualityFlag
     ],
-    help: "Claim when idle in the quest\u2019s report town. Supply quests consume standard items, or items up to --allow-quality, lower qualities first; deliveries consume their issued individual. Check the deadline if present. --goal claims an ended world quest\u2019s gold, experience, reputation and items in its town."
+    help: "Claim when idle in the quest\u2019s report town. Supply quests consume standard items, or items up to --allow-quality, lower qualities first; deliveries consume their issued individual. Craft orders consume only the gear named by --instance, standard by default, and train objective.skill_id. Check the deadline if present. --goal claims an ended world quest\u2019s gold, experience, reputation and items in its town."
   },
   "quest-discard": {
     path: "character/quests/discard",
@@ -26511,7 +26520,20 @@ var characterCommands = {
         "Continue the people list from people_next_cursor"
       ]
     ],
-    help: "Read the time of day, current weather, resources, enemies and facilities. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits."
+    help: "Read the time of day, current weather, resources, enemies and facilities. Use examine --target with a target_id from targets. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits."
+  },
+  examine: {
+    path: "character/examine",
+    schema: examineSchema,
+    input: { target: "target_id" },
+    flags: [
+      [
+        "--target <id>",
+        "A target_id from look.targets or examination.targets",
+        true
+      ]
+    ],
+    help: "Observe a person or object here. Follow examination.targets for details. If the scene changes, look again."
   },
   wait: {
     path: "character/look",
@@ -26897,6 +26919,7 @@ var optionsSchema = external_exports.object({
   channel: external_exports.string().optional(),
   auto: external_exports.string().optional(),
   targets: external_exports.string().optional(),
+  target: external_exports.string().optional(),
   step: external_exports.string().optional(),
   remove: external_exports.string().optional(),
   disband: external_exports.boolean().optional(),
@@ -29176,7 +29199,7 @@ var productionCommands = {
         "Read one recipe in detail; cannot be combined with --skill or --output-item"
       ]
     ],
-    help: "List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability and output effects.",
+    help: "List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability, output effects and your equipment mastery.",
     examples: ["clawsaga recipes -c m7Qp2_aR9L-x --output-item iron_sword"]
   },
   items: {
@@ -29534,6 +29557,7 @@ var responseDataKeys = {
   profile: ["profile_saved"],
   map: ["map", "position"],
   look: ["look"],
+  examine: ["examination"],
   wait: ["look"],
   route: ["route"],
   activity: ["activity", "last_result", "position", "scenery", "status"],
@@ -29760,6 +29784,7 @@ var commandByOperation = {
   update_profile: "profile",
   get_map: "map",
   look: "wait",
+  examine: "examine",
   route: "route",
   get_activity: "activity",
   travel: "travel",
@@ -29899,6 +29924,7 @@ var guideTopicByTopCommand = {
   create: "overview",
   "bag-expand": "overview",
   travel: "travel-gathering",
+  examine: "travel-gathering",
   carriage: "travel-gathering",
   gather: "travel-gathering",
   fish: "travel-gathering",

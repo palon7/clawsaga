@@ -6,6 +6,7 @@ import {
   helloSchema,
   getMapSchema,
   lookSchema,
+  examineSchema,
   getRouteSchema,
   getOnboardingOptionsSchema,
   listCharactersSchema,
@@ -153,7 +154,20 @@ export const characterCommands: Record<string, CommandDefinition> = {
         'Continue the people list from people_next_cursor',
       ],
     ],
-    help: 'Read the time of day, current weather, resources, enemies and facilities. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.',
+    help: 'Read the time of day, current weather, resources, enemies and facilities. Use examine --target with a target_id from targets. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.',
+  },
+  examine: {
+    path: 'character/examine',
+    schema: examineSchema,
+    input: { target: 'target_id' },
+    flags: [
+      [
+        '--target <id>',
+        'A target_id from look.targets or examination.targets',
+        true,
+      ],
+    ],
+    help: 'Observe a person or object here. Follow examination.targets for details. If the scene changes, look again.',
   },
   wait: {
     path: 'character/look',

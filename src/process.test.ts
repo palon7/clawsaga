@@ -178,6 +178,38 @@ async function waitFor(check: () => boolean, timeoutMs = 10_000) {
   }
 }
 
+it('prints the reply cursor from board --unread-only without opening a thread', async () => {
+  const boardThreads = {
+    threads: [
+      { thread_number: 12, unread: true, latest_unread_reply_number: 47 },
+    ],
+    next_cursor: null,
+  };
+
+  const { origin, requests } = await harness((_request, response) => {
+    response.end(
+      JSON.stringify({
+        ok: true,
+        schema_version: agentSchemaVersion,
+        server_time: serverTime,
+        data: { board_threads: boardThreads },
+      }),
+    );
+  });
+
+  const listed = runCli(origin, ['board', '-c', characterId, '--unread-only']);
+  expect(await listed.exited).toEqual({ code: 0, signal: null });
+  expect(JSON.parse(listed.stdout())).toMatchObject({
+    data: { board_threads: boardThreads },
+  });
+  expect(requests).toEqual([
+    {
+      path: '/api/v1/character/board',
+      body: { character_id: characterId, unread_only: true },
+    },
+  ]);
+});
+
 it('recovers an accepted travel whose response was lost, without a second start', async () => {
   const { origin, requests } = await harness((request, response) => {
     if (request.path === '/api/v1/character/travel') {

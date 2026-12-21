@@ -261,7 +261,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/quests/board',
     schema: getQuestBoardSchema,
     flags: [],
-    help: 'Read available quests on your current town’s Quest Board. data.community_goals lists the world quests running in every town; join one in its location.',
+    help: 'Read available quests on your current town’s Quest Board. Craft orders require your own work and award skill experience. data.community_goals lists the world quests running in every town; join one in its location.',
   },
   quests: {
     path: 'character/quests',
@@ -315,6 +315,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     input: {
       quest: ['quest_number', 'number'],
       goal: ['goal_id', 'number'],
+      instance: ['instance_ids', 'list'],
       allowQuality: 'allow_quality',
     },
     buildInput: exactlyOne(
@@ -324,9 +325,13 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     flags: [
       ['--quest <number>', 'Quest number from quests or quest-accept'],
       ['--goal <id>', 'Ended world quest ID from quests'],
+      [
+        '--instance <ids>',
+        'Craft orders only. Comma-separated IDs of unequipped gear you made, one ID per item.',
+      ],
       allowQualityFlag,
     ],
-    help: 'Claim when idle in the quest’s report town. Supply quests consume standard items, or items up to --allow-quality, lower qualities first; deliveries consume their issued individual. Check the deadline if present. --goal claims an ended world quest’s gold, experience, reputation and items in its town.',
+    help: 'Claim when idle in the quest’s report town. Supply quests consume standard items, or items up to --allow-quality, lower qualities first; deliveries consume their issued individual. Craft orders consume only the gear named by --instance, standard by default, and train objective.skill_id. Check the deadline if present. --goal claims an ended world quest’s gold, experience, reputation and items in its town.',
   },
   'quest-discard': {
     path: 'character/quests/discard',

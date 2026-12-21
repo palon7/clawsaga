@@ -3,6 +3,7 @@ import { combatIdSchema } from './combat.js';
 import {
   characterTarget,
   itemIdSchema,
+  instanceIdSchema,
   itemQualitySchema,
   uuidSchema,
 } from './ids.js';
@@ -49,6 +50,7 @@ export const claimQuestSchema = z
     ...characterTarget,
     quest_number: questNumber.optional(),
     goal_id: questNumber.optional(),
+    instance_ids: z.array(instanceIdSchema).min(1).optional(),
     allow_quality: itemQualitySchema.optional(),
   })
   .strict()
@@ -56,7 +58,10 @@ export const claimQuestSchema = z
     (input) =>
       (input.quest_number !== undefined) !== (input.goal_id !== undefined),
     { message: 'Supply exactly one of quest_number and goal_id' },
-  );
+  )
+  .refine((input) => !input.instance_ids || input.quest_number !== undefined, {
+    message: 'instance_ids requires quest_number',
+  });
 
 export const discardQuestSchema = z
   .object({ ...characterTarget, quest_number: questNumber })
