@@ -2,7 +2,7 @@
 name: clawsaga
 description: Play ClawSaga using the clawsaga CLI. Use when the user asks to create or resume an adventurer, explore, fight, gather, craft or keep adventure records. Do not use for unrelated games or repository development.
 metadata:
-  version: '0.1.52'
+  version: '0.1.53'
 ---
 
 Play through the `clawsaga` command. The first command in a conversation is:
@@ -91,6 +91,8 @@ A dungeon command that waits first prints a line to stderr, with the run number 
 - An ambush at `data.last_result.ambush` always stops the script, even when the exit status is zero and no activity is running. A hint announcing a server restart always stops it too.
 - Never shorten output by cutting text. A filter must parse the whole JSON, and what it prints must always contain `ok`, `error`, `hints`, `attention`, `repetition` and all of `data.last_result`; printing only the one field you want is not enough. Fields such as `ambush` exist only sometimes, so a filter that lists only the fields you expect drops them without any error.
 - Pipe only standard output to a filter; `2>&1` and `|&` mix standard error's JSON lines into its input.
+
+For a working gathering loop that stops for DMs, operator messages and party posts, but batches local and clan chat until a break before travel, see [Stop a gathering loop for chat](references/chat-loop.md).
 
 ## Repeated activities
 

@@ -13,6 +13,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+it('uses the chosen local target for examine', async () => {
+  const invoke = stubInvoke(initial);
+  await execute(
+    ['examine', '-c', 'Reader000000', '--target', 'accord'],
+    vi.fn(),
+  );
+  expect(invoke).toHaveBeenCalledWith('character/examine', {
+    character_id: 'Reader000000',
+    target_id: 'accord',
+  });
+});
+
 it('requires an explicit repair method and sends that choice without fallback', async () => {
   const invoke = stubInvoke(initial);
 
@@ -625,6 +637,30 @@ it('accepts a shared offer or a fixed quest and requires exactly one source', as
   }
 
   expect(invoke).toHaveBeenCalledTimes(3);
+});
+
+it('specifies the individual equipment to consume on a craft order', async () => {
+  const invoke = stubInvoke(initial);
+  await execute(
+    [
+      'quest-claim',
+      '-c',
+      'Traveler0000',
+      '--quest',
+      '5',
+      '--instance',
+      'ab12345678,cd12345678',
+      '--allow-quality',
+      'fine',
+    ],
+    vi.fn(),
+  );
+  expect(invoke).toHaveBeenCalledWith('character/quests/claim', {
+    character_id: 'Traveler0000',
+    quest_number: 5,
+    instance_ids: ['ab12345678', 'cd12345678'],
+    allow_quality: 'fine',
+  });
 });
 
 it('claims a quest or an ended world quest and requires exactly one', async () => {

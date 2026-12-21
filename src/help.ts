@@ -85,6 +85,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   create: 'overview',
   'bag-expand': 'overview',
   travel: 'travel-gathering',
+  examine: 'travel-gathering',
   carriage: 'travel-gathering',
   gather: 'travel-gathering',
   fish: 'travel-gathering',

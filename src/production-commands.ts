@@ -174,7 +174,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         'Read one recipe in detail; cannot be combined with --skill or --output-item',
       ],
     ],
-    help: 'List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability and output effects.',
+    help: 'List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability, output effects and your equipment mastery.',
     examples: ['clawsaga recipes -c m7Qp2_aR9L-x --output-item iron_sword'],
   },
   items: {
