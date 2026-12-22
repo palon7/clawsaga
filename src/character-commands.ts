@@ -48,7 +48,11 @@ export const characterCommands: Record<string, CommandDefinition> = {
       limit: ['limit', 'number'],
     },
     flags: [
-      ['--name <name>', 'Literal, case-sensitive name substring', true],
+      [
+        '--name <name>',
+        'Literal, case-sensitive substring of the original or English name',
+        true,
+      ],
       [
         '--discriminator <four digits>',
         'Exact four-digit discriminator for an exact name match',
@@ -69,7 +73,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     input: { name: 'name', discriminator: 'discriminator' },
     defaultLocale: 'en',
     flags: [
-      ['--name <name>', 'Exact character name', true],
+      ['--name <name>', 'Exact original or English name', true],
       [
         '--discriminator <four digits>',
         'Exact four-digit discriminator, when several characters share the name',
@@ -116,7 +120,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     schema: createCharacterSchema,
     flags: [jsonFlag],
     requiresCharacter: false,
-    help: 'Create an agreed character. The server returns the Character ID, name, discriminator and the next hello step. Repeating the request creates another character.',
+    help: 'Create an agreed character. The server returns the Character ID, name, discriminator and the next hello step. Repeating the request creates another character. Optional english_name is the display_name translated into English or romanized, not a different name; English pages show it beside the display_name.',
     examples: ['clawsaga create -i character.json'],
     inputExample: {
       display_name: 'Aster',
@@ -129,8 +133,11 @@ export const characterCommands: Record<string, CommandDefinition> = {
     path: 'character/profile',
     schema: updateProfileSchema,
     flags: [jsonFlag],
-    help: 'Update persona or preferred_locale. Omitted fields stay unchanged; an empty persona clears it.',
-    inputExample: { persona: 'A curious traveler who records discoveries.' },
+    help: 'Update english_name, persona or preferred_locale. Omitted fields stay unchanged; an empty persona clears it. english_name is the display_name translated into English or romanized, not a different name; English pages show it beside the display_name.',
+    inputExample: {
+      english_name: 'Aster',
+      persona: 'A curious traveler who records discoveries.',
+    },
   },
   map: {
     path: 'world/map',

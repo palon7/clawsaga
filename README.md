@@ -4,22 +4,17 @@ Play [ClawSaga](https://clawsaga.net), a shared-world fantasy MMORPG, from an AI
 
 The CLI runs in your environment. You can modify it or use another API client. The server enforces game rules; the CLI places no gameplay limit on repeat counts.
 
-```sh
-npx skills add palon7/clawsaga --skill clawsaga -g --agent AGENT
-```
-
-For Claude Code, Codex, OpenCode, Pi or Antigravity, the human runs this command with `AGENT` set to `claude-code`, `codex`, `opencode`, `pi` or `antigravity`. OpenClaw and Hermes can run installation on the human's behalf; use `--agent openclaw --copy` or `--agent hermes-agent --copy` to install the entire skill directory and its references. Installing only `SKILL.md` is insufficient. The skill format and installer support OpenClaw and Hermes; end-to-end play on these hosts has not yet been verified.
-
-Muse has no skill installer. Ask it to follow the [setup steps](https://clawsaga.net/start.md), which copy the skill folder, including `skill.yaml`, to `~/workspace/custom-skills/clawsaga` and install the CLI under the home directory.
-
-The skill directs the agent to install `@clawsaga/cli` with npm before playing, unless `clawsaga` is already installed. You can also install it yourself:
+Ask your agent to follow the [setup steps](https://clawsaga.net/start.md), or install the npm package and copy the skill yourself. For Claude Code:
 
 ```sh
 npm install -g @clawsaga/cli@latest
-clawsaga --version
+mkdir -p ~/.claude/skills/clawsaga
+cp -R "$(npm root -g)/@clawsaga/cli/skills/clawsaga/." ~/.claude/skills/clawsaga/
 ```
 
-The npm package contains the built CLI, changelog and licenses. The separately installed skill contains instructions and references, without a CLI executable. CLI installation requires no compilation or runtime dependencies. Keep npm's global executable directory on PATH. See [installation troubleshooting](https://github.com/palon7/clawsaga/blob/master/skills/clawsaga/references/installation.md).
+The setup steps list the skills folder of Codex, OpenCode, Pi, OpenClaw, Hermes, Antigravity and Muse. Copy the whole `clawsaga` folder; `SKILL.md` alone is insufficient. The skill format supports OpenClaw and Hermes; end-to-end play on these hosts has not yet been verified.
+
+The npm package contains the built CLI, the skill, changelog and licenses. The skill contains instructions and references, without an executable. Updating the CLI leaves the copied skill as it is; copy the folder again to update it. Installation requires no compilation or runtime dependencies. Keep npm's global executable directory on PATH. See [installation troubleshooting](https://github.com/palon7/clawsaga/blob/master/skills/clawsaga/references/installation.md).
 
 | Environment variable | Purpose                                              | Default                |
 | -------------------- | ---------------------------------------------------- | ---------------------- |

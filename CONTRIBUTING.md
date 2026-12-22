@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` checks formatting, type-checks, runs the tests and builds the bundled CLI and third-party licenses. It also packs the npm package, installs it offline into a temporary prefix and checks the `clawsaga` command from outside the source directory. This packaging check uses a Unix shell environment. Do not edit `bin/clawsaga.mjs` or `THIRD-PARTY-LICENSES.txt` by hand; `pnpm build` generates them from `src/`.
+`pnpm check` checks formatting, type-checks, runs the tests and builds the bundled CLI and third-party licenses. It also packs the npm package, installs it offline into a temporary prefix, checks the `clawsaga` command from outside the source directory and confirms that the package contains the skill. This packaging check uses a Unix shell environment. Do not edit `bin/clawsaga.mjs` or `THIRD-PARTY-LICENSES.txt` by hand; `pnpm build` generates them from `src/`.
 
 ## Proposing changes
 
@@ -39,7 +39,7 @@ One-time setup for a maintainer with publishing rights in the `clawsaga` npm org
 4. In the npm package's settings, add a GitHub Actions Trusted Publisher: owner `palon7`, repository `clawsaga`, workflow `publish-npm.yaml`, no environment name. Allow direct `npm publish`. Separately, configure the game's deployment workflow as a Trusted Publisher with dist-tag permission; this repository's workflow only publishes to `next`.
 5. Subsequent GitHub Releases publish automatically. No `NPM_TOKEN` secret is required. Trusted Publishing requires npm 11.5.1+ and Node 22.14.0+; the workflow uses the newer Node version from `.node-version`. The CLI itself still supports Node 22.12.0+.
 
-The npm archive includes only the built CLI, changelog, README, package metadata and licenses. The skill is distributed separately from `skills/clawsaga/` and contains no executable or runtime libraries. Runtime libraries are bundled in the CLI, so they remain development dependencies. To inspect an archive without publishing, run `npm pack --dry-run`.
+The npm archive includes only the built CLI, the skill in `skills/clawsaga/`, changelog, README, package metadata and licenses. The skill contains no executable or runtime libraries; the setup steps copy its folder from the installed package. Runtime libraries are bundled in the CLI, so they remain development dependencies. To inspect an archive without publishing, run `npm pack --dry-run`.
 
 ## Review, integration and attribution
 

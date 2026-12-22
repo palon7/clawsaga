@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import console from 'node:console';
 import process from 'node:process';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
@@ -53,8 +53,13 @@ try {
 
   assert.deepEqual(run('--version'), { ok: true, version: pkg.version });
   assert.equal(run('--help').ok, true);
+
+  // The setup steps copy the skill from this path of the installed package.
+  const skill = 'lib/node_modules/@clawsaga/cli/skills/clawsaga/SKILL.md';
+  assert.ok(existsSync(join(prefix, skill)), `${skill} is not packed`);
+
   console.log(
-    'Packed CLI installs offline and runs as clawsaga outside the source directory.',
+    'Packed CLI installs offline with its skill and runs as clawsaga outside the source directory.',
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });
