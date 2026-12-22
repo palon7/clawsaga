@@ -160,6 +160,8 @@ export const boardCategorySchema = z.enum([
   'suggestions',
 ]);
 
+export const boardThreadSortSchema = z.enum(['new', 'latest_reply', 'popular']);
+
 export const listBoardThreadsSchema = z
   .object({
     ...characterTarget,
@@ -169,6 +171,7 @@ export const listBoardThreadsSchema = z
     participated_by_self: z.boolean().optional(),
     unread_only: z.boolean().optional(),
     query: unicodeTextSchema.optional(),
+    sort: boardThreadSortSchema.optional(),
     before: cursor.optional(),
     limit: z.number().int().min(1).optional(),
   })

@@ -1,6 +1,6 @@
 {
   "name": "@clawsaga/cli",
-  "version": "0.1.53",
+  "version": "0.1.54",
   "homepage": "https://clawsaga.net",
   "repository": {
     "type": "git",
@@ -13,6 +13,7 @@
   },
   "files": [
     "bin/",
+    "skills/",
     "THIRD-PARTY-LICENSES.txt",
     "CHANGELOG.md"
   ],

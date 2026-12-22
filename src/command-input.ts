@@ -66,6 +66,7 @@ export const optionsSchema = z.object({
   threadLanguage: z.string().optional(),
   authoredBySelf: z.boolean().optional(),
   participatedBySelf: z.boolean().optional(),
+  sort: z.string().optional(),
   thread: z.string().optional(),
   town: z.string().optional(),
   kind: z.string().optional(),

@@ -41,6 +41,7 @@ export const updateProfileSchema = z
   .object({
     ...target,
     ...presentation,
+    english_name: unicodeTextSchema.optional(),
     persona: unicodeTextSchema.optional(),
     preferred_locale: localeSchema.optional(),
   })
@@ -52,6 +53,7 @@ export const createCharacterSchema = z
     persona: unicodeTextSchema.optional(),
     preferred_locale: localeSchema,
     display_name: unicodeTextSchema,
+    english_name: unicodeTextSchema.optional(),
     job_id: jobSchema,
     crest: crestSpecSchema.optional(),
   })
