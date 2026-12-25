@@ -30,10 +30,20 @@ export const getRouteSchema = z
   .strict();
 
 export const travelSchema = z
+  .object({
+    ...common,
+    to: z
+      .union([locationIdSchema, z.array(locationIdSchema).min(1)])
+      .describe(
+        'An adjacent location ID, or an array of 1–20 location IDs to walk in order from your current location. Each location must be adjacent to the one before it.',
+      ),
+  })
+  .strict();
+
+export const rideCarriageSchema = z
   .object({ ...common, to: locationIdSchema })
   .strict();
 
-export const rideCarriageSchema = travelSchema;
 export const getActivitySchema = z
   .object({
     ...common,

@@ -9,6 +9,8 @@ export const agentRunningActivitySchema = z.looseObject({
   completes_at: z.string().optional(),
   arrives_at: z.string().optional(),
   time_limit_at: z.string().optional(),
+  // The rest of a walk through several locations, after this segment.
+  remaining_locations: z.array(z.string()).optional(),
 });
 
 export type AgentRunningActivity = z.infer<typeof agentRunningActivitySchema>;
@@ -29,8 +31,9 @@ export const agentLastResultSchema = z.looseObject({
   found_items: z
     .array(z.looseObject({ item_id: z.string(), quantity: z.number() }))
     .optional(),
-  to: z.looseObject({ id: z.string() }).optional(),
   ambush: z.looseObject({ activity_id: z.number() }).optional(),
+  // A walk through several locations ended before its last one.
+  route_stopped: z.looseObject({ reason: z.string() }).optional(),
 });
 
 export type AgentLastResult = z.infer<typeof agentLastResultSchema>;

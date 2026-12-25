@@ -153,6 +153,10 @@ export const sendFeedbackSchema = z
 
 export const getOperatorMessagesSchema = z.object(characterTarget).strict();
 
+export const getNoticesSchema = z
+  .object({ ...characterTarget, before: cursor.optional() })
+  .strict();
+
 // The server owns the page size limit.
 export const getNewsSchema = z
   .object({

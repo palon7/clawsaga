@@ -24,7 +24,7 @@ import {
   skillIdSchema,
 } from './protocol/ids.js';
 import { noWaitFlag, type CommandDefinition } from './command-definition.js';
-import { integerFlag } from './command-input.js';
+import { integerFlag, splitList } from './command-input.js';
 
 const itemFilterFlags: CommandDefinition['flags'] = [
   [
@@ -45,25 +45,29 @@ export const productionCommands: Record<string, CommandDefinition> = {
   travel: {
     path: 'character/travel',
     schema: travelSchema,
-    input: { to: 'to' },
+    // This CLI is published before the server is updated, and the server version
+    // before multi-location walks takes one location as a string only.
+    buildInput: ({ to = '' }, input) => {
+      const locations = splitList('to', to);
+      input.to = locations.length === 1 ? locations[0] : locations;
+    },
     startsActivity: true,
-    walksRoute: true,
     flags: [
       [
         '--to <ids>',
-        'Adjacent destination location ID, or comma-separated location IDs to walk in order from your current location',
+        'Adjacent destination location ID, or up to 20 comma-separated location IDs to walk in order from your current location',
         true,
       ],
       [
         '--no-wait',
-        'Return after acceptance without waiting for arrival; --to must name one location',
+        'Return after acceptance without waiting for arrival; the adventurer still walks to the last location',
       ],
     ],
-    help: 'Walk one step to an adjacent location while idle and wait for arrival. With comma-separated locations, walk them in order, sending each step only after the previous arrival is confirmed. An ambush, a rejected or cancelled step, or an unconfirmed result stops the walk; repetition lists the arrived locations and the stop reason. The CLI does not search or change the route; read route and choose the locations yourself. Finish the whole command before starting another main activity.',
+    help: "Walk to an adjacent location, or through comma-separated locations in order, while idle, and wait for the last arrival. The whole route goes to the server in one request. The server checks that every location is adjacent to the one before it, starts nothing otherwise, and then walks to the last location even if this command is stopped. Each segment is a separate activity: each earlier arrival's result, including any quest progress, is printed to stderr as an activity_result line, and data.last_result is the final segment. A walk that ends before its last location returns ok: false, and data.last_result.route_stopped gives the reason (ambush, stopped by a stop request, or cancelled by a server update) and the remaining_locations, which --to accepts as they are while you are still where the walk ended; a lost ambush battle moves you to your respawn town, or into the clan hall whose infirmary takes you in. stop ends a walk at the next location it reaches. After --no-wait, read activity without -a: data.activity is the segment being walked and lists remaining_locations. The CLI does not search or change the route; read route and choose the locations yourself.",
     examples: [
       'clawsaga travel -c m7Qp2_aR9L-x --to openpit',
       'clawsaga travel -c m7Qp2_aR9L-x --to darras,openpit',
-      'clawsaga travel -c m7Qp2_aR9L-x --to openpit --no-wait',
+      'clawsaga travel -c m7Qp2_aR9L-x --to darras,openpit --no-wait',
     ],
   },
   carriage: {
@@ -243,7 +247,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Stop gathering, crafting, fishing or rest, or request combat retreat. Travel continues until arrival.',
+    help: 'Stop gathering, crafting, fishing or rest, or request combat retreat. Travel ends at the next location it reaches, and the rest of a multi-location walk is dropped; the activity ID of any segment of that walk works.',
   },
   shop: {
     path: 'shop',

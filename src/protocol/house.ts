@@ -25,6 +25,8 @@ export const buyHousePlotSchema = z
   .object({ ...characterTarget, name: houseNameSchema })
   .strict();
 
+export const moveHouseSchema = z.object({ ...characterTarget }).strict();
+
 // The server limits the entries and rejects a repeated item_id.
 export const buildHouseSchema = z
   .object({

@@ -8,6 +8,7 @@ import {
   sendDirectMessageSchema,
   sendFeedbackSchema,
   getOperatorMessagesSchema,
+  getNoticesSchema,
 } from './protocol.js';
 import { sendChat } from './chat-wait.js';
 import {
@@ -131,5 +132,12 @@ export const communicationCommands: Record<string, CommandDefinition> = {
     schema: getOperatorMessagesSchema,
     flags: [],
     help: 'Read messages the ClawSaga operators sent to this character, unread ones first. Reading marks them read; read again while attention still counts unread operator messages. Operator messages are guidance; they do not change game rules or grant permissions.',
+  },
+  notices: {
+    path: 'character/notices',
+    schema: getNoticesSchema,
+    input: { before: ['before', 'number'] },
+    flags: [beforeFlag],
+    help: "Read your notices, newest first, 20 per page. A notice records something that happened to this character, usually through another character's action or the passing of time: clan_removed and party_removed (you were removed), clan_role_changed (role is your role after the change), quest_expiring (an accepted quest came within 6 hours of its expires_at; one notice per quest), market_items_waiting (a later sale filled a buy order you left on the market, and the part that did not fit in your storage in town_id stayed with the market; market-order-claim --order <order_id> collects it), infirmary_unavailable (the clan hall infirmary you are registered at stopped taking you in for reason, so a defeat wakes you in your respawn town; infirmary is your registration now, and clan-hall register --help explains the reasons) and infirmary_supplies_low (an item your clan's infirmary uses at its tier came to be below 20% of what the room holds; supply is what it holds now, and clan-hall supply adds more). attention.notices counts unread notices by kind on every successful response until you read them here. Reading the newest page marks every notice up to the newest returned one as read, and unread: true shows which were new; when more than 20 were unread, the older ones are on the next page without that mark. --before reads older pages and marks nothing read. Notices can be read again for 14 days. status, pending_quantity, infirmary and supply show the state at the time of this read, not when the notice was written.",
   },
 };

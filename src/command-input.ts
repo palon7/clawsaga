@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { CliError, invalidArguments } from './errors.js';
 import type { CommandDefinition } from './command-definition.js';
-import { locationIdSchema } from './protocol/movement.js';
 
 export const optionsSchema = z.object({
   server: z.string(),
@@ -87,6 +86,12 @@ export const optionsSchema = z.object({
   alchemyFee: z.string().optional(),
   guestFee: z.string().optional(),
   dormitoryFee: z.string().optional(),
+  infirmaryFee: z.string().optional(),
+  infirmaryMemberFee: z.string().optional(),
+  infirmaryTier: z.string().optional(),
+  dishes: z.string().optional(),
+  memberFee: z.string().optional(),
+  visitorFee: z.string().optional(),
   text: z.string().optional(),
   items: z.string().optional(),
   itemIds: z.string().optional(),
@@ -299,34 +304,6 @@ export function splitList(option: string, value: string) {
   }
 
   return entries;
-}
-
-/**
- * The locations of a comma-separated `--to`, or undefined when `--to` is
- * absent or names one location. Throws when an entry is not a location ID,
- * even when there is only one, or when a route is given with `--no-wait`. The
- * server checks each step's destination.
- */
-export function routeLocations(values: Values) {
-  if (values.to === undefined) return undefined;
-
-  const route = splitList('to', values.to);
-  if (!route.every((id) => locationIdSchema.safeParse(id).success)) {
-    throw invalidArguments(
-      ['to'],
-      '--to takes location IDs separated by commas.',
-    );
-  }
-
-  if (route.length < 2) return undefined;
-  if (values.wait === false) {
-    throw invalidArguments(
-      ['to'],
-      '--no-wait starts one step; give one location with --to or omit --no-wait.',
-    );
-  }
-
-  return route;
 }
 
 export function repeatCount(

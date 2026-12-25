@@ -70,3 +70,26 @@ it('sends a craft order with numeric lots and a generated request ID', async () 
     request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
   });
 });
+
+it('sends the two dishes as a list and none as a null visitor fee', async () => {
+  const invoke = stubInvoke(emptyResponse);
+  const menu = ['clan-hall', 'menu', '-c', character, '--slot', '2'];
+
+  await execute(
+    [...menu, '--dishes', 'grilled_kraken,salmon_pie', '--member-fee', '0'],
+    vi.fn(),
+  );
+  await execute([...menu, '--visitor-fee', 'none'], vi.fn());
+
+  expect(invoke).toHaveBeenNthCalledWith(1, 'character/clan/hall/menu', {
+    character_id: character,
+    slot: 2,
+    dish_item_ids: ['grilled_kraken', 'salmon_pie'],
+    member_fee: 0,
+  });
+  expect(invoke).toHaveBeenNthCalledWith(2, 'character/clan/hall/menu', {
+    character_id: character,
+    slot: 2,
+    visitor_fee: null,
+  });
+});

@@ -25,6 +25,11 @@ const argumentFlags: Record<
   ],
   sleep: (args) => [`--max-price ${args.max_price}`],
   stay_at_inn: (args) => [`--max-price ${args.max_price}`],
+  register_at_infirmary: (args) => [`--max-price ${args.max_price}`],
+  eat_set_meal: (args) => [
+    `--slot ${args.slot}`,
+    `--max-price ${args.max_price}`,
+  ],
 };
 
 function renderHint(hint: AgentHint, character?: string): string {
@@ -55,13 +60,6 @@ export type RepetitionSummary = {
   stopped_reason: string;
 };
 
-/** The summary `travel` adds instead when `--to` lists several locations. */
-export type RouteSummary = {
-  requested_locations: string[];
-  arrived_locations: string[];
-  stopped_reason: string;
-};
-
 /** The summary `dungeon advance` adds when `--to` lists several rooms. */
 export type DungeonRouteSummary = {
   requested_rooms: string[];
@@ -69,43 +67,33 @@ export type DungeonRouteSummary = {
   stopped_reason: string;
 };
 
-type AnySummary = RepetitionSummary | RouteSummary | DungeonRouteSummary;
+type AnySummary = RepetitionSummary | DungeonRouteSummary;
 
-function activityCommand(activityId: number, character?: string) {
-  return `activity -a ${activityId}${character ? ` -c ${character}` : ''}`;
+function activityCommand(activityId: number | undefined, character?: string) {
+  const id = activityId === undefined ? '' : ` -a ${activityId}`;
+
+  return `activity${id}${character ? ` -c ${character}` : ''}`;
 }
 
 function repetitionOf(response: AgentGameResponse): AnySummary | undefined {
   return (response as { repetition?: AnySummary }).repetition;
 }
 
-// A failed read leaves the attempt or step in progress unconfirmed, so the
-// confirmed count must not read as if the stopped one did nothing.
+// A failed read leaves the attempt in progress unconfirmed, so the confirmed
+// count must not read as if the stopped one did nothing.
 function stoppedEarlyNote(repetition: AnySummary) {
   // error.message already says the party stopped, and the rooms it reached
   // are in the summary.
   if ('requested_rooms' in repetition) return undefined;
 
-  const failedRead = repetition.stopped_reason === 'activity_failed';
-  if ('requested_locations' in repetition) {
-    const arrived = repetition.arrived_locations.length;
-    const requested = repetition.requested_locations.length;
-    if (arrived >= requested) return undefined;
-
-    const unconfirmed = failedRead
-      ? ' The last step may also have arrived. Check your current or latest activity before continuing.'
-      : '';
-
-    return `Stopped after arriving at ${arrived} of ${requested} locations. No further steps were sent.${unconfirmed}`;
-  }
-
   if (repetition.completed_count >= repetition.requested_count) {
     return undefined;
   }
 
-  const unconfirmed = failedRead
-    ? ' The last attempt may also have succeeded. Check your current or latest activity before continuing.'
-    : '';
+  const unconfirmed =
+    repetition.stopped_reason === 'activity_failed'
+      ? ' The last attempt may also have succeeded. Check your current or latest activity before continuing.'
+      : '';
 
   return `Stopped with ${repetition.completed_count} of ${repetition.requested_count} attempts completed. You keep their results.${unconfirmed}`;
 }
@@ -168,8 +156,13 @@ function stateNotes(
         `This ${lastResult.kind} activity has already finished. No new activity was started.`,
       );
     } else if (activity) {
+      // A walk goes on to its next segment, which has its own activity ID.
+      const activityId = activity.remaining_locations
+        ? undefined
+        : activity.activity_id;
+
       notes.push(
-        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activity.activity_id, character)}\`.`,
+        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activityId, character)}\`.`,
       );
     }
   }
@@ -261,8 +254,10 @@ export function recoveryHint(
 
   if (context.activity) parts.push('Your activity may already have succeeded.');
   if (activityId) {
+    // A walk goes on without this command, and each segment has its own ID.
+    const lastingId = detail.remaining_locations ? undefined : activityId;
     parts.push(
-      `Check your activity with \`${activityCommand(activityId, context.character)}\`.`,
+      `Check your activity with \`${activityCommand(lastingId, context.character)}\`.`,
     );
   } else if (context.activity && !requestId) {
     // Without an ID, only the current or latest activity can identify what the
