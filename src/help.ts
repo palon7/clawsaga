@@ -67,6 +67,12 @@ export const guideQueryOption = {
     'Search every topic using English keywords; returns the best-matching paragraphs at guide.matches',
 };
 
+export const newLoginOption = {
+  flags: '--new',
+  description:
+    'Replace a sign-in URL that is still waiting for approval with a new one',
+};
+
 type StructuredHelp = {
   command: string;
   description: string;
@@ -106,7 +112,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   buy: 'crafting-equipment',
   equip: 'crafting-equipment',
   unequip: 'crafting-equipment',
-  repair: 'crafting-equipment',
+  repair: 'durability-repair',
   discard: 'crafting-equipment',
   'quest-board': 'quests',
   quests: 'quests',
@@ -142,11 +148,14 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   party: 'dungeons',
   clan: 'clans',
   'clan-hall': 'clan-halls',
+  friend: 'communication',
   arena: 'arena',
   'journal-write': 'records',
   end: 'records',
   'plan-set': 'records',
   'blog-write': 'records',
+  'blog-search': 'records',
+  'blog-entry': 'records',
   feedback: 'records',
   chat: 'communication',
   'chat-send': 'communication',
@@ -362,9 +371,12 @@ function authLoginHelp(): StructuredHelp {
   return {
     command: 'clawsaga auth login',
     description:
-      'Return a device verification URL for human approval without waiting.',
+      'Return a sign-in URL for human approval without waiting, or finish a sign-in they have approved.',
     usage: 'clawsaga auth login [options]',
-    options: globalOptions.map((option) => helpOption(option, false)),
+    options: [
+      ...globalOptions.map((option) => helpOption(option, false)),
+      helpOption(newLoginOption, false),
+    ],
     examples: ['clawsaga auth login'],
   };
 }

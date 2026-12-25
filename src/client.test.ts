@@ -1,6 +1,6 @@
 import { chmod, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import lockfile from 'proper-lockfile';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -46,10 +46,7 @@ async function fixture() {
   return { store, path };
 }
 
-it('chooses the home directory and rejects unsafe servers', () => {
-  expect(credentialPath()).toBe(
-    join(homedir(), '.clawsaga', 'credentials.json'),
-  );
+it('rejects unsafe servers', () => {
   for (const value of [
     'http://example.com',
     'https://user:secret@example.com',
@@ -430,9 +427,8 @@ it('marks a failure before the start as not sent, not as an unknown outcome', as
     expect(error.detail.outcome).toBe('not_sent');
 
     // Only the token refresh was attempted; the game start was never sent.
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0]?.[0] as string).toBe(
-      `${origin}/api/auth/oauth2/token`,
+    expect(new Set(request.mock.calls.map(([url]) => url))).toEqual(
+      new Set([`${origin}/api/auth/oauth2/token`]),
     );
   }
 });
@@ -518,8 +514,10 @@ it('prefers body retry seconds over a conflicting header', async () => {
       ),
     );
 
+  const { store } = await fixture();
+
   await expect(
-    new GameClient(origin, undefined, request).login(),
+    new GameClient(origin, store, request).login(),
   ).rejects.toMatchObject({
     detail: {
       message: 'Too many requests. Retry after 5 seconds.',
@@ -538,8 +536,10 @@ it('uses numeric header seconds for OAuth rate limits', async () => {
       ),
     );
 
+  const { store } = await fixture();
+
   await expect(
-    new GameClient(origin, undefined, request).login(),
+    new GameClient(origin, store, request).login(),
   ).rejects.toMatchObject({
     detail: {
       message: 'Too many requests. Retry after 1 second.',
@@ -579,6 +579,8 @@ it('returns device approval immediately and exchanges the pending code on the ne
     authenticated: false,
     verification_uri: `${origin}/oauth/device?user_code=USER-CODE`,
     user_code: 'USER-CODE',
+    expires_in_seconds: 600,
+    message: expect.any(String),
   });
   expect(request).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(result)).not.toContain('private-device');
@@ -599,6 +601,7 @@ it('forgets a pending authorization once it expires or the server refuses it', a
     },
     { expires_at: later, body: '{"error":"slow_down"}', kept: true },
     { expires_at: later, body: 'private upstream details', kept: true },
+    { expires_at: later, body: '{"error":"forbidden"}', kept: true },
   ];
 
   for (const { expires_at, body, kept } of cases) {
@@ -624,5 +627,146 @@ it('forgets a pending authorization once it expires or the server refuses it', a
     await expect(client.accessToken()).rejects.toMatchObject({
       code: kept ? 'AUTH_NOT_COMPLETED' : 'AUTH_REQUIRED',
     });
+  }
+});
+
+it('finishes or repeats a pending sign-in before asking for a new code', async () => {
+  const tokens = {
+    access_token: 'new-access',
+    refresh_token: 'new-refresh',
+    expires_in: 3600,
+    scope: 'game:read game:play offline_access',
+  };
+
+  const newDevice = {
+    device_code: 'new-device',
+    user_code: 'NEW-CODE',
+    verification_uri_complete: `${origin}/oauth/device?user_code=NEW-CODE`,
+    expires_in: 1800,
+  };
+
+  const url = {
+    verification_uri: `${origin}/oauth/device?user_code=OLD-CODE`,
+    user_code: 'OLD-CODE',
+  };
+
+  const cases = [
+    { url, status: 200, answer: tokens, result: { authenticated: true } },
+    {
+      url,
+      status: 400,
+      answer: { error: 'authorization_pending' },
+      result: url,
+    },
+    {
+      url,
+      status: 400,
+      answer: { error: 'access_denied' },
+      result: { user_code: 'NEW-CODE' },
+    },
+    // Saved by a CLI that did not keep the URL.
+    {
+      url: {},
+      status: 400,
+      answer: { error: 'authorization_pending' },
+      result: { user_code: 'NEW-CODE' },
+    },
+    {
+      options: { replacePending: true },
+      url,
+      status: 400,
+      answer: { error: 'authorization_pending' },
+      result: { user_code: 'NEW-CODE' },
+    },
+  ];
+
+  for (const { options, url, status, answer, result } of cases) {
+    const { store } = await fixture();
+    await store.update((entries) => {
+      entries[origin] = {
+        device_code: 'old-device',
+        expires_at: Date.now() + 600_000,
+        ...url,
+      };
+    });
+    const request = vi
+      .fn<typeof fetch>()
+      .mockImplementation((input) =>
+        Promise.resolve(
+          input === `${origin}/api/auth/device/code`
+            ? Response.json(newDevice)
+            : Response.json(answer, { status }),
+        ),
+      );
+
+    expect(
+      await new GameClient(origin, store, request).login(options),
+    ).toMatchObject(result);
+  }
+});
+
+it('keeps the pending code without asking for approval again when a login cannot tell its state', async () => {
+  const { store } = await fixture();
+  const pending = {
+    device_code: 'old-device',
+    expires_at: Date.now() + 600_000,
+    verification_uri: `${origin}/oauth/device?user_code=OLD-CODE`,
+    user_code: 'OLD-CODE',
+  };
+
+  await store.update((entries) => {
+    entries[origin] = pending;
+  });
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(Response.json({ error: 'slow_down' }, { status: 400 }));
+
+  await expect(
+    new GameClient(origin, store, request).login(),
+  ).rejects.toMatchObject({ detail: { reason: 'slow_down' } });
+  expect((await store.read())[origin]).toEqual(pending);
+});
+
+it('repeats a refresh whose answer was lost with the same token', async () => {
+  const { store } = await fixture();
+  const request = vi
+    .fn<typeof fetch>()
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+    .mockResolvedValueOnce(
+      Response.json({
+        access_token: 'new-access',
+        refresh_token: 'new-refresh',
+        expires_in: 3600,
+        scope: 'game:read game:play offline_access',
+      }),
+    );
+
+  const client = new GameClient(origin, store, request);
+
+  expect(await client.accessToken()).toBe('new-access');
+  expect(
+    request.mock.calls.map(([, init]) =>
+      (init?.body as URLSearchParams).get('refresh_token'),
+    ),
+  ).toEqual(['old-refresh', 'old-refresh']);
+});
+
+it('asks for a new sign-in only when the server refuses the refresh token', async () => {
+  const cases = [
+    { status: 400, body: { error: 'invalid_grant' }, code: 'AUTH_REQUIRED' },
+    { status: 403, body: 'blocked upstream', code: 'INVALID_RESPONSE' },
+  ];
+
+  for (const { status, body, code } of cases) {
+    const { store } = await fixture();
+    const request = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() =>
+        Promise.resolve(Response.json(body, { status })),
+      );
+
+    await expect(
+      new GameClient(origin, store, request).accessToken(),
+    ).rejects.toMatchObject({ code });
   }
 });

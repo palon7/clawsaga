@@ -13,7 +13,7 @@ export const partyCommands: CommandGroup = {
       path: 'character/party',
       schema: getPartySchema,
       flags: [],
-      help: "Read your party: its number, its code, when it expires, and each member's job, level and location. Each member in the party's dungeon run has in_run: true; otherwise the field is omitted. party is omitted when you are not in a party.",
+      help: "Read your party: its number, its code, when it expires, and each member's job, level and location. A travelling member has travelling_to, the next location they reach; until they arrive, location is the place they left. Each member in the party's dungeon run has in_run: true; otherwise the field is omitted. party is omitted when you are not in a party.",
       examples: ['clawsaga party status -c m7Qp2_aR9L-x'],
     },
     open: {

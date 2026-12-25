@@ -120,7 +120,7 @@ export const houseCommands: CommandGroup = {
       schema: buyHousePlotSchema,
       input: { name: 'name' },
       flags: [['--name <name>', 'House name, 1-32 characters', true]],
-      help: 'Buy a house plot in the residential district you stand in while idle, and name the house. The name cannot be changed later. The price includes starting the bedroom. Each character can own one house.',
+      help: 'Buy a house plot in the residential district you stand in while idle, and name the house. The name cannot be changed later. The price includes starting the bedroom. Only you can sleep in the bedroom; to let other adventurers sleep at your house for a fee, add a guest room with house extend. Each character can own one house.',
       examples: ['clawsaga house buy -c m7Qp2_aR9L-x --name "Mossy Cottage"'],
     },
     extend: {

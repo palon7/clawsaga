@@ -4,11 +4,14 @@ import { GameClient } from './client.js';
 import { execute } from './commands.js';
 import { CliError } from './errors.js';
 
-const sleep = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const sleep = vi.hoisted(() =>
+  vi.fn<(milliseconds: number) => Promise<void>>(() => Promise.resolve()),
+);
+
 vi.mock('node:timers/promises', () => ({ setTimeout: sleep }));
 afterEach(() => {
   vi.restoreAllMocks();
-  sleep.mockClear();
+  sleep.mockReset();
 });
 
 const character = 'm7Qp2_aR9L-x';
@@ -52,16 +55,32 @@ it('reads only new messages at the interval each empty page gives until one arri
   );
 });
 
-it('returns the empty page after waiting 5 minutes', async () => {
+it('counts request time toward the deadline and returns the last empty page', async () => {
+  let elapsed = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => elapsed);
+  sleep.mockImplementation((milliseconds) => {
+    elapsed += milliseconds;
+
+    return Promise.resolve();
+  });
   const invoke = vi
     .spyOn(GameClient.prototype, 'invoke')
-    .mockResolvedValue(page([]));
+    .mockImplementation(() => {
+      elapsed += 1_000;
+
+      return Promise.resolve(
+        page([], { server_time: new Date(elapsed).toISOString() }),
+      );
+    });
 
   const output = await execute(['chat', '-c', character, '--wait'], vi.fn());
 
-  expect(output).toMatchObject({ ok: true, data: { chat: { messages: [] } } });
-  expect(invoke).toHaveBeenCalledTimes(61);
-  expect(sleep).toHaveBeenCalledTimes(60);
+  expect(elapsed).toBe(295_000);
+  expect(output).toMatchObject({
+    server_time: new Date(elapsed).toISOString(),
+    data: { chat: { messages: [] } },
+  });
+  expect(invoke).toHaveBeenCalledTimes(50);
 });
 
 it('ends a wait on the location channel when party messages are delivered', async () => {
@@ -83,6 +102,22 @@ it('ends a wait on the location channel when party messages are delivered', asyn
   );
 
   expect(invoke).toHaveBeenCalledTimes(2);
+});
+
+it('ends a wait when a party member brings you into a dungeon run, not while the run waits for you elsewhere', async () => {
+  const waiting = page([], {
+    attention: { party_run: { status: 'waiting_for_you' } },
+  });
+
+  const brought = page([], {
+    attention: { party_run: { status: 'brought_you_in' } },
+  });
+
+  const invoke = stubPages(waiting, waiting, brought);
+
+  await execute(['chat', '-c', character, '--wait'], vi.fn());
+
+  expect(invoke).toHaveBeenCalledTimes(3);
 });
 
 it('refuses --wait with a cursor and sends nothing', async () => {

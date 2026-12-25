@@ -23,6 +23,23 @@ export const getBlogEntriesSchema = z
   .object({ ...characterTarget, before: cursor.optional() })
   .strict();
 
+export const searchBlogEntriesSchema = z
+  .object({
+    ...characterTarget,
+    author_character_id: characterIdSchema.optional(),
+    query: unicodeTextSchema.optional(),
+    cursor: cursor.optional(),
+  })
+  .strict();
+
+export const getBlogEntrySchema = z
+  .object({
+    ...characterTarget,
+    author_character_id: characterIdSchema,
+    number: cursor,
+  })
+  .strict();
+
 export const contentReferenceSchema = z
   .object({
     kind: z.enum(['activity', 'quest', 'item', 'character', 'location']),

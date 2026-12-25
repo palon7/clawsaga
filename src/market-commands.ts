@@ -73,6 +73,8 @@ export const marketCommands: Record<string, CommandDefinition> = {
     input: {
       town: 'town_id',
       item: 'item_id',
+      itemIds: ['item_ids', 'list'],
+      full: 'full',
       quality: 'quality',
       levels: ['levels', 'number'],
       cursor: ['cursor', 'number'],
@@ -80,7 +82,18 @@ export const marketCommands: Record<string, CommandDefinition> = {
       minDurability: ['minimum_durability', 'number'],
     },
     flags: [
-      ['--town <id>', 'Market town location ID', true],
+      [
+        '--town <id>',
+        'Market town location ID; omit it with --item-ids to read every market town',
+      ],
+      [
+        '--full',
+        'Use the original overview format with named objects in data.market.items (20 per page)',
+      ],
+      [
+        '--item-ids <ids>',
+        'Filter either overview by 1–20 comma-separated item IDs, all active qualities; without --town, read these items in every market town',
+      ],
       ['--item <id>', 'Optional item ID for board detail'],
       [
         '--quality <quality>',
@@ -102,9 +115,11 @@ export const marketCommands: Record<string, CommandDefinition> = {
         'Only listings at or above this durability',
       ],
     ],
-    help: 'Read every active item and quality in a market town with best bid and ask, one page at a time. includes_own: true appears only on rows holding your own open order or listing. last_price is the unit price of the most recent trade on that stack board, absent if it has none. Add --item to read one stack board, including last_traded_at and boards with no open orders, or individual listings.',
+    help: 'Read one market with --town, or the same items in every market town with --item-ids and no --town. data.market.rows follows columns order (50 per page with --town). To buy now, read the ask. To sell now, read the bid. Each is [unit price, quantity] or null. Without --town, each row begins with town_id, rows are ordered by item, quality, then town, all rows come in one result, and --item-ids is the only option that applies. For scripts reading data.market.items, add --full. Both overviews show active items by quality. includes_own marks rows with your open orders or listings. last_price and last_traded_at give the price and time of the latest trade on that stack board. For detail use --item without --full or --item-ids to read a stack board including last_traded_at even with no open orders, or individual listings.',
     examples: [
-      'clawsaga market -c m7Qp2_aR9L-x --town corvent',
+      'clawsaga market -c m7Qp2_aR9L-x --town corvent --item-ids ore,fuel',
+      'clawsaga market -c m7Qp2_aR9L-x --item-ids ore,fuel',
+      'clawsaga market -c m7Qp2_aR9L-x --town corvent --full',
       'clawsaga market -c m7Qp2_aR9L-x --town corvent --item ore --quality standard',
     ],
   },
@@ -220,7 +235,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ['--order <number>', 'Numeric order ID from my-market', true],
       requestFlag,
     ],
-    help: 'Collect held items or leftover gold from one of your orders from anywhere. Needed only when my-market shows pending: receive or pending: return (items that fit already moved into storage on fill or cancel). Items bought by a buy order can be collected while it stays open; leftover gold only after the order ends. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.',
+    help: 'Collect held items or leftover gold from one of your orders from anywhere. In my-market, pending: receive or pending: return marks held items. You can collect purchases even while the buy order is open. On a finished buy order, reserved_gold is a refund you can claim even without pending. Items move into your storage in the order town only as far as they fit, and gold only up to the balance limit; any remainder stays claimable. A request ID is generated unless supplied.',
     examples: ['clawsaga market-order-claim -c m7Qp2_aR9L-x --order 12'],
   },
   'market-list': {

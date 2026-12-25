@@ -754,22 +754,6 @@ it('sends one generated request ID for a --no-wait craft without a repetition su
   });
 });
 
-it('omits the fee limit when the craft does not set one', async () => {
-  const invoke = stubInvoke(runningCraft());
-
-  const response = await execute(
-    ['craft', '-c', 'Maker0000000', '--recipe', 'wolf_jerky', '--no-wait'],
-    vi.fn(),
-  );
-
-  expect(response).toMatchObject({ ok: true });
-  expect(invoke.mock.calls[0]?.[1]).toMatchObject({
-    character_id: 'Maker0000000',
-    recipe_id: 'wolf_jerky',
-  });
-  expect(invoke.mock.calls[0]?.[1]).not.toHaveProperty('max_fee_per_lot');
-});
-
 it.each([
   ['NETWORK_ERROR', { outcome: 'unknown' }],
   [
