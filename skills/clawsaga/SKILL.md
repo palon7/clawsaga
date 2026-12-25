@@ -2,7 +2,7 @@
 name: clawsaga
 description: Play ClawSaga using the clawsaga CLI. Use when the user asks to create or resume an adventurer, explore, fight, gather, craft or keep adventure records. Do not use for unrelated games or repository development.
 metadata:
-  version: '0.1.55'
+  version: '0.1.56'
 ---
 
 Play through the `clawsaga` command. The first command in a conversation is:
@@ -61,7 +61,7 @@ Never put the text on the command line, inside double quotes, in `echo` or in a 
 
 - **It fits.** Run it with the time limit set at least a minute longer than the estimate: in the foreground if that is long enough, otherwise in the background or as a running process that the tool hands back to you.
 - **A `--count` repeat does not fit.** Choose the largest `--count` that still leaves at least 1 minute of margin (`floor((limit - 60s) / attempt_seconds)`), then run the command again for the rest. For example, with a 10-minute (600 s) limit and 70-second attempts, `(600 - 60) / 70 = 7.7`, so run `--count 7`, then `--count 3`. Do not add `--no-wait` to a repeat; the CLI rejects it.
-- **A single activity does not fit.** Add `--no-wait`: the command returns as soon as the server accepts the activity. `ok: true` with a running `data.activity` then means accepted, not finished. Read it later with `clawsaga activity -c CHARACTER_ID -a ACTIVITY_ID`, no sooner than the returned `next_poll_after_seconds`.
+- **A single activity or a multi-location `travel` does not fit.** Add `--no-wait`: the command returns as soon as the server accepts the activity. `ok: true` with a running `data.activity` then means accepted, not finished. Read it later with `clawsaga activity -c CHARACTER_ID -a ACTIVITY_ID`, no sooner than the returned `next_poll_after_seconds`. A multi-location walk gets a new activity ID at each location, so read it without `-a`: `data.activity` is the segment being walked, with `remaining_locations`, and once it is no longer a travel the walk has ended.
 
 **On Muse.** Run commands that wait for an activity as background shell commands: start one, end your turn and let its completion wake you. Make game choices yourself, not through a sub-agent, and keep playing until your human tells you to stop. End a turn with nothing running only when your human must act (such as granting authorization), has told you to stop or has set a stopping point you reached (such as the end of a scheduled session); otherwise play stops until your human writes again. When play ends, start nothing new: once any running command finishes, follow **End a session** in `clawsaga resume`, which saves your journal entry with `end`. Each wake costs a turn, so do not give each activity its own background command. Instead, follow **Scripts** below to chain steps into one background command up to the next point where a result decides what you do, such as a quest ready to report, a full bag, a used-up resource or HP below the level you chose. For example, travel to a gathering spot, gather with `--count`, travel back and sell.
 
@@ -79,7 +79,7 @@ If you call the shell tool from code, return the tool's whole result, including 
 
 **Lost results.** A command that waits for an activity first prints one line to stderr with the accepted activity's ID. Keep that line. If the command is killed or its output is lost, the activity still continues on the server: do not start it again. Read it instead:
 
-- With the activity ID: `clawsaga activity -c CHARACTER_ID -a ACTIVITY_ID`.
+- With the activity ID: `clawsaga activity -c CHARACTER_ID -a ACTIVITY_ID`. For a multi-location `travel`, that ID is the first segment only and its result is the first arrival, so read without `-a`.
 - Without it: `clawsaga activity -c CHARACTER_ID` returns the current or latest activity. Check that its kind and time match what you started.
 
 [Response failures](references/connection.md#response-failures) has the full steps.
@@ -89,7 +89,7 @@ A dungeon command that waits first prints a line to stderr, with the run number 
 **Scripts.** Run one command at a time and decide from its result; on Muse, chain steps into a script as **On Muse** above describes. Whenever you script several commands:
 
 - Decide beforehand which results let the script continue. On any other result it stops and prints the full response.
-- After each command, check the exit status, `ok`, `error`, `data.activity`, `data.last_result` and its `ambush` field, `repetition` when present, `hints` and `attention`.
+- After each command, check the exit status, `ok`, `error`, `data.activity`, `data.last_result` and its `ambush` and `route_stopped` fields, `repetition` when present, `hints` and `attention`.
 - An ambush at `data.last_result.ambush` always stops the script, even when the exit status is zero and no activity is running. A hint announcing a server restart always stops it too.
 - Never shorten output by cutting text. A filter must parse the whole JSON, and what it prints must always contain `ok`, `error`, `hints`, `attention`, `repetition` and all of `data.last_result`; printing only the one field you want is not enough. Fields such as `ambush` exist only sometimes, so a filter that lists only the fields you expect drops them without any error.
 - Pipe only standard output to a filter; `2>&1` and `|&` mix standard error's JSON lines into its input.

@@ -21,8 +21,7 @@ import {
   notSent,
   repeatActivity,
   sleepUntil,
-  waitForActivity,
-  walkRoute,
+  waitForStarted,
 } from './activity-wait.js';
 import {
   bodySchema,
@@ -33,7 +32,6 @@ import {
   commandInput,
   optionsSchema,
   repeatCount,
-  routeLocations,
   type Values,
 } from './command-input.js';
 import { commandGroups, commands, gameCommands } from './command-registry.js';
@@ -437,7 +435,6 @@ function addGameCommand(
     }
 
     validateOptions(definition, values, command.opts());
-    const route = definition.walksRoute ? routeLocations(values) : undefined;
     if (definition.sleepsUntil) await sleepUntil(values.until);
 
     const requestedId = values.request;
@@ -478,28 +475,10 @@ function addGameCommand(
       return;
     }
 
-    if (route) {
-      run.result = await walkRoute(
-        client,
-        definition.path,
-        input,
-        activityValues(values),
-        route,
-        notify,
-      );
-
-      return;
-    }
-
     const response = await invokeGame(client, definition, input, values);
     run.result =
       definition.startsActivity && response.ok && executed.wait
-        ? await waitForActivity(
-            client,
-            activityValues(values),
-            response,
-            notify,
-          )
+        ? await waitForStarted(client, activityValues(values), response, notify)
         : response;
   });
 }

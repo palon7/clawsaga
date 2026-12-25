@@ -19,6 +19,7 @@ it('lists the house subcommands without sending a request', async () => {
         commands: [
           { name: 'house status' },
           { name: 'house buy' },
+          { name: 'house move' },
           { name: 'house extend' },
           { name: 'house renovate' },
           { name: 'house build' },

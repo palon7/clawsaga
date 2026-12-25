@@ -63,11 +63,6 @@ export type CommandDefinition = {
    */
   repeat?: { requestIdPerLot: boolean };
   /**
-   * Accepts comma-separated `--to` locations and walks them one step at a time,
-   * sending each step only after the previous one arrived without an ambush.
-   */
-  walksRoute?: boolean;
-  /**
    * Sleeps in the CLI until `--until` before sending the request, to wait for a
    * time of day or another observation. Nothing is sent to the game while sleeping.
    */

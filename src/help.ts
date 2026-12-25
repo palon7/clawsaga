@@ -168,6 +168,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   'board-reply': 'communication',
   news: 'communication',
   'news-article': 'communication',
+  notices: 'communication',
 };
 
 function guideCommandFor(name: string): string | undefined {

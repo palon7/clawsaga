@@ -15,6 +15,8 @@ export const clanHallRoomSchema = z.enum([
   'storage',
   'workshop',
   'dormitory',
+  'infirmary',
+  'dining_room',
   'manufactory',
   'trophy_room',
 ]);
@@ -97,9 +99,9 @@ export const depositClanHallItemsSchema = z
 
 export const withdrawClanHallItemsSchema = depositClanHallItemsSchema;
 
-// The server also limits a fee to 100,000 gold and requires at least one of
-// them. null closes that room or station to visitors, and an omitted fee
-// stays as it is.
+// The server also limits a fee to 100,000 gold and the tier to the level of the
+// infirmary, and requires at least one of them. null closes that room or station
+// to visitors, and an omitted field stays as it is.
 const clanHallFeeSchema = z.number().int().min(1).nullable().optional();
 
 export const setClanHallPricesSchema = z
@@ -110,6 +112,32 @@ export const setClanHallPricesSchema = z
     forge_fee: clanHallFeeSchema,
     workshop_fee: clanHallFeeSchema,
     alchemy_fee: clanHallFeeSchema,
+    infirmary_fee: clanHallFeeSchema,
+    infirmary_member_fee: z.number().int().min(0).optional(),
+    infirmary_tier: z.number().int().min(1).optional(),
+  })
+  .strict();
+
+// The server also limits the slot to the level of the dining room, a set meal
+// to two dishes and a fee to 100,000 gold, and requires at least one field
+// besides slot. An omitted field stays as it is, and null visitor_fee stops
+// serving visitors.
+export const setClanHallMenuSchema = z
+  .object({
+    ...characterTarget,
+    slot: z.number().int().min(1),
+    dish_item_ids: z.array(itemIdSchema).min(2).optional(),
+    member_fee: z.number().int().min(0).optional(),
+    visitor_fee: clanHallFeeSchema,
+  })
+  .strict();
+
+// The server also limits max_price to 100,000 gold.
+export const eatSetMealSchema = z
+  .object({
+    ...characterTarget,
+    slot: z.number().int().min(1),
+    max_price: z.number().int().min(0),
   })
   .strict();
 
@@ -125,17 +153,26 @@ export const orderClanCraftSchema = z
 
 export const collectClanCraftSchema = getClanHallSchema;
 
-export const clanHallSuppliedRoomSchema = z.enum(['manufactory']);
+export const clanHallSuppliedRoomSchema = z.enum(['manufactory', 'infirmary']);
 
+// The server requires item_id for a room that takes several items.
 export const supplyClanHallSchema = z
   .object({
     ...characterTarget,
     request_id: uuidSchema,
     room: clanHallSuppliedRoomSchema,
+    item_id: itemIdSchema.optional(),
     quantity: z.number().int().min(1),
     source: clanHallMaterialSourceSchema,
   })
   .strict();
+
+// The server also limits max_price to 100,000 gold.
+export const registerAtInfirmarySchema = z
+  .object({ ...characterTarget, max_price: z.number().int().min(0) })
+  .strict();
+
+export const cancelInfirmaryRegistrationSchema = getClanHallSchema;
 
 // The server also limits the slot to the slots open at the trophy room level.
 // null moves the displayed item into the shared storage.

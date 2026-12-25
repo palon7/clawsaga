@@ -4,7 +4,7 @@ import type { AgentGameResponse, AgentRunningActivity } from './protocol.js';
 import type { GameClient } from './client.js';
 import type { SendContext } from './command-definition.js';
 import { CliError, invalidArguments } from './errors.js';
-import type { RepetitionSummary, RouteSummary } from './hints.js';
+import type { RepetitionSummary } from './hints.js';
 
 /** The global options an activity read repeats. */
 type ActivityValues = {
@@ -173,105 +173,6 @@ export async function repeatActivity(
   throw new CliError('INVALID_ARGUMENTS', { fields: ['count'] });
 }
 
-/**
- * Travels to each location in `route` in turn, one step per request. The next
- * step is sent only after the previous one arrived at its location without an
- * ambush; any other result ends the walk with that step's response.
- */
-export async function walkRoute(
-  client: GameClient,
-  path: string,
-  input: Record<string, unknown>,
-  values: ActivityValues,
-  route: readonly string[],
-  notify?: (value: unknown) => void,
-) {
-  const arrived: string[] = [];
-
-  const summary = (stoppedReason: string): RouteSummary => ({
-    requested_locations: [...route],
-    arrived_locations: [...arrived],
-    stopped_reason: stoppedReason,
-  });
-
-  const incomplete = (response: AgentGameResponse, stoppedReason: string) => ({
-    ...response,
-    ok: false as const,
-    error: { message: 'The travel stopped before reaching every location.' },
-    repetition: summary(stoppedReason),
-  });
-
-  const finalResponseOfStep = async (to: string) => {
-    const started = await client.invoke(path, { ...input, to });
-    if (!started.ok) {
-      return { ...started, repetition: summary('start_rejected') };
-    }
-
-    const completed = await waitForActivity(client, values, started, notify);
-    if (!completed.ok) {
-      return { ...completed, repetition: summary('activity_failed') };
-    }
-
-    const result = endedTravel(completed, to);
-    if (result.end_reason !== 'COMPLETED') {
-      return incomplete(completed, 'activity_stopped');
-    }
-
-    arrived.push(to);
-    const last = arrived.length === route.length;
-    if (result.ambush) {
-      return last
-        ? { ...completed, repetition: summary('ambush') }
-        : incomplete(completed, 'ambush');
-    }
-
-    if (last) return { ...completed, repetition: summary('route_completed') };
-
-    // Only the final response reaches stdout, so each earlier arrival reports
-    // what it brought, such as quest progress, here.
-    notify?.({ event: 'activity_result', last_result: result });
-
-    return undefined;
-  };
-
-  for (const to of route) {
-    try {
-      const final = await finalResponseOfStep(to);
-      if (final) return final;
-    } catch (error) {
-      if (error instanceof CliError) {
-        throw new CliError(error.code, {
-          ...error.detail,
-          repetition: summary(notSent(error) ? 'start_rejected' : 'unknown'),
-        });
-      }
-
-      throw error;
-    }
-  }
-
-  throw new CliError('INVALID_ARGUMENTS', { fields: ['to'] });
-}
-
-function endedTravel(response: AgentGameResponse, to: string) {
-  const result = response.data.last_result;
-  const arrivedElsewhere =
-    result?.end_reason === 'COMPLETED' && result.to?.id !== to;
-
-  if (
-    !result ||
-    result.kind !== 'travel' ||
-    result.status !== 'ENDED' ||
-    arrivedElsewhere
-  ) {
-    throw new CliError('INVALID_RESPONSE', {
-      reason: 'unexpected_travel_result',
-    });
-  }
-
-  return result;
-}
-
 // A completed gather or craft always produces its output. A completed fishing
 // cast may catch nothing.
 function producedBy(result: ReturnType<typeof endedProduction>) {
@@ -319,6 +220,10 @@ export async function waitForActivity(
   }
 
   const activityId = activity.activity_id;
+  const waitingFor = {
+    activity_id: activityId,
+    remaining_locations: activity.remaining_locations,
+  };
 
   notify?.(
     acceptedActivityNote(activity, result.next_poll_after_seconds, requestId),
@@ -329,12 +234,8 @@ export async function waitForActivity(
       client,
       result.next_poll_after_seconds,
       'character/activity',
-      {
-        character_id: values.character,
-        activity_id: activityId,
-        ...(values.locale ? { locale: values.locale } : {}),
-      },
-      { activity_id: activityId },
+      activityRead(values, activityId),
+      waitingFor,
     );
 
     if (!result.ok) return result;
@@ -349,6 +250,90 @@ export async function waitForActivity(
   }
 
   return result;
+}
+
+function activityRead(values: ActivityValues, activityId: number) {
+  return {
+    character_id: values.character,
+    activity_id: activityId,
+    ...(values.locale ? { locale: values.locale } : {}),
+  };
+}
+
+/**
+ * Waits for the activity the command started. A walk through several locations
+ * is one activity per segment, so this waits for each in turn and returns the
+ * response for the segment that ended the walk.
+ */
+export async function waitForStarted(
+  client: GameClient,
+  values: ActivityValues,
+  started: AgentGameResponse,
+  notify: (value: unknown) => void,
+): Promise<AgentGameResponse> {
+  const laterSegments = started.data.activity?.remaining_locations?.length ?? 0;
+  let response = await waitForActivity(client, values, started, notify);
+  if (laterSegments === 0) return response;
+
+  for (let left = laterSegments; left > 0; left -= 1) {
+    const result = arrivalOnRoute(response);
+    if (!result) break;
+
+    // Only the final response reaches stdout, so each earlier arrival reports
+    // what it brought, such as quest progress, here.
+    notify({ event: 'activity_result', last_result: result });
+    response = await nextSegment(
+      client,
+      values,
+      response,
+      result.activity_id + 1,
+      notify,
+    );
+  }
+
+  if (!response.ok || arrivalOnRoute(response)) return response;
+
+  const reason = response.data.last_result?.route_stopped
+    ? ' data.last_result.route_stopped gives the reason and the locations left.'
+    : '';
+
+  return {
+    ...response,
+    ok: false,
+    error: { message: `The walk ended before its last location.${reason}` },
+  };
+}
+
+/** The segment's result when it arrived and nothing ended the walk there. */
+function arrivalOnRoute(response: AgentGameResponse) {
+  const result = response.data.last_result;
+
+  return result?.end_reason === 'COMPLETED' && !result.route_stopped
+    ? result
+    : undefined;
+}
+
+// The server started this segment when the one before it arrived, with the next
+// activity ID.
+async function nextSegment(
+  client: GameClient,
+  values: ActivityValues,
+  arrived: AgentGameResponse,
+  activityId: number,
+  notify: (value: unknown) => void,
+) {
+  if (arrived.data.activity?.activity_id === activityId) {
+    return waitForActivity(client, values, arrived, notify);
+  }
+
+  // The arrival was read late, after this segment had ended as well. The walk
+  // may have ended on a later one, so a failure here names no segment.
+  return readAccepted(
+    client,
+    'character/activity',
+    activityRead(values, activityId),
+    {},
+  );
 }
 
 /**
@@ -385,8 +370,7 @@ export async function sendActivityRead({
 }
 
 /**
- * Sleeps for the interval the server gave, then sends `input` to `path`. The
- * earlier request was accepted, so a failure here leaves the outcome unknown;
+ * Sleeps for the interval the server gave, then sends `input` to `path`.
  * `context` names what the caller was waiting for.
  */
 export async function pollAfter(
@@ -404,6 +388,18 @@ export async function pollAfter(
   }
 
   await sleep(seconds * 1000);
+
+  return readAccepted(client, path, input, context);
+}
+
+// The earlier request was accepted, so a failure here leaves the outcome
+// unknown.
+async function readAccepted(
+  client: GameClient,
+  path: string,
+  input: Record<string, unknown>,
+  context: Record<string, unknown>,
+) {
   try {
     return await client.invoke(path, input);
   } catch (error) {

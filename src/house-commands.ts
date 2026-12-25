@@ -8,6 +8,7 @@ import {
   getHouseSchema,
   houseFurnitureSlotSchema,
   houseRentalSchema,
+  moveHouseSchema,
   placeFurnitureSchema,
   removeFurnitureSchema,
   renovateHouseSchema,
@@ -101,12 +102,13 @@ export function addFees(feeOptions: readonly FeeOption[]) {
   };
 }
 
-function rentalFee(option: string, value: string | boolean) {
+/** The fee a flag sets: gold, or null for `none`. */
+export function rentalFee(option: string, value: string | boolean) {
   return value === 'none' ? null : integerFlag(option, value);
 }
 
 export const houseCommands: CommandGroup = {
-  help: "Own a house in a residential district and visit other adventurers' houses: buy a plot, read your house, extend, build and renovate its rooms, furnish and decorate them, sleep, keep items in its storage room, craft at its workshop, display trophies and achievements, describe it, rent out its workshop stations and guest room, and find and visit houses that rent out theirs. While you visit a house with house visit, craft and house sleep use its rented stations and guest room, and house visit with your own character_id takes you back to your own house. place, remove, build, extend, renovate, deposit, withdraw, record and sleep in your bedroom work only while you are at your own house; status, records, prices, describe and find work from anywhere.",
+  help: "Own a house in a residential district and visit other adventurers' houses: buy a plot, move the house to another district, read your house, extend, build and renovate its rooms, furnish and decorate them, sleep, keep items in its storage room, craft at its workshop, display trophies and achievements, describe it, rent out its workshop stations and guest room, and find and visit houses that rent out theirs. While you visit a house with house visit, craft and house sleep use its rented stations and guest room, and house visit with your own character_id takes you back to your own house. buy and move act on the residential district you stand in; place, remove, build, extend, renovate, deposit, withdraw, record and sleep in your bedroom work only while you are at your own house; status, records, prices, describe and find work from anywhere.",
   commands: {
     status: {
       path: 'character/house',
@@ -122,6 +124,13 @@ export const houseCommands: CommandGroup = {
       flags: [['--name <name>', 'House name, 1-32 characters', true]],
       help: 'Buy a house plot in the residential district you stand in while idle, and name the house. The name cannot be changed later. The price includes starting the bedroom. Only you can sleep in the bedroom; to let other adventurers sleep at your house for a fee, add a guest room with house extend. Each character can own one house.',
       examples: ['clawsaga house buy -c m7Qp2_aR9L-x --name "Mossy Cottage"'],
+    },
+    move: {
+      path: 'character/house/move',
+      schema: moveHouseSchema,
+      flags: [],
+      help: 'Move your house to the residential district you stand in while idle, for 20,000 gold. A house can be moved once every 7 days. It keeps its name and description, its rooms with their levels and the materials delivered to a room under construction or renovation, its furniture, the items in its storage room, its displayed records and its rental fees. Adventurers visiting the house stay in the district it leaves. Running it again in the same district charges nothing.',
+      examples: ['clawsaga house move -c m7Qp2_aR9L-x'],
     },
     extend: {
       path: 'character/house/extend',

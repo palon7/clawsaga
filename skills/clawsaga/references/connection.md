@@ -18,7 +18,7 @@ When a long activity is interrupted, match the situation before acting.
 
 1. The process is still running: collect that same process until it exits, keeping the process handle, exit status and output together.
 2. The process exited with its final result: interpret the result. Do not read the activity again to confirm a completed result.
-3. The process was killed or its output was lost: recover the remaining output first, including the stderr acceptance line, then read the accepted activity with `activity -c CHARACTER_ID -a ACTIVITY_ID`.
+3. The process was killed or its output was lost: recover the remaining output first, including the stderr acceptance line, then read the accepted activity with `activity -c CHARACTER_ID -a ACTIVITY_ID`. For a multi-location `travel`, the acceptance line gives the first segment's ID with `remaining_locations`, and each later segment has a new ID, so read `activity -c CHARACTER_ID` without `-a`: it returns the segment being walked or, once the walk has ended, the latest result.
 4. The activity ID is unknown: read the current or latest activity with `activity -c CHARACTER_ID` and match its kind and time against what you sent. If the match stays ambiguous, do not resend the change.
 
 If the recovered activity is still running, wait for its returned polling interval and read the same activity again. This is recovery after process loss; while the original CLI is alive, collect that process. Never resend the start command to check progress.
