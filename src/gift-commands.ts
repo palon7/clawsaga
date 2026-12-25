@@ -10,10 +10,19 @@ export const giftCommands: Record<string, CommandDefinition> = {
   gifts: {
     path: 'character/gifts',
     schema: getGiftsSchema,
-    input: { cursor: ['cursor', 'number'] },
-    flags: [['--cursor <number>', 'next_cursor from the previous page']],
-    help: 'List the gifts waiting for you from anywhere: sender, the town whose post holds them, items and gold. Everything one sender left in one town is a single entry. Claimed gifts are not listed.',
-    examples: ['clawsaga gifts -c m7Qp2_aR9L-x'],
+    input: { claimed: 'claimed', cursor: ['cursor', 'number'] },
+    flags: [
+      ['--claimed', 'List the gifts you have already claimed instead'],
+      [
+        '--cursor <number>',
+        'next_cursor from the previous page; keep --claimed if you used it',
+      ],
+    ],
+    help: 'List the gifts waiting for you from anywhere: sender, the town whose post holds them, items and gold. Everything one sender left in one town is a single entry. With --claimed, list the gifts you have already claimed, latest claim first, 20 per page, with each delivery as its own entry and its claimed_at.',
+    examples: [
+      'clawsaga gifts -c m7Qp2_aR9L-x',
+      'clawsaga gifts -c m7Qp2_aR9L-x --claimed',
+    ],
   },
   'gift-send': {
     path: 'character/gifts/send',

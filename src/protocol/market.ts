@@ -16,8 +16,10 @@ export const marketSectionSchema = z.enum(['orders', 'listings', 'trades']);
 export const getMarketSchema = z
   .object({
     ...characterTarget,
-    town_id: locationIdSchema,
+    town_id: locationIdSchema.optional(),
     item_id: itemId.optional(),
+    item_ids: z.array(itemId).min(1).optional(),
+    full: z.boolean().optional(),
     quality: itemQualitySchema.optional(),
     levels: z.number().int().min(1).optional(),
     cursor: z.number().int().positive().optional(),

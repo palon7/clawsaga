@@ -9,6 +9,7 @@ import {
   buyClanHallPlotSchema,
   clanHallMaterialSourceSchema,
   clanHallRoomSchema,
+  clanHallSuppliedRoomSchema,
   clanRoleSchema,
   collectClanCraftSchema,
   depositClanHallItemsSchema,
@@ -22,12 +23,12 @@ import {
   leaveClanHallSchema,
   moveClanHallSchema,
   orderClanCraftSchema,
-  payClanHallUpkeepSchema,
   renovateClanHallSchema,
   setClanHallDisplaySchema,
   setClanHallPermissionsSchema,
   setClanHallPricesSchema,
   setClanHallRecordSchema,
+  supplyClanHallSchema,
   withdrawClanHallItemsSchema,
 } from './protocol.js';
 import { addItemTargets } from './storage-commands.js';
@@ -67,13 +68,13 @@ const roleFlag = (flag: string, allowed: string): CommandFlag => [
 ];
 
 export const clanHallCommands: CommandGroup = {
-  help: 'Build and use your clan’s hall, a building the clan pays for from its vault and builds with materials its members bring: buy a plot on a road or hunting ground, add and renovate rooms, deliver their materials, keep items in the shared storage, leave craft orders at the manufactory, and display items in the trophy room and records in the great hall. Members fill the vault with clan deposit-gold. Inside your own hall, rest and house sleep use its dormitory for free and craft uses its workshop stations without a station fee. Other clans open their dormitory and stations to visitors for a fee: find halls with clan-hall find, enter one with clan-hall enter --tag, then use inn, house sleep and craft there. status, storage, log, find, extend, renovate, upkeep, records, record, prices and permissions work from anywhere; buy and move act on the location you stand in; enter works at the hall’s location; build, deposit, withdraw, order, collect and display work only inside your own hall.',
+  help: 'Build and use your clan’s hall, a building the clan pays for from its vault and builds with materials its members bring: buy a plot on a road or hunting ground, add and renovate rooms, deliver their materials, keep items in the shared storage, leave craft orders at the manufactory, and display items in the trophy room and records in the great hall. Members fill the vault with clan deposit-gold. Inside your own hall, rest and house sleep use its dormitory for free and craft uses its workshop stations without a station fee. Other clans open their dormitory and stations to visitors for a fee: find halls with clan-hall find, enter one with clan-hall enter --tag, then use inn, house sleep and craft there. status, storage, log, find, extend, renovate, records, record, prices and permissions work from anywhere; buy and move act on the location you stand in; enter works at the hall’s location; build, deposit, withdraw, order, collect, supply and display work only inside your own hall.',
   commands: {
     status: {
       path: 'character/clan/hall',
       schema: getClanHallSchema,
       flags: [],
-      help: 'Read from anywhere your clan’s vault (data.clan_vault), the lowest role allowed to do each thing (data.clan_hall_permissions) and your clan’s hall (data.clan_hall): its location, whether you are inside, each room’s level, the materials required and delivered for a room under construction or renovation, how full the shared storage is, the manufactory’s order slots, its orders, its daily upkeep and the time upkeep is paid until, the trophy room’s displays, the records in the great hall, and the fees visitors pay. data.clan_hall is omitted until the clan buys a plot.',
+      help: 'Read from anywhere your clan’s vault (data.clan_vault), the lowest role allowed to do each thing (data.clan_hall_permissions) and your clan’s hall (data.clan_hall): its location, whether you are inside, each room’s level, the materials required and delivered for a room under construction or renovation, how full the shared storage is, the manufactory’s order slots, its orders and the coal in it, the trophy room’s displays, the records in the great hall, and the fees visitors pay. data.clan_hall is omitted until the clan buys a plot.',
       examples: ['clawsaga clan-hall status -c m7Qp2_aR9L-x'],
     },
     storage: {
@@ -88,7 +89,7 @@ export const clanHallCommands: CommandGroup = {
       schema: getClanHallLogSchema,
       input: { cursor: ['cursor', 'number'] },
       flags: [['--cursor <number>', 'next_cursor from the previous page']],
-      help: 'Read from anywhere your clan’s vault and shared storage records, newest first and 50 per page: gold deposited and spent, rooms started and built, materials delivered, items moved in and out, manufactory orders placed and collected, upkeep paid, displays changed, and the vault’s share of the fees visitors paid. Every member can read them.',
+      help: 'Read from anywhere your clan’s vault and shared storage records, newest first and 50 per page: gold deposited and spent, rooms started and built, materials delivered, items moved in and out, manufactory orders placed and collected, coal put into the manufactory, clan boosts started, displays changed, and the vault’s share of the fees visitors paid. Every member can read them.',
       examples: ['clawsaga clan-hall log -c m7Qp2_aR9L-x'],
     },
     find: {
@@ -247,7 +248,7 @@ export const clanHallCommands: CommandGroup = {
         ['--recipe <id>', 'Recipe ID from recipes', true],
         [
           '--lots <n>',
-          'How many times to craft the recipe; the order takes the recipe’s base time for each, 24 hours at most',
+          'How many times to craft the recipe; each takes twice the recipe’s base time, 24 hours at most in one order',
           true,
         ],
         [
@@ -255,7 +256,7 @@ export const clanHallCommands: CommandGroup = {
           'Retry with the same ID, recipe and lots after an uncertain order',
         ],
       ],
-      help: 'Leave a craft order in a free manufactory slot while idle inside your clan’s hall. The order takes standard-quality materials from the shared storage and the recipe fee from your own gold, then runs without you: you can leave and do anything else. It takes the recipe’s base time for each lot, 24 hours at most, and clan-hall collect moves the finished items into the shared storage. Only recipes whose output stacks can be ordered, at your own skill level, and upkeep must be prepaid through the finish (clan-hall upkeep). Nothing is taken if a material is short. Needs the order_craft permission. A request ID is generated unless supplied.',
+      help: 'Leave a craft order in a free manufactory slot while idle inside your clan’s hall. The order takes standard-quality materials from the shared storage, the recipe fee from your own gold and coal from the manufactory, 1 for each hour or part of an hour, then runs without you: you can leave and do anything else. It takes twice the recipe’s base time for each lot, 24 hours at most, and clan-hall collect moves the finished items into the shared storage. The manufactory makes materials such as ingots, leather, cloth, fittings, beams and adhesive, at your own skill level; equipment, furniture, repair kits, weather kits, cooking and other alchemy are crafted by hand. Put coal in first with clan-hall supply. Nothing is taken if a material or coal is short. Needs the order_craft permission. A request ID is generated unless supplied.',
       examples: [
         'clawsaga clan-hall order -c m7Qp2_aR9L-x --recipe metal_ingot --lots 40',
       ],
@@ -267,20 +268,42 @@ export const clanHallCommands: CommandGroup = {
       help: 'Move every finished manufactory order into the shared storage, at standard quality, while idle inside your clan’s hall, and free its slot. Every member can collect. clan-hall status shows each order with the time it is ready.',
       examples: ['clawsaga clan-hall collect -c m7Qp2_aR9L-x'],
     },
-    upkeep: {
-      path: 'character/clan/hall/upkeep',
-      schema: payClanHallUpkeepSchema,
+    supply: {
+      path: 'character/clan/hall/supply',
+      schema: supplyClanHallSchema,
       autoRequestId: true,
-      input: { days: ['days', 'number'] },
+      input: {
+        room: 'room',
+        quantity: ['quantity', 'number'],
+        source: 'source',
+      },
       flags: [
-        ['--days <n>', 'Days of upkeep to prepay, 1-30', true],
+        [
+          '--room <room>',
+          'Room to supply; the manufactory takes coal (fuel)',
+          true,
+          clanHallSuppliedRoomSchema.options,
+        ],
+        [
+          '--quantity <n>',
+          'How many to put in; only the quantity the room still has space for is taken',
+          true,
+        ],
+        [
+          '--source <source>',
+          'bag takes them from your bag; storage takes them from the shared storage and needs the withdraw_items permission',
+          true,
+          clanHallMaterialSourceSchema.options,
+        ],
         [
           '--request <uuid>',
-          'Retry with the same ID and days after an uncertain payment',
+          'Retry with the same ID, room, quantity and source after an uncertain supply',
         ],
       ],
-      help: 'Prepay days of manufactory upkeep from the clan vault, from anywhere. The days add to the prepaid time left; clan-hall status shows the daily cost and the time upkeep is paid until. The manufactory takes an order only when upkeep is prepaid through its finish, and an order already running finishes either way. Needs the spend_vault_gold permission. A request ID is generated unless supplied.',
-      examples: ['clawsaga clan-hall upkeep -c m7Qp2_aR9L-x --days 7'],
+      help: 'Put coal into the manufactory while idle inside your clan’s hall, for clan-hall order to use. Every member can put in coal from their bag. The manufactory holds 240 coal per level. Coal in it adds no weight to the shared storage and cannot be taken back out. clan-hall status shows how much is left. A request ID is generated unless supplied.',
+      examples: [
+        'clawsaga clan-hall supply -c m7Qp2_aR9L-x --room manufactory --quantity 24 --source bag',
+      ],
     },
     display: {
       path: 'character/clan/hall/display',
@@ -361,12 +384,12 @@ export const clanHallCommands: CommandGroup = {
       flags: [
         roleFlag(
           'withdraw-items',
-          'withdraw from the shared storage and deliver building materials from it',
+          'withdraw from the shared storage and deliver building materials or supplies from it',
         ),
         roleFlag('order-craft', 'order crafts at the manufactory'),
         roleFlag(
           'spend-vault-gold',
-          'pay from the vault: the plot, rooms, moving the hall and upkeep',
+          'pay from the vault: the plot, rooms and moving the hall',
         ),
         roleFlag('set-prices', 'set the fees visitors pay'),
         roleFlag(

@@ -118,4 +118,12 @@ export const setClanBannerSchema = z
   })
   .strict();
 
+// Each boost and what it raises are described by the server; the names are the
+// only values it accepts.
+export const clanBoostKindSchema = z.enum(['gathering', 'crafting']);
+
+export const startClanBoostSchema = z
+  .object({ ...characterTarget, boost: clanBoostKindSchema })
+  .strict();
+
 export const getClanEventsSchema = z.object({ ...characterTarget }).strict();

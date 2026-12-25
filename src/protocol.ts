@@ -17,3 +17,4 @@ export * from './protocol/dungeon.js';
 export * from './protocol/party.js';
 export * from './protocol/clan.js';
 export * from './protocol/clan-hall.js';
+export * from './protocol/friend.js';

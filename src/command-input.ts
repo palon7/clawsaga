@@ -15,6 +15,8 @@ export const optionsSchema = z.object({
   to: z.string().optional(),
   full: z.boolean().optional(),
   people: z.boolean().optional(),
+  online: z.boolean().optional(),
+  here: z.boolean().optional(),
   weather: z.boolean().optional(),
   activity: z.string().optional(),
   input: z.string().optional(),
@@ -45,6 +47,8 @@ export const optionsSchema = z.object({
   quest: z.string().optional(),
   journal: z.string().optional(),
   article: z.string().optional(),
+  author: z.string().optional(),
+  entry: z.string().optional(),
   // `guide --query` takes several words without quotes; the others take one value.
   query: z
     .union([
@@ -55,6 +59,7 @@ export const optionsSchema = z.object({
   with: z.string().optional(),
   unreadOnly: z.boolean().optional(),
   activeOnly: z.boolean().optional(),
+  claimed: z.boolean().optional(),
   limit: z.string().optional(),
   before: z.string().optional(),
   beforeThread: z.string().optional(),
@@ -84,6 +89,7 @@ export const optionsSchema = z.object({
   dormitoryFee: z.string().optional(),
   text: z.string().optional(),
   items: z.string().optional(),
+  itemIds: z.string().optional(),
   gold: z.string().optional(),
   quality: z.string().optional(),
   allowQuality: z.string().optional(),
@@ -119,6 +125,7 @@ export const optionsSchema = z.object({
   remove: z.string().optional(),
   disband: z.boolean().optional(),
   tag: z.string().optional(),
+  boost: z.string().optional(),
   member: z.string().optional(),
   role: z.string().optional(),
   withdrawItems: z.string().optional(),
@@ -127,10 +134,10 @@ export const optionsSchema = z.object({
   setPrices: z.string().optional(),
   editDisplaysAndRecords: z.string().optional(),
   lots: z.string().optional(),
-  days: z.string().optional(),
   tail: z.string().optional(),
   attempt: z.string().optional(),
   for: z.string().optional(),
+  new: z.boolean().optional(),
 });
 
 export type Values = z.infer<typeof optionsSchema>;

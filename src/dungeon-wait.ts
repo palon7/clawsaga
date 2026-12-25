@@ -96,7 +96,8 @@ function waitNote(kind: WaitKind, runNumber: number, step: number) {
 
 /**
  * Reads the run until `settled` accepts it with the response that read it, the
- * run ends or a read fails, and returns that response. `from` is returned at
+ * run ends or a read fails, and returns that response. A party member can bring
+ * this character into a new run between two reads, which also ends the wait. `from` is returned at
  * once when it already settles.
  */
 async function waitForRun(
@@ -126,7 +127,11 @@ async function waitForRun(
     );
 
     now = runOf(response);
-  } while (response.ok && now && !settled(now, start, response));
+  } while (
+    response.ok &&
+    now?.run.number === start.run.number &&
+    !settled(now, start, response)
+  );
 
   return response;
 }

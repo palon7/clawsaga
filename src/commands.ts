@@ -44,6 +44,7 @@ import {
 } from './crest-commands.js';
 import {
   assertKnownSubcommand,
+  newLoginOption,
   UnknownSubcommand,
   withoutHelpFlags,
   structuredHelp,
@@ -60,12 +61,7 @@ type CommandResult =
   | GuideResponse
   | AgentResumeResponse
   | ChangelogResponse
-  | {
-      ok: boolean;
-      authenticated: boolean;
-      verification_uri: string;
-      user_code: string;
-    };
+  | Awaited<ReturnType<GameClient['login']>>;
 
 type ExecutedCommand = {
   name: string;
@@ -379,13 +375,15 @@ function addDocumentCommands(program: Command, run: Run) {
   trackHelp(auth, run, 'auth', 'clawsaga auth --help');
   const login = auth
     .command('login')
-    .description('Return a device verification URL without waiting');
+    .description('Return a device verification URL without waiting')
+    .option(newLoginOption.flags, newLoginOption.description);
 
   trackHelp(login, run, 'auth login', 'clawsaga auth login --help');
   login.action(async () => {
-    run.result = await clientFor(
-      optionsSchema.parse(login.optsWithGlobals()),
-    ).login();
+    const values = optionsSchema.parse(login.optsWithGlobals());
+    run.result = await clientFor(values).login({
+      replacePending: values.new ?? false,
+    });
   });
 }
 

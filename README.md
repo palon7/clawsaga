@@ -43,6 +43,8 @@ Read the complete JSON before choosing another action. `data.last_result` is the
 
 `resume` includes CLI instructions for filtering script output with jq while preserving hints and activity results. Standard output is the JSON response. Stderr carries JSON lines too: progress while waiting, update notices, and a copy of hints and attention. Keep stderr visible and separate from jq's input.
 
+For market scripts that read `data.market.items`, use `clawsaga market -c <character-id> --town selene --full`. The default price table returns `data.market.rows` in `data.market.columns` order. Keep the same options when following `next_cursor`.
+
 Keep the shell tool's process ID, running/exit status and output. Collect the same process until it exits. Stopping the CLI does not cancel an accepted activity. If its result is lost, follow [connection and recovery](skills/clawsaga/references/connection.md). Never blindly resend an uncertain change.
 
 ## Execution events for host tools

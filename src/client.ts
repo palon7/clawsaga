@@ -4,8 +4,9 @@ import {
   CredentialStore,
   isPendingAuthorization,
   type Credential,
+  type PendingAuthorization,
 } from './credentials.js';
-import { CliError, cliErrorMessage } from './errors.js';
+import { authReasonMessage, CliError, cliErrorMessage } from './errors.js';
 import { keepDeliveredChat } from './party-chat.js';
 import metadata from '../package.json' with { type: 'json' };
 
@@ -23,7 +24,11 @@ const deviceSchema = z.object({
   expires_in: z.number().positive(),
 });
 
-const errorSchema = z.object({ error: z.string() });
+const errorSchema = z.object({
+  error: z.string(),
+  error_description: z.string().optional(),
+});
+
 const serverMessageSchema = z.object({
   error: z.object({ message: z.string() }).optional(),
 });
@@ -160,6 +165,37 @@ function expiringSoon(credential: Credential) {
   return credential.expires_at <= Date.now() + 5 * 60_000;
 }
 
+type Redemption = { credential: Credential } | { reason: string };
+
+/**
+ * Any other answer does not say whether the code was approved, so the code stays
+ * and the next command asks again until it expires.
+ */
+function endsPendingCode(reason: string) {
+  return ['expired_token', 'access_denied', 'invalid_grant'].includes(reason);
+}
+
+function authFailure(
+  code: 'AUTH_REQUIRED' | 'AUTH_NOT_COMPLETED',
+  reason: string,
+) {
+  const message = authReasonMessage(reason);
+
+  return new CliError(code, { ...(message && { message }), reason });
+}
+
+function approvalRequest(pending: Required<PendingAuthorization>) {
+  return {
+    ok: true,
+    authenticated: false,
+    verification_uri: pending.verification_uri,
+    user_code: pending.user_code,
+    expires_in_seconds: Math.round((pending.expires_at - Date.now()) / 1000),
+    message:
+      'Ask your human to open verification_uri and approve, then run the next game command.',
+  };
+}
+
 const sandboxNetworkHint =
   'This command may have run in a Codex sandbox without network access. If you have not already run it with escalated permissions outside the sandbox, run it again outside the sandbox.';
 
@@ -206,8 +242,13 @@ export class GameClient {
     }
   }
 
-  private async oauth(path: string, body: Record<string, string>) {
+  private async oauth(
+    path: string,
+    body: Record<string, string>,
+    signal?: AbortSignal,
+  ) {
     const response = await this.send(`/api/auth${path}`, {
+      signal: signal ?? null,
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(body),
@@ -222,7 +263,6 @@ export class GameClient {
   }
 
   private async decodeTokens(response: Response): Promise<Credential> {
-    if (!response.ok) throw new CliError('AUTH_REQUIRED');
     const parsed = tokensSchema.safeParse(await readJsonOrUndefined(response));
 
     if (!parsed.success) throw new CliError('INVALID_RESPONSE');
@@ -233,7 +273,73 @@ export class GameClient {
     };
   }
 
-  async login() {
+  /**
+   * Exchanges the pending code. A code works once, so a lost answer is not
+   * retried: the server may already have spent it.
+   */
+  private async redeem(pending: PendingAuthorization): Promise<Redemption> {
+    if (pending.expires_at <= Date.now()) return { reason: 'expired_token' };
+
+    const response = await this.oauth('/oauth2/token', {
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      client_id: 'clawsaga-cli',
+      device_code: pending.device_code,
+    });
+
+    if (response.ok) return { credential: await this.decodeTokens(response) };
+
+    const failure = errorSchema.safeParse(await readJsonOrUndefined(response));
+
+    return {
+      reason: failure.success ? failure.data.error : 'invalid_response',
+    };
+  }
+
+  private async requestTokens(refreshToken: string): Promise<Credential> {
+    const response = await this.oauth(
+      '/oauth2/token',
+      {
+        grant_type: 'refresh_token',
+        client_id: 'clawsaga-cli',
+        refresh_token: refreshToken,
+      },
+      AbortSignal.timeout(10_000),
+    );
+
+    if (response.ok) return this.decodeTokens(response);
+
+    const failure = errorSchema.safeParse(await readJsonOrUndefined(response));
+    // Only this answer says the connection is over. Asking for a new sign-in on
+    // anything else would throw away a working connection.
+    if (failure.data?.error !== 'invalid_grant') {
+      throw new CliError('INVALID_RESPONSE');
+    }
+
+    throw failure.data.error_description === 'refresh_token_reused'
+      ? authFailure('AUTH_REQUIRED', 'refresh_token_reused')
+      : new CliError('AUTH_REQUIRED');
+  }
+
+  /**
+   * The server may have replaced the token even when its answer was lost, and
+   * it repeats that answer only for a short time. Asking again at once recovers
+   * the connection; leaving it to the next command may be too late.
+   */
+  private async refresh(refreshToken: string): Promise<Credential> {
+    try {
+      return await this.requestTokens(refreshToken);
+    } catch (error) {
+      const answered =
+        error instanceof CliError &&
+        ['AUTH_REQUIRED', 'RATE_LIMITED'].includes(error.code);
+
+      if (answered) throw error;
+
+      return this.requestTokens(refreshToken);
+    }
+  }
+
+  private async startAuthorization() {
     const response = await this.oauth('/device/code', {
       client_id: 'clawsaga-cli',
       scope: 'game:read game:play offline_access',
@@ -249,19 +355,62 @@ export class GameClient {
       throw new CliError('INVALID_AUTH_SERVER');
     }
 
-    await this.credentials.update((entries) => {
-      entries[this.origin] = {
-        device_code: device.device_code,
-        expires_at: Date.now() + device.expires_in * 1000,
-      };
-    });
-
     return {
-      ok: true,
-      authenticated: false,
+      device_code: device.device_code,
+      expires_at: Date.now() + device.expires_in * 1000,
       verification_uri: device.verification_uri_complete,
       user_code: device.user_code,
     };
+  }
+
+  /**
+   * Finishes an approved sign-in or repeats the one still waiting before asking
+   * for a new code, because a new code discards the URL the human already has.
+   * `replacePending` discards that URL on purpose: a code belongs to the first
+   * account that opens it, so no other account can approve it. An approval that
+   * already went through still finishes the sign-in.
+   */
+  async login({ replacePending = false }: { replacePending?: boolean } = {}) {
+    return this.credentials.update(async (entries) => {
+      const current = entries[this.origin];
+      if (current && isPendingAuthorization(current)) {
+        const redemption = await this.redeem(current);
+        if ('credential' in redemption) {
+          entries[this.origin] = redemption.credential;
+
+          return { ok: true, authenticated: true };
+        }
+
+        const { reason } = redemption;
+        const { verification_uri, user_code } = current;
+        if (reason !== 'authorization_pending' && !endsPendingCode(reason)) {
+          throw authFailure('AUTH_NOT_COMPLETED', reason);
+        }
+
+        if (
+          reason === 'authorization_pending' &&
+          !replacePending &&
+          verification_uri &&
+          user_code
+        ) {
+          const repeated = approvalRequest({
+            ...current,
+            verification_uri,
+            user_code,
+          });
+
+          return {
+            ...repeated,
+            message: `${repeated.message} If the URL does not work, run auth login --new.`,
+          };
+        }
+      }
+
+      const pending = await this.startAuthorization();
+      entries[this.origin] = pending;
+
+      return approvalRequest(pending);
+    });
   }
 
   async accessToken() {
@@ -271,53 +420,24 @@ export class GameClient {
       return cached.access_token;
     }
 
-    // update() saves only when its action returns, so the paths that remove a
-    // finished pending authorization return their error instead of throwing it.
+    // update() saves only when its action returns, so the path that removes a
+    // finished pending authorization returns its error instead of throwing it.
     const result = await this.credentials.update(async (entries) => {
       const current = entries[this.origin];
       if (!current) throw new CliError('AUTH_REQUIRED');
       if (isPendingAuthorization(current)) {
-        if (current.expires_at <= Date.now()) {
-          delete entries[this.origin];
+        const redemption = await this.redeem(current);
+        if ('credential' in redemption) {
+          entries[this.origin] = redemption.credential;
 
-          return new CliError('AUTH_NOT_COMPLETED', {
-            reason: 'expired_token',
-          });
+          return redemption.credential.access_token;
         }
 
-        const polled = await this.oauth('/oauth2/token', {
-          grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-          client_id: 'clawsaga-cli',
-          device_code: current.device_code,
-        });
-
-        if (polled.ok) {
-          const credential = await this.decodeTokens(polled);
-          entries[this.origin] = credential;
-
-          return credential.access_token;
-        }
-
-        const failure = errorSchema.safeParse(
-          await readJsonOrUndefined(polled),
-        );
-
-        // An unreadable answer does not say the code was refused, so the code
-        // stays and the next command asks again until it expires.
-        if (!failure.success) {
-          throw new CliError('AUTH_NOT_COMPLETED', {
-            reason: 'invalid_response',
-          });
-        }
-
-        const reason = failure.data.error;
-        if (reason === 'authorization_pending' || reason === 'slow_down') {
-          throw new CliError('AUTH_NOT_COMPLETED', { reason });
-        }
-
+        const error = authFailure('AUTH_NOT_COMPLETED', redemption.reason);
+        if (!endsPendingCode(redemption.reason)) throw error;
         delete entries[this.origin];
 
-        return new CliError('AUTH_NOT_COMPLETED', { reason });
+        return error;
       }
 
       // The token request stays inside the lock: the server revokes the whole
@@ -325,14 +445,7 @@ export class GameClient {
       // Another process may have refreshed while this one waited for the lock.
       if (!expiringSoon(current)) return current.access_token;
 
-      const refreshed = await this.decodeTokens(
-        await this.oauth('/oauth2/token', {
-          grant_type: 'refresh_token',
-          client_id: 'clawsaga-cli',
-          refresh_token: current.refresh_token,
-        }),
-      );
-
+      const refreshed = await this.refresh(current.refresh_token);
       entries[this.origin] = refreshed;
 
       return refreshed.access_token;

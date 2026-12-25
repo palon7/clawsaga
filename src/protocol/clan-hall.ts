@@ -113,7 +113,7 @@ export const setClanHallPricesSchema = z
   })
   .strict();
 
-// The server also limits an order to 24 hours of the recipe's base time.
+// The server also limits an order to 24 hours.
 export const orderClanCraftSchema = z
   .object({
     ...characterTarget,
@@ -125,12 +125,15 @@ export const orderClanCraftSchema = z
 
 export const collectClanCraftSchema = getClanHallSchema;
 
-// The server also limits the days to 30.
-export const payClanHallUpkeepSchema = z
+export const clanHallSuppliedRoomSchema = z.enum(['manufactory']);
+
+export const supplyClanHallSchema = z
   .object({
     ...characterTarget,
     request_id: uuidSchema,
-    days: z.number().int().min(1),
+    room: clanHallSuppliedRoomSchema,
+    quantity: z.number().int().min(1),
+    source: clanHallMaterialSourceSchema,
   })
   .strict();
 

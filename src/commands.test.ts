@@ -57,6 +57,8 @@ it('uses one selected origin for authorization and game commands, with explicit 
       authenticated: false,
       verification_uri: `${this.origin}/oauth/device?user_code=ABCD1234`,
       user_code: 'ABCD1234',
+      expires_in_seconds: 1800,
+      message: '',
     });
   });
   vi.spyOn(GameClient.prototype, 'invoke').mockImplementation(function (
@@ -265,7 +267,7 @@ it('points feature command and group help at the matching guide topic', async ()
     [['party', '--help'], 'clawsaga guide --topic dungeons'],
     [['dungeon', 'enter', '--help'], 'clawsaga guide --topic dungeons'],
     [['market-sell', '--help'], 'clawsaga guide --topic storage-markets'],
-    [['repair', '--help'], 'clawsaga guide --topic crafting-equipment'],
+    [['repair', '--help'], 'clawsaga guide --topic durability-repair'],
     [['tactics-set', '--help'], 'clawsaga guide --topic tactics'],
     [['characters', '--help'], undefined],
   ];
@@ -421,30 +423,6 @@ it('maps stack and individual discard flags', async () => {
   });
 });
 
-it('sends a value outside the documented enum to the server instead of rejecting it locally', async () => {
-  const invoke = stubInvoke(initial);
-
-  await execute(
-    [
-      'fight',
-      '-c',
-      'Aster0000000',
-      '--enemy',
-      'wolf',
-      '--preset',
-      'reckless',
-      '--no-wait',
-    ],
-    vi.fn(),
-  );
-
-  expect(invoke).toHaveBeenCalledWith('character/combat/start', {
-    character_id: 'Aster0000000',
-    enemy_id: 'wolf',
-    preset: 'reckless',
-  });
-});
-
 it('returns the parser reason and command-specific help without sending a request', async () => {
   const invoke = vi.spyOn(GameClient.prototype, 'invoke');
   for (const [args, reason, usage] of [
@@ -565,21 +543,6 @@ it('adds the character and locale flags to a JSON body, which leaves them out of
 
   expect(schema.input_schema.properties).not.toHaveProperty('character_id');
   expect(schema.input_schema.properties).not.toHaveProperty('locale');
-});
-
-it('rejects the removed paid-mode flags without sending requests', async () => {
-  const invoke = stubInvoke(initial);
-
-  for (const args of [
-    ['rest', '-c', 'Traveler0000', '--inn'],
-    ['travel', '-c', 'Traveler0000', '--to', 'dolgan', '--carriage'],
-  ]) {
-    await expect(execute(args, vi.fn())).rejects.toMatchObject({
-      code: 'INVALID_ARGUMENTS',
-    });
-  }
-
-  expect(invoke).not.toHaveBeenCalled();
 });
 
 it('accepts a shared offer or a fixed quest and requires exactly one source', async () => {

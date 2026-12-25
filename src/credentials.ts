@@ -25,6 +25,9 @@ export type Credential = z.infer<typeof credentialSchema>;
 export const pendingAuthorizationSchema = z.object({
   device_code: z.string(),
   expires_at: z.number(),
+  // Shown again by a repeated login. Older CLIs saved neither.
+  verification_uri: z.string().optional(),
+  user_code: z.string().optional(),
 });
 
 export type PendingAuthorization = z.infer<typeof pendingAuthorizationSchema>;
@@ -92,8 +95,9 @@ export class CredentialStore {
         // A SIGKILLed holder's lock only becomes stealable once it goes stale,
         // so the waiting side must outlast `stale` rather than expire with it.
         retries: { retries: 150, factor: 1, minTimeout: 500, maxTimeout: 500 },
-        // Longer than a held lock ever legitimately lasts: a 30-second token
-        // request and the save that follows it.
+        // A live holder refreshes the lock every 30 seconds, so only a killed
+        // one goes stale. The server repeats a lost refresh answer for 120
+        // seconds, which must stay longer than a request plus this wait.
         stale: 60_000,
       });
 

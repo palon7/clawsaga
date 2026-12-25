@@ -29,6 +29,7 @@ function response(
 /** A run response: 10 seconds to the next tick while fighting, 5 while preparing. */
 function inRun(
   run: {
+    number?: number;
     step: number;
     phase?: string;
     room?: string;
@@ -344,6 +345,16 @@ it('with ready --wait, returns once the party prepares again after its step', as
     statusRead,
     statusRead,
   ]);
+});
+
+it('with ready --wait, returns when a party member brought you into a new run', async () => {
+  const next = inRun({ number: 13, step: 0 });
+  const invoke = stubResponses(inRun({ step: 8, phase: 'fighting' }), next);
+
+  expect(
+    await execute(['dungeon', 'ready', '-c', character, '--wait'], vi.fn()),
+  ).toMatchObject({ data: next.data });
+  expect(invoke).toHaveBeenCalledTimes(2);
 });
 
 it('with ready --wait, returns once you can advance', async () => {

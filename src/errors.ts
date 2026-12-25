@@ -12,7 +12,7 @@ const cliErrorMessages: Record<string, string> = {
     'Could not update the CLI. Stop here and try again after waiting a while.',
   INVALID_RESPONSE: 'The server returned a response this CLI could not read.',
   AUTH_START_FAILED: 'Could not start authorization. Try again later.',
-  AUTH_NOT_COMPLETED: 'Authorization was not completed.',
+  AUTH_NOT_COMPLETED: 'Could not confirm the sign-in. Try again later.',
   CREDENTIAL_STORAGE_FAILED:
     'Could not read or save ~/.clawsaga/credentials.json. Check the file and its directory permissions.',
   INVALID_SERVER: 'The server origin is invalid.',
@@ -23,6 +23,24 @@ const cliErrorMessages: Record<string, string> = {
   FILE_WRITE_FAILED: 'Could not write the file to disk.',
   CLIENT_ERROR: 'An unexpected client error occurred.',
 };
+
+const authReasonMessages: Record<string, string> = {
+  authorization_pending:
+    'Your human has not approved the sign-in URL yet. Try again after they approve.',
+  // The server answers this before it looks at the approval.
+  slow_down: 'Checked again too soon. Try again in a few seconds.',
+  expired_token: 'The sign-in URL expired. Run auth login for a new one.',
+  access_denied:
+    'Your human cancelled the sign-in. Run auth login only if they want to connect.',
+  invalid_grant:
+    'The sign-in URL is no longer valid. Run auth login for a new one.',
+  refresh_token_reused:
+    'The connection ended because an old token was used, as happens when ~/.clawsaga is restored or copied. Run auth login to connect again.',
+};
+
+export function authReasonMessage(reason: string) {
+  return authReasonMessages[reason];
+}
 
 export function cliErrorMessage(code: string) {
   return cliErrorMessages[code] ?? 'The command failed.';

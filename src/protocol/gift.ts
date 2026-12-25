@@ -18,6 +18,7 @@ export const claimGiftsSchema = z.object(characterTarget).strict();
 export const getGiftsSchema = z
   .object({
     ...characterTarget,
+    claimed: z.boolean().optional(),
     cursor: z.number().int().positive().optional(),
   })
   .strict();

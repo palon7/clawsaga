@@ -10,26 +10,34 @@ import { deliversPartyChat } from './party-chat.js';
 // reads that find nothing change nothing.
 
 /** How long `chat --wait` reads before it returns the empty page. */
-const waitLimitSeconds = 300;
+const waitLimitMs = 300_000;
 
 const chatPageSchema = z.looseObject({
   chat: z.looseObject({ messages: z.array(z.unknown()) }),
 });
 
+const broughtIntoRunSchema = z.looseObject({
+  attention: z.looseObject({
+    party_run: z.looseObject({ status: z.literal('brought_you_in') }),
+  }),
+});
+
 /**
- * The wait ends with messages on the page, or with party messages delivered
- * in attention while waiting on the location channel.
+ * The wait ends with messages on the page, with party messages delivered in
+ * attention while waiting on the location channel, or once a party member has
+ * brought this character into a dungeon run, whose members now wait for it.
  */
-function hasNewMessages(response: AgentGameResponse) {
+function endsWait(response: AgentGameResponse) {
   const page = chatPageSchema.safeParse(response.data);
 
   return (
     (page.success && page.data.chat.messages.length > 0) ||
-    deliversPartyChat(response)
+    deliversPartyChat(response) ||
+    broughtIntoRunSchema.safeParse(response).success
   );
 }
 
-/** `chat`: with --wait, reads until a new message from others arrives or 5 minutes pass. */
+/** `chat`: with --wait, reads until `endsWait` accepts a page or 5 minutes pass. */
 export async function sendChat(context: SendContext) {
   const { client, path, input, notify } = context;
   if (input.new_only === true && (input.before || input.after)) {
@@ -39,8 +47,9 @@ export async function sendChat(context: SendContext) {
     );
   }
 
+  const deadline = performance.now() + waitLimitMs;
   let response = await client.invoke(path, input);
-  if (input.new_only !== true || !response.ok || hasNewMessages(response)) {
+  if (input.new_only !== true || !response.ok || endsWait(response)) {
     return response;
   }
 
@@ -50,12 +59,14 @@ export async function sendChat(context: SendContext) {
       'This command is still running and prints the final JSON itself: the new messages, or an empty page after about 5 minutes. If you stop it, read chat without --wait: a message it was reading as it stopped is already marked read.',
   });
 
-  let waited = 0;
-  while (waited < waitLimitSeconds) {
-    const seconds = response.next_poll_after_seconds;
+  // The time requests take counts too: stop when the next read would start past
+  // the deadline.
+  let seconds = response.next_poll_after_seconds;
+  while (performance.now() + (seconds ?? 0) * 1000 < deadline) {
     response = await pollAfter(client, seconds, path, input, {});
-    waited += seconds ?? 0;
-    if (!response.ok || hasNewMessages(response)) break;
+    if (!response.ok || endsWait(response)) break;
+
+    seconds = response.next_poll_after_seconds;
   }
 
   return response;

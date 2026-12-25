@@ -119,7 +119,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. One cast takes about look.fishing.base_duration_seconds, and --count runs that many casts in a row. Which fish bite depends on the bait, the time of day and the weather. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
+    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. One cast takes about look.fishing.base_duration_seconds, and --count runs that many casts in a row. Which fish bite depends on the bait, the time of day and the weather. At some times or in some weather, no fish takes a given bait. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
     examples: [
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --count 5',
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --no-wait',
@@ -329,7 +329,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Choose kit or npc repair explicitly while idle at a location with the forge or repair facility. Read character --include repair_estimates; each equipment row in data.inventory carries repair_estimate.kit and repair_estimate.npc with fees, durability and required kits (null when that method cannot repair the item).',
+    help: 'Restore equipment durability while idle at a location with the repair or forge facility. Use character --include repair_estimates to compare fees, resulting durability and required kits in data.inventory[].repair_estimate.kit and .npc. Guild-issued starting equipment (issued_*) and gathering tools cannot be repaired and have no repair_estimate.',
   },
   'bag-expand': {
     path: 'character/bag/expand',

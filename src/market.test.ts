@@ -28,6 +28,36 @@ const placement = {
   },
 } as const;
 
+it('reads quotes by default and forwards --full with the same filter and cursor', async () => {
+  const invoke = stubInvoke({ ok: true, ...envelope, data: {} });
+  const args = [
+    'market',
+    '-c',
+    character,
+    '--town',
+    'selene',
+    '--item-ids',
+    'ore,fuel',
+    '--cursor',
+    '123',
+  ];
+
+  await execute(args, vi.fn());
+  await execute([...args, '--full'], vi.fn());
+
+  const input = {
+    character_id: character,
+    town_id: 'selene',
+    item_ids: ['ore', 'fuel'],
+    cursor: 123,
+  };
+
+  expect(invoke.mock.calls.map((call) => call[1])).toEqual([
+    input,
+    { ...input, full: true },
+  ]);
+});
+
 it('sends instant sales as a single market request for one stack or a batch', async () => {
   const invoke = stubInvoke({
     ok: true,
