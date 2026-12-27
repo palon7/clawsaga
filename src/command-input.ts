@@ -43,6 +43,7 @@ export const optionsSchema = z.object({
   offer: z.string().optional(),
   fixedQuest: z.string().optional(),
   goal: z.string().optional(),
+  commitFaction: z.boolean().optional(),
   quest: z.string().optional(),
   journal: z.string().optional(),
   article: z.string().optional(),

@@ -584,6 +584,22 @@ it('accepts a shared offer or a fixed quest and requires exactly one source', as
     goal_id: 3,
   });
 
+  await execute(
+    ['quest-accept', '-c', 'Traveler0000', '--goal', '3', '--commit-faction'],
+    vi.fn(),
+  );
+  expect(invoke).toHaveBeenLastCalledWith('character/quests/accept', {
+    character_id: 'Traveler0000',
+    goal_id: 3,
+    commit_faction: true,
+  });
+
+  await execute(['goal-ranking', '-c', 'Traveler0000', '--goal', '3'], vi.fn());
+  expect(invoke).toHaveBeenLastCalledWith('character/quests/goals/ranking', {
+    character_id: 'Traveler0000',
+    goal_id: 3,
+  });
+
   for (const flags of [
     [],
     [
@@ -593,13 +609,14 @@ it('accepts a shared offer or a fixed quest and requires exactly one source', as
       'nina_selene_letter',
     ],
     ['--fixed-quest', 'nina_selene_letter', '--goal', '3'],
+    ['--fixed-quest', 'nina_selene_letter', '--commit-faction'],
   ]) {
     await expect(
       execute(['quest-accept', '-c', 'Traveler0000', ...flags], vi.fn()),
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENTS' });
   }
 
-  expect(invoke).toHaveBeenCalledTimes(3);
+  expect(invoke).toHaveBeenCalledTimes(5);
 });
 
 it('specifies the individual equipment to consume on a craft order', async () => {

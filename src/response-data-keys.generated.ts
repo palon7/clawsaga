@@ -31,6 +31,7 @@ export const responseDataKeys: Record<string, readonly string[]> = {
   quests: ['quests', 'community_goals', 'raids'],
   'quest-accept': ['quest', 'community_goal', 'status', 'reputation_change'],
   'goal-deliver': ['community_goal', 'delivered', 'status'],
+  'goal-ranking': ['goal_ranking'],
   'quest-claim': [
     'quest',
     'community_goal',
@@ -323,6 +324,7 @@ export const commandByOperation: Record<string, string> = {
   get_quests: 'quests',
   accept_quest: 'quest-accept',
   deliver_goal: 'goal-deliver',
+  get_goal_ranking: 'goal-ranking',
   claim_quest: 'quest-claim',
   discard_quest: 'quest-discard',
   get_journal: 'journal',

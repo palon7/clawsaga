@@ -34,7 +34,14 @@ export const getRecipesSchema = z
   })
   .strict();
 
-export const itemKindSchema = z.enum(['equipment', 'consumable', 'material']);
+export const itemKindSchema = z.enum([
+  'equipment',
+  'consumable',
+  'material',
+  'fishing',
+  'furniture',
+  'tool',
+]);
 
 const itemFilter = {
   kind: itemKindSchema.optional(),
