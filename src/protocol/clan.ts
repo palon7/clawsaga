@@ -101,6 +101,15 @@ export const claimClanLeadershipSchema = z
   .object({ ...characterTarget })
   .strict();
 
+export const setClanNameSchema = z
+  .object({
+    ...characterTarget,
+    name: unicodeTextSchema.describe(
+      "The clan's new name: 1 to 32 characters on one line. Other clans may use the same name.",
+    ),
+  })
+  .strict();
+
 export const setClanDescriptionSchema = z
   .object({ ...characterTarget, description: unicodeTextSchema })
   .strict();

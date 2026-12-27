@@ -55,7 +55,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--to <ids>',
-        'Adjacent destination location ID, or up to 20 comma-separated location IDs to walk in order from your current location',
+        'Adjacent destination location ID, or up to 30 comma-separated location IDs to walk in order from your current location',
         true,
       ],
       [

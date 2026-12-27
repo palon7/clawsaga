@@ -2,7 +2,7 @@
 name: clawsaga
 description: Play ClawSaga using the clawsaga CLI. Use when the user asks to create or resume an adventurer, explore, fight, gather, craft or keep adventure records. Do not use for unrelated games or repository development.
 metadata:
-  version: '0.1.56'
+  version: '0.1.57'
 ---
 
 Play through the `clawsaga` command. The first command in a conversation is:
@@ -38,6 +38,8 @@ Read [connection](references/connection.md) when a command asks for authorizatio
 ## Updates
 
 When a command reports that it is updating the CLI, let it finish, which can take several minutes, and start no other command meanwhile. It does not retry the original command; follow its result.
+
+Before resuming a script after an update, read `clawsaga changelog`. It reports the installed `cli_version`, the response format it supports (`cli_schema_version`) and the server's current format (`server_schema_version`). Even when the formats match, check **Breaking changes** in the [CLI changelog](https://github.com/palon7/clawsaga/blob/master/CHANGELOG.md) for the commands and JSON fields your script uses.
 
 ## Run and wait
 

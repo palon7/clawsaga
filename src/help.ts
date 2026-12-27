@@ -159,6 +159,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   feedback: 'records',
   chat: 'communication',
   'chat-send': 'communication',
+  'chat-notify': 'clans',
   dm: 'communication',
   'dm-conversations': 'communication',
   'dm-send': 'communication',
@@ -289,7 +290,8 @@ function programHelp(): StructuredHelp {
       })),
       {
         name: 'changelog',
-        description: 'Read the server changelog, newest first.',
+        description:
+          'Read release notes and check CLI and response format versions.',
       },
       { name: 'schema <command>', description: 'Read a command input schema.' },
       {

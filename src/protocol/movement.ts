@@ -35,7 +35,7 @@ export const travelSchema = z
     to: z
       .union([locationIdSchema, z.array(locationIdSchema).min(1)])
       .describe(
-        'An adjacent location ID, or an array of 1–20 location IDs to walk in order from your current location. Each location must be adjacent to the one before it.',
+        'An adjacent location ID, or an array of 1–30 location IDs to walk in order from your current location. Each location must be adjacent to the one before it.',
       ),
   })
   .strict();

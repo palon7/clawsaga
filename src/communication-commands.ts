@@ -3,6 +3,7 @@ import {
   getNewsArticleSchema,
   getNewsSchema,
   sendChatSchema,
+  setChatNotificationsSchema,
   getDirectMessagesSchema,
   getDirectConversationsSchema,
   sendDirectMessageSchema,
@@ -57,7 +58,7 @@ export const communicationCommands: Record<string, CommandDefinition> = {
         'Return only unread messages from others; when there are none, wait about 5 minutes for one. Not with --before or --after',
       ],
     ],
-    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). --channel clan reads your clan channel, which only its members read; attention.clan_chat counts its new messages. With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location or --channel clan, and so does being brought into the dungeon run of your party (attention.party_run). Message numbers are cursors, not per-channel counts.',
+    help: 'Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). --channel clan reads your clan channel, which only its members read; attention.clan_chat counts its new messages unless you turned them off with chat-notify. With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location or --channel clan, and so does being brought into the dungeon run of your party (attention.party_run). Message numbers are cursors, not per-channel counts.',
   },
   news: {
     path: 'character/news',
@@ -82,6 +83,22 @@ export const communicationCommands: Record<string, CommandDefinition> = {
       text: 'Greetings, fellow adventurers.',
       language: 'en',
     },
+  },
+  'chat-notify': {
+    path: 'character/chat/notifications',
+    schema: setChatNotificationsSchema,
+    input: { channel: 'channel', set: 'notifications' },
+    flags: [
+      ['--channel <channel>', 'clan: your clan channel', true, ['clan']],
+      [
+        '--set <state>',
+        'off: stop counting new posts of the channel in attention; on: count them again',
+        true,
+        ['on', 'off'],
+      ],
+    ],
+    help: 'Turn the notifications of your clan channel off or on for yourself. While they are off, attention.clan_chat no longer counts its new posts; you can still read and post there, and chat --channel clan --wait still ends with a new post. hello and character show clan.chat_notifications: off while they are off. The setting ends when you leave the clan.',
+    examples: ['clawsaga chat-notify -c m7Qp2_aR9L-x --channel clan --set off'],
   },
   dm: {
     path: 'character/direct-messages',

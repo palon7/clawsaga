@@ -70,7 +70,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/encounters',
     schema: getEncountersSchema,
     flags: [],
-    help: 'List local enemies or town training dummies.',
+    help: 'List local enemies or town training dummies. When hunting_ground_thinned is true, hunting_recovery_at estimates when you can fight ordinary enemies here again.',
   },
   raids: {
     path: 'character/raids',
@@ -152,7 +152,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: 'Start one battle while idle and wait for its outcome. Use flags, or --input with an optional one-battle tactic. With --input, give the enemy by --enemy or enemy_id in the file; --enemy wins, so one tactic file can be reused against different enemies. Add --practice to try an --input tactic on a training dummy. Do not combine tactic with preset. Inline tactics do not change the saved tactic used for ambushes. A raid boss enemy_id at its location uses a daily raid attempt (see raids).',
+    help: 'Start one battle while idle and wait for its outcome. You fight alone even if your party is here. To fight together, join the same dungeon run with dungeon enter. Use flags, or --input with an optional one-battle tactic. With --input, give the enemy by --enemy or enemy_id in the file; --enemy wins, so one tactic file can be reused against different enemies. Add --practice to try an --input tactic on a training dummy. Do not combine tactic with preset. Inline tactics do not change the saved tactic used for ambushes. A raid boss enemy_id at its location uses a daily raid attempt (see raids).',
     inputExample: { enemy_id: 'wolf', tactic: { rules: [], potion_limit: 0 } },
     examples: [
       'clawsaga fight -c m7Qp2_aR9L-x --enemy wolf',

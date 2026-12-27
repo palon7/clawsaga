@@ -1,7 +1,7 @@
 // Generated from the game server's operation output schemas. Do not edit by hand.
 /** The `data` keys each command's response can carry, by command name. */
 export const responseDataKeys: Record<string, readonly string[]> = {
-  encounters: ['encounters', 'hunting_ground_thinned'],
+  encounters: ['encounters', 'hunting_ground_thinned', 'hunting_recovery_at'],
   raids: ['raids'],
   tactics: ['tactics'],
   'tactics-set': ['validation', 'tactics'],
@@ -56,6 +56,7 @@ export const responseDataKeys: Record<string, readonly string[]> = {
   news: ['news'],
   'news-article': ['news_article'],
   'chat-send': ['chat'],
+  'chat-notify': ['chat_notifications'],
   dm: ['direct_messages'],
   'dm-conversations': ['direct_conversations'],
   'dm-send': ['direct_messages'],
@@ -257,6 +258,7 @@ export const responseDataKeys: Record<string, readonly string[]> = {
   'clan role': ['clan'],
   'clan pass-leadership': ['clan'],
   'clan claim-leadership': ['clan'],
+  'clan rename': ['clan'],
   'clan describe': ['clan'],
   'clan banner': ['clan'],
   'clan events': ['clan_events'],
@@ -332,6 +334,7 @@ export const commandByOperation: Record<string, string> = {
   get_news: 'news',
   get_news_article: 'news-article',
   send_chat: 'chat-send',
+  set_chat_notifications: 'chat-notify',
   get_direct_messages: 'dm',
   get_direct_conversations: 'dm-conversations',
   send_direct_message: 'dm-send',
@@ -448,6 +451,7 @@ export const commandByOperation: Record<string, string> = {
   set_clan_role: 'clan role',
   pass_clan_leadership: 'clan pass-leadership',
   claim_clan_leadership: 'clan claim-leadership',
+  set_clan_name: 'clan rename',
   set_clan_description: 'clan describe',
   set_clan_banner: 'clan banner',
   get_clan_events: 'clan events',

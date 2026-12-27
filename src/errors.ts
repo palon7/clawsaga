@@ -7,7 +7,7 @@ const cliErrorMessages: Record<string, string> = {
   RATE_LIMITED:
     'Too many requests. Wait error.retry_after_seconds seconds before retrying.',
   UPDATE_REQUIRED:
-    'This CLI needs an update. Run clawsaga update. Check any uncertain action’s outcome before another change.',
+    'The server uses a newer response format. Run clawsaga update and read clawsaga changelog for script changes. Check any uncertain action’s outcome before another change.',
   UPDATE_FAILED:
     'Could not update the CLI. Stop here and try again after waiting a while.',
   INVALID_RESPONSE: 'The server returned a response this CLI could not read.',

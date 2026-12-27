@@ -1,6 +1,8 @@
 import type { z } from 'zod';
+import metadata from '../package.json' with { type: 'json' };
 import {
   agentResumeResponseSchema,
+  agentSchemaVersion,
   changelogResponseSchema,
   guideResponseSchema,
   type AgentResumeResponse,
@@ -49,11 +51,17 @@ export const documentCommands: readonly DocumentCommand[] = [
 
   {
     name: 'changelog',
-    description: 'Read the server changelog, newest first.',
+    description:
+      'Read release notes, newest first, with the installed CLI version and the CLI and server response format versions.',
     options: [],
     path: (values: Values) =>
       `changelog?locale=${values.contentLanguage ?? 'en'}`,
-    schema: changelogResponseSchema,
+    schema: changelogResponseSchema.transform(({ changelog, ...response }) => ({
+      ...response,
+      cli_version: metadata.version,
+      cli_schema_version: agentSchemaVersion,
+      changelog,
+    })),
     onRead: recordChangelogRead,
   },
 ];
