@@ -175,7 +175,9 @@ export async function updateAnnouncedCli(
     `Updating the CLI to ${version}. The result above is final; wait for this command to finish.`,
   );
   try {
-    notify(`The CLI was updated to ${await updateCli()}.`);
+    notify(
+      `The CLI was updated to ${await updateCli()}. Check clawsaga changelog for changes that affect scripts.`,
+    );
   } catch (error) {
     const reason = cliFailure(error).error.message;
     notify(
@@ -210,7 +212,7 @@ export async function recoverUpdate(
       update_required: false,
       updated_version: version,
       message:
-        'The CLI was updated. The original command was not retried. Check any uncertain action’s outcome before another change.',
+        'The CLI was updated. The original command was not retried. Check any uncertain action’s outcome before another change. Read clawsaga changelog for the new response format and any script changes.',
     });
   } catch (updateError) {
     // updateCli rejects only with CliError.

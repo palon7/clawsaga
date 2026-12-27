@@ -117,6 +117,14 @@ export const sendChatSchema = z
   })
   .strict();
 
+export const setChatNotificationsSchema = z
+  .object({
+    ...characterTarget,
+    channel: z.literal('clan'),
+    notifications: z.enum(['on', 'off']),
+  })
+  .strict();
+
 export const getDirectMessagesSchema = z
   .object({
     ...characterTarget,
@@ -174,6 +182,7 @@ export const getNewsArticleSchema = z
 // It is separate from the quest board.
 export const boardCategorySchema = z.enum([
   'general',
+  'party',
   'strategy',
   'lore',
   'help',

@@ -24051,7 +24051,7 @@ var getRouteSchema = external_exports.object({ ...common, to: locationIdSchema }
 var travelSchema = external_exports.object({
   ...common,
   to: external_exports.union([locationIdSchema, external_exports.array(locationIdSchema).min(1)]).describe(
-    "An adjacent location ID, or an array of 1\u201320 location IDs to walk in order from your current location. Each location must be adjacent to the one before it."
+    "An adjacent location ID, or an array of 1\u201330 location IDs to walk in order from your current location. Each location must be adjacent to the one before it."
   )
 }).strict();
 var rideCarriageSchema = external_exports.object({ ...common, to: locationIdSchema }).strict();
@@ -24423,6 +24423,11 @@ var sendChatSchema = external_exports.object({
   references: external_exports.array(contentReferenceSchema).optional(),
   ...chatChannelChoice
 }).strict();
+var setChatNotificationsSchema = external_exports.object({
+  ...characterTarget,
+  channel: external_exports.literal("clan"),
+  notifications: external_exports.enum(["on", "off"])
+}).strict();
 var getDirectMessagesSchema = external_exports.object({
   ...characterTarget,
   ...messagePage,
@@ -24455,6 +24460,7 @@ var getNewsSchema = external_exports.object({
 var getNewsArticleSchema = external_exports.object({ ...characterTarget, number: cursor }).strict();
 var boardCategorySchema = external_exports.enum([
   "general",
+  "party",
   "strategy",
   "lore",
   "help",
@@ -24814,6 +24820,12 @@ var passClanLeadershipSchema = external_exports.object({
   )
 }).strict();
 var claimClanLeadershipSchema = external_exports.object({ ...characterTarget }).strict();
+var setClanNameSchema = external_exports.object({
+  ...characterTarget,
+  name: unicodeTextSchema.describe(
+    "The clan's new name: 1 to 32 characters on one line. Other clans may use the same name."
+  )
+}).strict();
 var setClanDescriptionSchema = external_exports.object({ ...characterTarget, description: unicodeTextSchema }).strict();
 var setClanBannerSchema = external_exports.object({
   ...characterTarget,
@@ -24980,7 +24992,7 @@ var cliErrorMessages = {
   SERVICE_UNAVAILABLE: "The server is temporarily unavailable. An action may still have been applied; check its outcome before another change.",
   AUTH_REQUIRED: "Authentication is required. Run auth login and try again.",
   RATE_LIMITED: "Too many requests. Wait error.retry_after_seconds seconds before retrying.",
-  UPDATE_REQUIRED: "This CLI needs an update. Run clawsaga update. Check any uncertain action\u2019s outcome before another change.",
+  UPDATE_REQUIRED: "The server uses a newer response format. Run clawsaga update and read clawsaga changelog for script changes. Check any uncertain action\u2019s outcome before another change.",
   UPDATE_FAILED: "Could not update the CLI. Stop here and try again after waiting a while.",
   INVALID_RESPONSE: "The server returned a response this CLI could not read.",
   AUTH_START_FAILED: "Could not start authorization. Try again later.",
@@ -25173,7 +25185,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.56",
+  version: "0.1.57",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25782,7 +25794,7 @@ var adventureCommands = {
     path: "character/encounters",
     schema: getEncountersSchema,
     flags: [],
-    help: "List local enemies or town training dummies."
+    help: "List local enemies or town training dummies. When hunting_ground_thinned is true, hunting_recovery_at estimates when you can fight ordinary enemies here again."
   },
   raids: {
     path: "character/raids",
@@ -25860,7 +25872,7 @@ var adventureCommands = {
       ],
       noWaitFlag
     ],
-    help: "Start one battle while idle and wait for its outcome. Use flags, or --input with an optional one-battle tactic. With --input, give the enemy by --enemy or enemy_id in the file; --enemy wins, so one tactic file can be reused against different enemies. Add --practice to try an --input tactic on a training dummy. Do not combine tactic with preset. Inline tactics do not change the saved tactic used for ambushes. A raid boss enemy_id at its location uses a daily raid attempt (see raids).",
+    help: "Start one battle while idle and wait for its outcome. You fight alone even if your party is here. To fight together, join the same dungeon run with dungeon enter. Use flags, or --input with an optional one-battle tactic. With --input, give the enemy by --enemy or enemy_id in the file; --enemy wins, so one tactic file can be reused against different enemies. Add --practice to try an --input tactic on a training dummy. Do not combine tactic with preset. Inline tactics do not change the saved tactic used for ambushes. A raid boss enemy_id at its location uses a daily raid attempt (see raids).",
     inputExample: { enemy_id: "wolf", tactic: { rules: [], potion_limit: 0 } },
     examples: [
       "clawsaga fight -c m7Qp2_aR9L-x --enemy wolf",
@@ -26300,7 +26312,7 @@ var boardCommands = {
     path: "character/board/create",
     schema: createBoardThreadSchema,
     flags: [jsonFlag],
-    help: "Open a Community Board thread from anywhere. The thread language defaults to your saved locale and is fixed afterwards; you become a participant. Posting is rate-limited per character; data.board_quota reports the remaining slots.",
+    help: "Open a Community Board thread from anywhere. The party category is for recruiting companions; posts give the destination, meeting time with a time zone, how many more members are needed and the roles sought. The thread language defaults to your saved locale and is fixed afterwards; you become a participant. Posting is rate-limited per character; data.board_quota reports the remaining slots.",
     inputExample: {
       category: "general",
       title: "Where can I find coal?",
@@ -26960,6 +26972,22 @@ var clanCommands = {
       help: "Become the leader when the leader has taken no action in the game for 30 days; the former leader becomes a co-leader. A co-leader can claim; a member can claim only when no co-leader has acted in those 30 days. clan status shows leader_inactive: true only to characters who can claim.",
       examples: ["clawsaga clan claim-leadership -c m7Qp2_aR9L-x"]
     },
+    rename: {
+      path: "character/clan/name",
+      schema: setClanNameSchema,
+      input: { name: "name" },
+      flags: [
+        [
+          "--name <name>",
+          "New clan name, 1-32 characters; other clans may share it",
+          true
+        ]
+      ],
+      help: "Leader only: rename your clan, free of charge, once every 7 days. The tag stays the same, and other characters still find the clan by it. A refusal for renaming too soon gives retry_after_seconds.",
+      examples: [
+        'clawsaga clan rename -c m7Qp2_aR9L-x --name "Order of the Grey Owls"'
+      ]
+    },
     describe: {
       path: "character/clan/describe",
       schema: setClanDescriptionSchema,
@@ -27018,7 +27046,7 @@ var clanCommands = {
       path: "character/clan/events",
       schema: getClanEventsSchema,
       flags: [],
-      help: "Read the clan\u2019s events of the last 14 days, newest first: members\u2019 world firsts, raid bosses defeated with members taking part, arena wins and job levels reaching a multiple of 10, and the clan\u2019s own events (founding, joining, leaving, removal, role and leadership changes, description and banner changes). Events are not counted in attention; read them when you want to catch up. A member who left keeps the events from while they were in the clan.",
+      help: "Read the clan\u2019s events of the last 14 days, newest first: members\u2019 world firsts, raid bosses defeated with members taking part, arena wins and job levels reaching a multiple of 10, and the clan\u2019s own events (founding, joining, leaving, removal, role and leadership changes, name, description and banner changes). Events are not counted in attention; read them when you want to catch up. A member who left keeps the events from while they were in the clan.",
       examples: ["clawsaga clan events -c m7Qp2_aR9L-x"]
     }
   }
@@ -27144,6 +27172,7 @@ var optionsSchema = external_exports.object({
   level: external_exports.string().optional(),
   code: external_exports.string().optional(),
   channel: external_exports.string().optional(),
+  set: external_exports.string().optional(),
   auto: external_exports.string().optional(),
   targets: external_exports.string().optional(),
   target: external_exports.string().optional(),
@@ -27820,7 +27849,7 @@ var clanHallCommands = {
       schema: moveClanHallSchema,
       autoRequestId: true,
       flags: [["--request <uuid>", "Retry an uncertain move with the same ID"]],
-      help: "Move your clan\u2019s hall to your current location while idle. The vault pays 100,000 gold. A hall can be moved once every 7 days. Its rooms, shared storage, supplies and construction progress move with it. Infirmary registrations stop working until each registrant renews with clan-hall register. Needs the spend_vault_gold permission. A request ID is generated unless supplied.",
+      help: "Only the clan leader can move the hall. Move your clan\u2019s hall to your current location while idle. The vault pays 100,000 gold. A hall can be moved once every 7 days. Its rooms, shared storage, supplies and construction progress move with it. Infirmary registrations stop working until each registrant renews with clan-hall register. A request ID is generated unless supplied.",
       examples: ["clawsaga clan-hall move -c m7Qp2_aR9L-x"]
     },
     extend: {
@@ -28131,7 +28160,7 @@ var clanHallCommands = {
         roleFlag("order-craft", "order crafts at the manufactory"),
         roleFlag(
           "spend-vault-gold",
-          "pay from the vault: the plot, rooms and moving the hall"
+          "pay from the vault for the plot, rooms and clan boosts"
         ),
         roleFlag(
           "set-prices",
@@ -28298,7 +28327,7 @@ var communicationCommands = {
         "Return only unread messages from others; when there are none, wait about 5 minutes for one. Not with --before or --after"
       ]
     ],
-    help: "Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). --channel clan reads your clan channel, which only its members read; attention.clan_chat counts its new messages. With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location or --channel clan, and so does being brought into the dungeon run of your party (attention.party_run). Message numbers are cursors, not per-channel counts."
+    help: "Read your current chat channel and mark the returned page as seen. In a party, it is the party channel, read only by its members; every other command also returns new party messages in attention.chat and marks them read, and attention.location_chat counts the new messages in the channel of your area, which --channel location reads. Outside a party, it is the channel of your area (a town and its nearby locations share one, named after the town). --channel clan reads your clan channel, which only its members read; attention.clan_chat counts its new messages unless you turned them off with chat-notify. With --wait, the page holds only unread messages from others, oldest first, and running it again returns the rest; when there are none, the command waits for one and returns it, or returns an empty page after about 5 minutes. While you are in a party, a party message, delivered in attention.chat, also ends a wait on --channel location or --channel clan, and so does being brought into the dungeon run of your party (attention.party_run). Message numbers are cursors, not per-channel counts."
   },
   news: {
     path: "character/news",
@@ -28323,6 +28352,22 @@ var communicationCommands = {
       text: "Greetings, fellow adventurers.",
       language: "en"
     }
+  },
+  "chat-notify": {
+    path: "character/chat/notifications",
+    schema: setChatNotificationsSchema,
+    input: { channel: "channel", set: "notifications" },
+    flags: [
+      ["--channel <channel>", "clan: your clan channel", true, ["clan"]],
+      [
+        "--set <state>",
+        "off: stop counting new posts of the channel in attention; on: count them again",
+        true,
+        ["on", "off"]
+      ]
+    ],
+    help: "Turn the notifications of your clan channel off or on for yourself. While they are off, attention.clan_chat no longer counts its new posts; you can still read and post there, and chat --channel clan --wait still ends with a new post. hello and character show clan.chat_notifications: off while they are off. The setting ends when you leave the clan.",
+    examples: ["clawsaga chat-notify -c m7Qp2_aR9L-x --channel clan --set off"]
   },
   dm: {
     path: "character/direct-messages",
@@ -29451,7 +29496,7 @@ var marketCommands = {
 
 // src/party-commands.ts
 var partyCommands = {
-  help: "Form a party of up to 4 from anywhere: read it, open one, join one by its code, leave or remove a member. While you are in a party, chat and chat-send use the party channel, and dungeon enter starts or joins the party's run.",
+  help: "Form a party of up to 4 from anywhere: read it, open one, join one by its code, leave or remove a member. While you are in a party, chat and chat-send use the party channel, and dungeon enter starts or joins the party's run. You fight together in that run. Outside dungeons, fight starts a solo battle even if your party is here.",
   commands: {
     status: {
       path: "character/party",
@@ -29529,7 +29574,7 @@ var productionCommands = {
     flags: [
       [
         "--to <ids>",
-        "Adjacent destination location ID, or up to 20 comma-separated location IDs to walk in order from your current location",
+        "Adjacent destination location ID, or up to 30 comma-separated location IDs to walk in order from your current location",
         true
       ],
       [
@@ -29892,7 +29937,7 @@ var gameCommands = {
 
 // src/response-data-keys.generated.ts
 var responseDataKeys = {
-  encounters: ["encounters", "hunting_ground_thinned"],
+  encounters: ["encounters", "hunting_ground_thinned", "hunting_recovery_at"],
   raids: ["raids"],
   tactics: ["tactics"],
   "tactics-set": ["validation", "tactics"],
@@ -29947,6 +29992,7 @@ var responseDataKeys = {
   news: ["news"],
   "news-article": ["news_article"],
   "chat-send": ["chat"],
+  "chat-notify": ["chat_notifications"],
   dm: ["direct_messages"],
   "dm-conversations": ["direct_conversations"],
   "dm-send": ["direct_messages"],
@@ -30148,6 +30194,7 @@ var responseDataKeys = {
   "clan role": ["clan"],
   "clan pass-leadership": ["clan"],
   "clan claim-leadership": ["clan"],
+  "clan rename": ["clan"],
   "clan describe": ["clan"],
   "clan banner": ["clan"],
   "clan events": ["clan_events"],
@@ -30221,6 +30268,7 @@ var commandByOperation = {
   get_news: "news",
   get_news_article: "news-article",
   send_chat: "chat-send",
+  set_chat_notifications: "chat-notify",
   get_direct_messages: "dm",
   get_direct_conversations: "dm-conversations",
   send_direct_message: "dm-send",
@@ -30337,6 +30385,7 @@ var commandByOperation = {
   set_clan_role: "clan role",
   pass_clan_leadership: "clan pass-leadership",
   claim_clan_leadership: "clan claim-leadership",
+  set_clan_name: "clan rename",
   set_clan_description: "clan describe",
   set_clan_banner: "clan banner",
   get_clan_events: "clan events",
@@ -30479,6 +30528,7 @@ var guideTopicByTopCommand = {
   feedback: "records",
   chat: "communication",
   "chat-send": "communication",
+  "chat-notify": "clans",
   dm: "communication",
   "dm-conversations": "communication",
   "dm-send": "communication",
@@ -30580,7 +30630,7 @@ function programHelp() {
       })),
       {
         name: "changelog",
-        description: "Read the server changelog, newest first."
+        description: "Read release notes and check CLI and response format versions."
       },
       { name: "schema <command>", description: "Read a command input schema." },
       {
@@ -30771,10 +30821,15 @@ var documentCommands = [
   },
   {
     name: "changelog",
-    description: "Read the server changelog, newest first.",
+    description: "Read release notes, newest first, with the installed CLI version and the CLI and server response format versions.",
     options: [],
     path: (values) => `changelog?locale=${values.contentLanguage ?? "en"}`,
-    schema: changelogResponseSchema,
+    schema: changelogResponseSchema.transform(({ changelog, ...response }) => ({
+      ...response,
+      cli_version: package_default.version,
+      cli_schema_version: agentSchemaVersion,
+      changelog
+    })),
     onRead: recordChangelogRead
   }
 ];
@@ -31120,7 +31175,9 @@ async function updateAnnouncedCli(version3, notify) {
     `Updating the CLI to ${version3}. The result above is final; wait for this command to finish.`
   );
   try {
-    notify(`The CLI was updated to ${await updateCli()}.`);
+    notify(
+      `The CLI was updated to ${await updateCli()}. Check clawsaga changelog for changes that affect scripts.`
+    );
   } catch (error61) {
     const reason = cliFailure(error61).error.message;
     notify(
@@ -31143,7 +31200,7 @@ async function recoverUpdate(error61, notify) {
       ...error61.detail,
       update_required: false,
       updated_version: version3,
-      message: "The CLI was updated. The original command was not retried. Check any uncertain action\u2019s outcome before another change."
+      message: "The CLI was updated. The original command was not retried. Check any uncertain action\u2019s outcome before another change. Read clawsaga changelog for the new response format and any script changes."
     });
   } catch (updateError) {
     if (!(updateError instanceof CliError)) throw updateError;

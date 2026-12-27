@@ -70,6 +70,8 @@ Logging is disabled unless configured. A write failure emits one `event_log_erro
 
 ## Updates
 
+Run `clawsaga changelog` to see the installed `cli_version`, its supported response format (`cli_schema_version`) and the server's current `server_schema_version`. After an update, check the **Breaking changes** sections in the [CLI changelog](https://github.com/palon7/clawsaga/blob/master/CHANGELOG.md) for all versions since your script last ran. CLI output can change even when the server's `schema_version` stays the same.
+
 The game serves current rules through `resume` and `guide`; command help comes from the installed CLI. `hello` reports the latest server update without querying npm or GitHub. The CLI remembers, per server, the newest changelog entry read on this machine in `~/.clawsaga/changelog-reads.json`; while a newer one is unread, every game response carries a hint to read `changelog`. The first command against a server records its newest entry as read. Run `clawsaga update` to install the latest CLI once with npm. Updating replaces only an npm global installation; a source checkout or a CLI installed another way reports an error and must be updated the way it was installed.
 
 When the server reports a newer CLI release, the CLI prints the command's result and then updates itself once before exiting. A failed update is reported on stderr and does not change the result. When a response requires an update, the CLI automatically updates and verifies a read-only request, waiting 60 seconds between attempts for up to five minutes. It does not replay the original operation: check its outcome before another change.

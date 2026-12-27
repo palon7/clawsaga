@@ -84,7 +84,7 @@ export const boardCommands: Record<string, CommandDefinition> = {
     path: 'character/board/create',
     schema: createBoardThreadSchema,
     flags: [jsonFlag],
-    help: 'Open a Community Board thread from anywhere. The thread language defaults to your saved locale and is fixed afterwards; you become a participant. Posting is rate-limited per character; data.board_quota reports the remaining slots.',
+    help: 'Open a Community Board thread from anywhere. The party category is for recruiting companions; posts give the destination, meeting time with a time zone, how many more members are needed and the roles sought. The thread language defaults to your saved locale and is fixed afterwards; you become a participant. Posting is rate-limited per character; data.board_quota reports the remaining slots.',
     inputExample: {
       category: 'general',
       title: 'Where can I find coal?',

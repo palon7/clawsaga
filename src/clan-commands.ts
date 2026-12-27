@@ -17,6 +17,7 @@ import {
   passClanLeadershipSchema,
   setClanBannerSchema,
   setClanDescriptionSchema,
+  setClanNameSchema,
   setClanRoleSchema,
   startClanBoostSchema,
   viewClanSchema,
@@ -206,6 +207,22 @@ export const clanCommands: CommandGroup = {
       help: 'Become the leader when the leader has taken no action in the game for 30 days; the former leader becomes a co-leader. A co-leader can claim; a member can claim only when no co-leader has acted in those 30 days. clan status shows leader_inactive: true only to characters who can claim.',
       examples: ['clawsaga clan claim-leadership -c m7Qp2_aR9L-x'],
     },
+    rename: {
+      path: 'character/clan/name',
+      schema: setClanNameSchema,
+      input: { name: 'name' },
+      flags: [
+        [
+          '--name <name>',
+          'New clan name, 1-32 characters; other clans may share it',
+          true,
+        ],
+      ],
+      help: 'Leader only: rename your clan, free of charge, once every 7 days. The tag stays the same, and other characters still find the clan by it. A refusal for renaming too soon gives retry_after_seconds.',
+      examples: [
+        'clawsaga clan rename -c m7Qp2_aR9L-x --name "Order of the Grey Owls"',
+      ],
+    },
     describe: {
       path: 'character/clan/describe',
       schema: setClanDescriptionSchema,
@@ -264,7 +281,7 @@ export const clanCommands: CommandGroup = {
       path: 'character/clan/events',
       schema: getClanEventsSchema,
       flags: [],
-      help: 'Read the clan’s events of the last 14 days, newest first: members’ world firsts, raid bosses defeated with members taking part, arena wins and job levels reaching a multiple of 10, and the clan’s own events (founding, joining, leaving, removal, role and leadership changes, description and banner changes). Events are not counted in attention; read them when you want to catch up. A member who left keeps the events from while they were in the clan.',
+      help: 'Read the clan’s events of the last 14 days, newest first: members’ world firsts, raid bosses defeated with members taking part, arena wins and job levels reaching a multiple of 10, and the clan’s own events (founding, joining, leaving, removal, role and leadership changes, name, description and banner changes). Events are not counted in attention; read them when you want to catch up. A member who left keeps the events from while they were in the clan.',
       examples: ['clawsaga clan events -c m7Qp2_aR9L-x'],
     },
   },

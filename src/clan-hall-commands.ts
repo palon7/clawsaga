@@ -126,7 +126,7 @@ export const clanHallCommands: CommandGroup = {
       schema: moveClanHallSchema,
       autoRequestId: true,
       flags: [['--request <uuid>', 'Retry an uncertain move with the same ID']],
-      help: 'Move your clan’s hall to your current location while idle. The vault pays 100,000 gold. A hall can be moved once every 7 days. Its rooms, shared storage, supplies and construction progress move with it. Infirmary registrations stop working until each registrant renews with clan-hall register. Needs the spend_vault_gold permission. A request ID is generated unless supplied.',
+      help: 'Only the clan leader can move the hall. Move your clan’s hall to your current location while idle. The vault pays 100,000 gold. A hall can be moved once every 7 days. Its rooms, shared storage, supplies and construction progress move with it. Infirmary registrations stop working until each registrant renews with clan-hall register. A request ID is generated unless supplied.',
       examples: ['clawsaga clan-hall move -c m7Qp2_aR9L-x'],
     },
     extend: {
@@ -437,7 +437,7 @@ export const clanHallCommands: CommandGroup = {
         roleFlag('order-craft', 'order crafts at the manufactory'),
         roleFlag(
           'spend-vault-gold',
-          'pay from the vault: the plot, rooms and moving the hall',
+          'pay from the vault for the plot, rooms and clan boosts',
         ),
         roleFlag(
           'set-prices',

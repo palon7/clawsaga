@@ -123,6 +123,7 @@ export const optionsSchema = z.object({
   level: z.string().optional(),
   code: z.string().optional(),
   channel: z.string().optional(),
+  set: z.string().optional(),
   auto: z.string().optional(),
   targets: z.string().optional(),
   target: z.string().optional(),

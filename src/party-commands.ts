@@ -7,7 +7,7 @@ import {
 } from './protocol.js';
 
 export const partyCommands: CommandGroup = {
-  help: "Form a party of up to 4 from anywhere: read it, open one, join one by its code, leave or remove a member. While you are in a party, chat and chat-send use the party channel, and dungeon enter starts or joins the party's run.",
+  help: "Form a party of up to 4 from anywhere: read it, open one, join one by its code, leave or remove a member. While you are in a party, chat and chat-send use the party channel, and dungeon enter starts or joins the party's run. You fight together in that run. Outside dungeons, fight starts a solo battle even if your party is here.",
   commands: {
     status: {
       path: 'character/party',
