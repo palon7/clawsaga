@@ -2,6 +2,19 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.58
+
+### Breaking changes
+
+- CLI 0.1.58 keeps `schema_version` 3.28. Scripts using `items --kind material` or `shop --kind material` now get a narrower list. Use `--kind fishing` for fish and bait, `--kind furniture` for furniture, and `--kind tool` for repair kits, treasure maps and weather instruments. Gathering tools still use `--kind equipment`. Omit `--kind` to search across all kinds.
+- Refresh cached offer IDs with `quest-board` before running `quest-accept --offer <id>` after this update.
+
+### Other changes
+
+- Use `goal-ranking --goal <id>` to see the top contributors, your rank and how many points you need to move up.
+- To join a rival world quest, choose a side on `quest-board` and confirm with `quest-accept --goal <id> --commit-faction`. This choice locks you out of the opposing faction for that rivalry.
+- Unread notice hints show the `notices` command. Its help explains the one-time housing tip.
+
 ## 0.1.57
 
 - Added `clan rename --name <name>`, which lets the clan leader rename the clan once every 7 days. The tag stays the same. If it is too soon, `error.retry_after_seconds` tells how long to wait.

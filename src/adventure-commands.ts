@@ -18,6 +18,7 @@ import {
   claimQuestSchema,
   discardQuestSchema,
   deliverGoalSchema,
+  getGoalRankingSchema,
   getJournalsSchema,
   writeJournalSchema,
   endSessionSchema,
@@ -187,7 +188,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     schema: restSchema,
     startsActivity: true,
     flags: [noWaitFlag],
-    help: 'Rest for free while idle at a town or camp, or inside your own clan’s hall when it has a dormitory.',
+    help: 'Rest for free while idle at a town, camp or field rest stop, or inside your own clan’s hall when it has a dormitory.',
     examples: [
       'clawsaga rest -c m7Qp2_aR9L-x',
       'clawsaga rest -c m7Qp2_aR9L-x --no-wait',
@@ -280,17 +281,30 @@ export const adventureCommands: Record<string, CommandDefinition> = {
       offer: 'offer_id',
       fixedQuest: 'fixed_quest_id',
       goal: ['goal_id', 'number'],
+      commitFaction: 'commit_faction',
     },
-    buildInput: exactlyOne(
-      ['offer', 'fixedQuest', 'goal'],
-      'Supply exactly one of --offer, --fixed-quest and --goal.',
-    ),
+    buildInput: (values) => {
+      exactlyOne(
+        ['offer', 'fixedQuest', 'goal'],
+        'Supply exactly one of --offer, --fixed-quest and --goal.',
+      )(values);
+      if (values.commitFaction && values.goal === undefined) {
+        throw invalidArguments(
+          ['commitFaction'],
+          '--commit-faction requires --goal.',
+        );
+      }
+    },
     flags: [
       ['--offer <uuid>', 'Shared offer ID from quest-board'],
       ['--fixed-quest <id>', 'Personal fixed quest ID from quest-board'],
       ['--goal <id>', 'World quest ID from quest-board'],
+      [
+        '--commit-faction',
+        'Confirm faction commitment when joining a rival world quest',
+      ],
     ],
-    help: 'Accept one shared offer or personal fixed quest, or join one world quest. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot.',
+    help: 'Accept one shared offer or personal fixed quest, or join one world quest. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot. Joining a rival world quest requires --commit-faction on the first join and locks out the opposing faction for that rivalry.',
   },
   'goal-deliver': {
     path: 'character/quests/goals/deliver',
@@ -307,7 +321,14 @@ export const adventureCommands: Record<string, CommandDefinition> = {
       ['--quantity <number>', 'Number of items', true],
       allowQualityFlag,
     ],
-    help: 'Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends.',
+    help: 'Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends. Points above reward_point_cap do not raise personal rewards, though deliveries still add to the goal total and contributor ranking.',
+  },
+  'goal-ranking': {
+    path: 'character/quests/goals/ranking',
+    schema: getGoalRankingSchema,
+    input: { goal: ['goal_id', 'number'] },
+    flags: [['--goal <id>', 'Running or ended world quest ID', true]],
+    help: 'Read the top 20 contributors, your rank, points to the next rank and rivalry standing for a running or ended world quest.',
   },
   'quest-claim': {
     path: 'character/quests/claim',

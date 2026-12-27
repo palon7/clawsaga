@@ -25,6 +25,7 @@ export const acceptQuestSchema = z
     offer_id: uuidSchema.optional(),
     fixed_quest_id: combatIdSchema.optional(),
     goal_id: questNumber.optional(),
+    commit_faction: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -33,6 +34,11 @@ export const acceptQuestSchema = z
         (source) => source !== undefined,
       ).length === 1,
     { message: 'Supply exactly one of offer_id, fixed_quest_id and goal_id' },
+  )
+  .refine(
+    (input) =>
+      input.commit_faction === undefined || input.goal_id !== undefined,
+    { message: 'commit_faction requires goal_id' },
   );
 
 export const deliverGoalSchema = z
@@ -42,6 +48,13 @@ export const deliverGoalSchema = z
     item_id: itemIdSchema,
     quantity: questNumber,
     allow_quality: itemQualitySchema.optional(),
+  })
+  .strict();
+
+export const getGoalRankingSchema = z
+  .object({
+    ...characterTarget,
+    goal_id: questNumber,
   })
   .strict();
 

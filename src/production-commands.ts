@@ -29,7 +29,7 @@ import { integerFlag, splitList } from './command-input.js';
 const itemFilterFlags: CommandDefinition['flags'] = [
   [
     '--kind <kind>',
-    'List only equipment, consumables you use, or materials and everything else',
+    'List only equipment (including gathering tools), consumables you use, materials, fishing (fish and bait), furniture, or tools (repair kits, treasure maps and weather instruments)',
     false,
     itemKindSchema.options,
   ],

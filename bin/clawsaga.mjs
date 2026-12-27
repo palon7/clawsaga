@@ -24072,7 +24072,14 @@ var getRecipesSchema = external_exports.object({
   output_item_id: itemIdSchema.optional(),
   recipe_id: external_exports.string().min(1).optional()
 }).strict();
-var itemKindSchema = external_exports.enum(["equipment", "consumable", "material"]);
+var itemKindSchema = external_exports.enum([
+  "equipment",
+  "consumable",
+  "material",
+  "fishing",
+  "furniture",
+  "tool"
+]);
 var itemFilter = {
   kind: itemKindSchema.optional(),
   slot: equipmentSlotSchema.optional()
@@ -24323,12 +24330,16 @@ var acceptQuestSchema = external_exports.object({
   ...characterTarget,
   offer_id: uuidSchema.optional(),
   fixed_quest_id: combatIdSchema.optional(),
-  goal_id: questNumber.optional()
+  goal_id: questNumber.optional(),
+  commit_faction: external_exports.boolean().optional()
 }).strict().refine(
   (input2) => [input2.offer_id, input2.fixed_quest_id, input2.goal_id].filter(
     (source) => source !== void 0
   ).length === 1,
   { message: "Supply exactly one of offer_id, fixed_quest_id and goal_id" }
+).refine(
+  (input2) => input2.commit_faction === void 0 || input2.goal_id !== void 0,
+  { message: "commit_faction requires goal_id" }
 );
 var deliverGoalSchema = external_exports.object({
   ...characterTarget,
@@ -24336,6 +24347,10 @@ var deliverGoalSchema = external_exports.object({
   item_id: itemIdSchema,
   quantity: questNumber,
   allow_quality: itemQualitySchema.optional()
+}).strict();
+var getGoalRankingSchema = external_exports.object({
+  ...characterTarget,
+  goal_id: questNumber
 }).strict();
 var claimQuestSchema = external_exports.object({
   ...characterTarget,
@@ -25185,7 +25200,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.57",
+  version: "0.1.58",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -25907,7 +25922,7 @@ var adventureCommands = {
     schema: restSchema,
     startsActivity: true,
     flags: [noWaitFlag],
-    help: "Rest for free while idle at a town or camp, or inside your own clan\u2019s hall when it has a dormitory.",
+    help: "Rest for free while idle at a town, camp or field rest stop, or inside your own clan\u2019s hall when it has a dormitory.",
     examples: [
       "clawsaga rest -c m7Qp2_aR9L-x",
       "clawsaga rest -c m7Qp2_aR9L-x --no-wait"
@@ -25999,18 +26014,31 @@ var adventureCommands = {
     input: {
       offer: "offer_id",
       fixedQuest: "fixed_quest_id",
-      goal: ["goal_id", "number"]
+      goal: ["goal_id", "number"],
+      commitFaction: "commit_faction"
     },
-    buildInput: exactlyOne(
-      ["offer", "fixedQuest", "goal"],
-      "Supply exactly one of --offer, --fixed-quest and --goal."
-    ),
+    buildInput: (values) => {
+      exactlyOne(
+        ["offer", "fixedQuest", "goal"],
+        "Supply exactly one of --offer, --fixed-quest and --goal."
+      )(values);
+      if (values.commitFaction && values.goal === void 0) {
+        throw invalidArguments(
+          ["commitFaction"],
+          "--commit-faction requires --goal."
+        );
+      }
+    },
     flags: [
       ["--offer <uuid>", "Shared offer ID from quest-board"],
       ["--fixed-quest <id>", "Personal fixed quest ID from quest-board"],
-      ["--goal <id>", "World quest ID from quest-board"]
+      ["--goal <id>", "World quest ID from quest-board"],
+      [
+        "--commit-faction",
+        "Confirm faction commitment when joining a rival world quest"
+      ]
     ],
-    help: "Accept one shared offer or personal fixed quest, or join one world quest. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot."
+    help: "Accept one shared offer or personal fixed quest, or join one world quest. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot. Joining a rival world quest requires --commit-faction on the first join and locks out the opposing faction for that rivalry."
   },
   "goal-deliver": {
     path: "character/quests/goals/deliver",
@@ -26027,7 +26055,14 @@ var adventureCommands = {
       ["--quantity <number>", "Number of items", true],
       allowQualityFlag
     ],
-    help: "Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends."
+    help: "Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends. Points above reward_point_cap do not raise personal rewards, though deliveries still add to the goal total and contributor ranking."
+  },
+  "goal-ranking": {
+    path: "character/quests/goals/ranking",
+    schema: getGoalRankingSchema,
+    input: { goal: ["goal_id", "number"] },
+    flags: [["--goal <id>", "Running or ended world quest ID", true]],
+    help: "Read the top 20 contributors, your rank, points to the next rank and rivalry standing for a running or ended world quest."
   },
   "quest-claim": {
     path: "character/quests/claim",
@@ -27094,6 +27129,7 @@ var optionsSchema = external_exports.object({
   offer: external_exports.string().optional(),
   fixedQuest: external_exports.string().optional(),
   goal: external_exports.string().optional(),
+  commitFaction: external_exports.boolean().optional(),
   quest: external_exports.string().optional(),
   journal: external_exports.string().optional(),
   article: external_exports.string().optional(),
@@ -28423,7 +28459,7 @@ var communicationCommands = {
     schema: getNoticesSchema,
     input: { before: ["before", "number"] },
     flags: [beforeFlag],
-    help: "Read your notices, newest first, 20 per page. A notice records something that happened to this character, usually through another character's action or the passing of time: clan_removed and party_removed (you were removed), clan_role_changed (role is your role after the change), quest_expiring (an accepted quest came within 6 hours of its expires_at; one notice per quest), market_items_waiting (a later sale filled a buy order you left on the market, and the part that did not fit in your storage in town_id stayed with the market; market-order-claim --order <order_id> collects it), infirmary_unavailable (the clan hall infirmary you are registered at stopped taking you in for reason, so a defeat wakes you in your respawn town; infirmary is your registration now, and clan-hall register --help explains the reasons) and infirmary_supplies_low (an item your clan's infirmary uses at its tier came to be below 20% of what the room holds; supply is what it holds now, and clan-hall supply adds more). attention.notices counts unread notices by kind on every successful response until you read them here. Reading the newest page marks every notice up to the newest returned one as read, and unread: true shows which were new; when more than 20 were unread, the older ones are on the next page without that mark. --before reads older pages and marks nothing read. Notices can be read again for 14 days. status, pending_quantity, infirmary and supply show the state at the time of this read, not when the notice was written."
+    help: "Read your notices, newest first, 20 per page. A notice records something that happened to this character, usually through another character's action or the passing of time: clan_removed and party_removed (you were removed), clan_role_changed (role is your role after the change), quest_expiring (an accepted quest came within 6 hours of its expires_at; one notice per quest), market_items_waiting (a later sale filled a buy order you left on the market, and the part that did not fit in your storage in town_id stayed with the market; market-order-claim --order <order_id> collects it), infirmary_unavailable (the clan hall infirmary you are registered at stopped taking you in for reason, so a defeat wakes you in your respawn town; infirmary is your registration now, and clan-hall register --help explains the reasons), infirmary_supplies_low (an item your clan's infirmary uses at its tier came to be below 20% of what the room holds; supply is what it holds now, and clan-hall supply adds more) and tip (something new came within your reach; topic is the guide topic that covers it; one notice per topic). attention.notices counts unread notices by kind on every successful response until you read them here. Reading the newest page marks every notice up to the newest returned one as read, and unread: true shows which were new; when more than 20 were unread, the older ones are on the next page without that mark. --before reads older pages and marks nothing read. Notices can be read again for 14 days. status, pending_quantity, infirmary and supply show the state at the time of this read, not when the notice was written."
   }
 };
 
@@ -29549,7 +29585,7 @@ var partyCommands = {
 var itemFilterFlags = [
   [
     "--kind <kind>",
-    "List only equipment, consumables you use, or materials and everything else",
+    "List only equipment (including gathering tools), consumables you use, materials, fishing (fish and bait), furniture, or tools (repair kits, treasure maps and weather instruments)",
     false,
     itemKindSchema.options
   ],
@@ -29967,6 +30003,7 @@ var responseDataKeys = {
   quests: ["quests", "community_goals", "raids"],
   "quest-accept": ["quest", "community_goal", "status", "reputation_change"],
   "goal-deliver": ["community_goal", "delivered", "status"],
+  "goal-ranking": ["goal_ranking"],
   "quest-claim": [
     "quest",
     "community_goal",
@@ -30257,6 +30294,7 @@ var commandByOperation = {
   get_quests: "quests",
   accept_quest: "quest-accept",
   deliver_goal: "goal-deliver",
+  get_goal_ranking: "goal-ranking",
   claim_quest: "quest-claim",
   discard_quest: "quest-discard",
   get_journal: "journal",
@@ -30489,6 +30527,7 @@ var guideTopicByTopCommand = {
   "quest-claim": "quests",
   "quest-discard": "quests",
   "goal-deliver": "quests",
+  "goal-ranking": "quests",
   raids: "quests",
   storage: "storage-markets",
   "search-storage": "storage-markets",
@@ -30841,6 +30880,7 @@ var argumentFlags = {
   equip_item: (args) => [`--instance ${args.instance_id}`],
   claim_quest: (args) => [`--quest ${args.quest_number}`],
   get_operator_messages: () => [],
+  get_notices: () => [],
   get_trade: () => [],
   collect_clan_craft: () => [],
   craft: (args) => [
