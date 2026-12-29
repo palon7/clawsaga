@@ -20,7 +20,7 @@ import metadata from '../package.json' with { type: 'json' };
 import {
   notSent,
   repeatActivity,
-  sleepUntil,
+  sleepUnlessRefused,
   waitForStarted,
 } from './activity-wait.js';
 import {
@@ -435,7 +435,6 @@ function addGameCommand(
     }
 
     validateOptions(definition, values, command.opts());
-    if (definition.sleepsUntil) await sleepUntil(values.until);
 
     const requestedId = values.request;
     if (definition.autoRequestId && requestedId === undefined) {
@@ -445,6 +444,21 @@ function addGameCommand(
     const input = await commandInput(definition, values);
     run.onInput(name, input);
     const client = clientFor(values);
+
+    if (definition.sleepsUntil) {
+      const refusal = await sleepUnlessRefused(
+        client,
+        definition.path,
+        input,
+        values.until,
+      );
+
+      if (refusal) {
+        run.result = refusal;
+
+        return;
+      }
+    }
 
     if (definition.repeat) {
       const { requestIdPerLot } = definition.repeat;

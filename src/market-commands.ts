@@ -12,7 +12,7 @@ import {
   marketSectionSchema,
   marketSourceSchema,
 } from './protocol.js';
-import { itemQualitySchema } from './protocol/ids.js';
+import { equipmentSlotSchema, itemQualitySchema } from './protocol/ids.js';
 import { requestFlag, type CommandDefinition } from './command-definition.js';
 import type { Values } from './command-input.js';
 import { addItemTargets } from './storage-commands.js';
@@ -74,6 +74,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       town: 'town_id',
       item: 'item_id',
       itemIds: ['item_ids', 'list'],
+      slot: 'slot',
       full: 'full',
       quality: 'quality',
       levels: ['levels', 'number'],
@@ -84,7 +85,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--town <id>',
-        'Market town location ID; omit it with --item-ids to read every market town',
+        'Market town location ID; omit it with --slot or --item-ids to read every market town',
       ],
       [
         '--full',
@@ -94,10 +95,16 @@ export const marketCommands: Record<string, CommandDefinition> = {
         '--item-ids <ids>',
         'Filter either overview by 1–20 comma-separated item IDs, all active qualities; without --town, read these items in every market town',
       ],
+      [
+        '--slot <slot>',
+        'Search listed equipment for this slot that your current job and level can wear, strongest first; without --town, search every market town',
+        false,
+        equipmentSlotSchema.options,
+      ],
       ['--item <id>', 'Optional item ID for board detail'],
       [
         '--quality <quality>',
-        'Stack board quality (default standard) or individual listing filter',
+        'Stack board quality (default standard), or a filter for individual listings and --slot',
         false,
         qualityChoices,
       ],
@@ -107,7 +114,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ],
       [
         '--cursor <number>',
-        'next_cursor from a previous overview or listings read',
+        'next_cursor from a previous overview, listings or --slot read',
       ],
       ['--max-price <gold>', 'Only listings at or below this price'],
       [
@@ -115,10 +122,11 @@ export const marketCommands: Record<string, CommandDefinition> = {
         'Only listings at or above this durability',
       ],
     ],
-    help: 'Read one market with --town, or the same items in every market town with --item-ids and no --town. data.market.rows follows columns order (50 per page with --town). To buy now, read the ask. To sell now, read the bid. Each is [unit price, quantity] or null. Without --town, each row begins with town_id, rows are ordered by item, quality, then town, all rows come in one result, and --item-ids is the only option that applies. For scripts reading data.market.items, add --full. Both overviews show active items by quality. includes_own marks rows with your open orders or listings. last_price and last_traded_at give the price and time of the latest trade on that stack board. For detail use --item without --full or --item-ids to read a stack board including last_traded_at even with no open orders, or individual listings.',
+    help: 'Read one market with --town, or the same items in every market town with --item-ids and no --town. To look for equipment to wear, use --slot: each row gives the cheapest matching listing of an item and quality in a town with its listing_id, stats, durability [current, maximum] and price, 20 per page; your own listings are left out. --max-price, --min-durability and --quality narrow it. data.market.rows follows columns order (50 per page with --town). To buy now, read the ask. To sell now, read the bid. Each is [unit price, quantity] or null. With --item-ids and no --town, each row begins with town_id, rows are ordered by item, quality, then town, all rows come in one result, and no other option applies. For scripts reading data.market.items, add --full. Both overviews show active items by quality. includes_own marks rows with your open orders or listings. last_price and last_traded_at give the price and time of the latest trade on that stack board. For detail use --item without --full or --item-ids to read a stack board including last_traded_at even with no open orders, or individual listings.',
     examples: [
       'clawsaga market -c m7Qp2_aR9L-x --town corvent --item-ids ore,fuel',
       'clawsaga market -c m7Qp2_aR9L-x --item-ids ore,fuel',
+      'clawsaga market -c m7Qp2_aR9L-x --slot main_hand --max-price 2000',
       'clawsaga market -c m7Qp2_aR9L-x --town corvent --full',
       'clawsaga market -c m7Qp2_aR9L-x --town corvent --item ore --quality standard',
     ],
@@ -259,7 +267,7 @@ export const marketCommands: Record<string, CommandDefinition> = {
       ],
       requestFlag,
     ],
-    help: 'List one transferable individual at a fixed price while idle in a market town. The listing fee is charged at creation whether or not it sells, and the sale fee is taken from the price when it sells. A request ID is generated unless supplied.',
+    help: 'List one transferable individual at a fixed price while idle in a market town. Equipment and gathering tools must be at full durability. A used pickaxe, hatchet or fishing rod cannot be repaired, so it cannot be listed, but it can be traded. Repair other damaged equipment with a kit first, or trade it as it is. The listing fee is charged at creation whether or not it sells, and the sale fee is taken from the price when it sells. A request ID is generated unless supplied.',
     examples: [
       'clawsaga market-list -c m7Qp2_aR9L-x --instance k3v9q2m7xa --price 100 --source carried',
     ],

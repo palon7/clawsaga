@@ -254,7 +254,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     schema: getShopSchema,
     input: { kind: 'kind', slot: 'slot' },
     flags: itemFilterFlags,
-    help: 'Read the shop and available stock at your current location.',
+    help: 'Read the shop and available stock at your current location. Equipment listed by other adventurers is a separate read: market --slot <slot>.',
     examples: [
       'clawsaga shop -c m7Qp2_aR9L-x',
       'clawsaga shop -c m7Qp2_aR9L-x --kind equipment --slot main_hand',
@@ -323,7 +323,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--method <kit|npc>',
-        'kit: full repair using one matching standard-quality repair kit and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback',
+        'kit: full repair using one matching standard-quality repair kit in your bag and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback',
         true,
         repairMethodSchema.options,
       ],
@@ -333,7 +333,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Restore equipment durability while idle at a location with the repair or forge facility. Use character --include repair_estimates to compare fees, resulting durability and required kits in data.inventory[].repair_estimate.kit and .npc. Guild-issued starting equipment (issued_*) and gathering tools cannot be repaired and have no repair_estimate.',
+    help: 'Restore equipment durability while idle at a location with the repair or forge facility. Use character --include repair_estimates to compare fees, resulting durability and required kits in data.inventory[].repair_estimate.kit and .npc. Shops do not sell repair kits; adventurers sell them on town markets. The estimates’ data.repair_kits shows the kits you have and each town’s lowest ask. Guild-issued starting equipment (issued_*) and gathering tools cannot be repaired and have no repair_estimate.',
   },
   'bag-expand': {
     path: 'character/bag/expand',

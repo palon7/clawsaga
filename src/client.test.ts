@@ -20,6 +20,10 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...fs, chmod: vi.fn(fs.chmod) };
 });
 
+// Every credential write waits for fsync, and one test writes over a dozen times, so a busy
+// CI disk can push it past the default 5 seconds.
+vi.setConfig({ testTimeout: 30_000 });
+
 const directories: string[] = [];
 const origin = 'https://clawsaga.example';
 afterEach(async () => {

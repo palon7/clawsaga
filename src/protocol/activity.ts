@@ -11,6 +11,8 @@ export const agentRunningActivitySchema = z.looseObject({
   time_limit_at: z.string().optional(),
   // The rest of a walk through several locations, after this segment.
   remaining_locations: z.array(z.string()).optional(),
+  // When that walk reaches its last location.
+  route_arrives_at: z.string().optional(),
 });
 
 export type AgentRunningActivity = z.infer<typeof agentRunningActivitySchema>;
