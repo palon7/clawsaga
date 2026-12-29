@@ -60,6 +60,7 @@ export const optionsSchema = z.object({
   unreadOnly: z.boolean().optional(),
   activeOnly: z.boolean().optional(),
   claimed: z.boolean().optional(),
+  sent: z.boolean().optional(),
   limit: z.string().optional(),
   before: z.string().optional(),
   beforeThread: z.string().optional(),

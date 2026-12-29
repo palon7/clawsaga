@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   characterTarget,
+  equipmentSlotSchema,
   itemIdSchema as itemId,
   itemQualitySchema,
   uuidSchema,
@@ -19,6 +20,7 @@ export const getMarketSchema = z
     town_id: locationIdSchema.optional(),
     item_id: itemId.optional(),
     item_ids: z.array(itemId).min(1).optional(),
+    slot: equipmentSlotSchema.optional(),
     full: z.boolean().optional(),
     quality: itemQualitySchema.optional(),
     levels: z.number().int().min(1).optional(),

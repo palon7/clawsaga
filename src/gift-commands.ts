@@ -10,18 +10,20 @@ export const giftCommands: Record<string, CommandDefinition> = {
   gifts: {
     path: 'character/gifts',
     schema: getGiftsSchema,
-    input: { claimed: 'claimed', cursor: ['cursor', 'number'] },
+    input: { claimed: 'claimed', sent: 'sent', cursor: ['cursor', 'number'] },
     flags: [
       ['--claimed', 'List the gifts you have already claimed instead'],
+      ['--sent', 'List your sent deliveries and their receipt times instead'],
       [
         '--cursor <number>',
-        'next_cursor from the previous page; keep --claimed if you used it',
+        'next_cursor from the previous page; keep --claimed or --sent if used',
       ],
     ],
-    help: 'List the gifts waiting for you from anywhere: sender, the town whose post holds them, items and gold. Everything one sender left in one town is a single entry. With --claimed, list the gifts you have already claimed, latest claim first, 20 per page, with each delivery as its own entry and its claimed_at.',
+    help: 'List gifts from anywhere, 20 entries per page. By default, waiting gifts from one sender in one town share an entry. Use --claimed for your received deliveries, latest claim first. Use --sent instead for your sent deliveries, latest sent first, with recipient, request_id, sent_at and a waiting or claimed status. Claimed entries include claimed_at.',
     examples: [
       'clawsaga gifts -c m7Qp2_aR9L-x',
       'clawsaga gifts -c m7Qp2_aR9L-x --claimed',
+      'clawsaga gifts -c m7Qp2_aR9L-x --sent',
     ],
   },
   'gift-send': {

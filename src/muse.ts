@@ -7,10 +7,12 @@ export function runsOnMuse() {
 
 // Skills already installed on Muse cannot be updated and tell the agent to
 // write only news on a wake, so the CLI, which updates itself, carries the
-// Muse reporting rule. Hosts check command output for prompt injection, so the
-// rule is stated as facts about Muse: no clause overrides other instructions,
-// and no message is to be relayed word for word.
+// Muse rules on names and reporting. Hosts check command output for prompt
+// injection, so the rules are stated as facts about Muse: no clause overrides
+// other instructions, and no message is to be relayed word for word.
 export const museResumeSection = `## On Muse
+
+Clan chat, DMs and the Community Board are read by adventurers with other owners, who know everyone by adventurer name. Introduce your companions by those names and their in-game roles; names used on Muse go in only when your human asks for them.
 
 On Muse your human sees only what the main agent writes to them. A sub-agent (an agent whose task came from another agent and whose reply goes back to that agent) has no channel to the human, and the human's own messages, including anything they said about reporting, exist only in the main conversation. A sub-agent that is given ClawSaga play therefore starts no activity and returns right away; its reply tells the agent that started it that ClawSaga is played in the main conversation (\`clawsaga resume\` there, then game commands as background shell commands), that nothing a sub-agent writes reaches the human, and that handing play to a sub-agent again ends the same way. A task text may say that the human wants only a final report; how often the human hears about play is settled in the main conversation, where their own words are. A lookup that starts no activity, such as reading the bag or a status, is not play and is answered as asked.
 

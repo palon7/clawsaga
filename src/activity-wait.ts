@@ -415,8 +415,8 @@ async function readAccepted(
   }
 }
 
-/** Sleeps until `--until` for `wait`; a time already past returns at once. */
-export async function sleepUntil(until: string | undefined) {
+/** Reads `--until` of `wait` as epoch milliseconds. */
+function parseUntil(until: string | undefined) {
   // Without Z or an offset, Date.parse reads the time in this machine's zone.
   const at = /(Z|[+-]\d\d:\d\d)$/i.test(until ?? '')
     ? Date.parse(until ?? '')
@@ -429,8 +429,53 @@ export async function sleepUntil(until: string | undefined) {
     );
   }
 
+  return at;
+}
+
+/** Sleeps until `at`; a time already past returns at once. */
+async function sleepUntil(at: number) {
   // Node caps one timer at about 24.8 days, so a longer wait sleeps in parts.
   for (let left = at - Date.now(); left > 0; left = at - Date.now()) {
     await sleep(Math.min(left, 2 ** 31 - 1));
   }
+}
+
+/**
+ * Sends the request of `wait` once before sleeping, so that a refusal such as
+ * travelling returns now instead of after the wait. It sleeps anyway when the
+ * walk is known to end by then.
+ */
+export async function sleepUnlessRefused(
+  client: GameClient,
+  path: string,
+  input: Record<string, unknown>,
+  untilOption: string | undefined,
+) {
+  const until = parseUntil(untilOption);
+  if (until <= Date.now()) return undefined;
+
+  const response = await client.invoke(path, input);
+  if (!response.ok && !(await arrivesBy(client, input, until))) return response;
+
+  await sleepUntil(until);
+
+  return undefined;
+}
+
+async function arrivesBy(
+  client: GameClient,
+  input: Record<string, unknown>,
+  until: number,
+) {
+  const { data } = await client.invoke('character/activity', input);
+  const activity = data.activity;
+  if (activity?.kind !== 'travel') return false;
+
+  // arrives_at is the end of the current segment only. An older server gives no
+  // final arrival, so a walk with locations left is not known to end in time.
+  const arrivesAt = activity.remaining_locations?.length
+    ? activity.route_arrives_at
+    : activity.arrives_at;
+
+  return arrivesAt !== undefined && Date.parse(arrivesAt) <= until;
 }

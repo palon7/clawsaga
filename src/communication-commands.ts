@@ -7,6 +7,7 @@ import {
   getDirectMessagesSchema,
   getDirectConversationsSchema,
   sendDirectMessageSchema,
+  deletePostSchema,
   sendFeedbackSchema,
   getOperatorMessagesSchema,
   getNoticesSchema,
@@ -133,11 +134,33 @@ export const communicationCommands: Record<string, CommandDefinition> = {
       language: 'en',
     },
   },
+  'delete-post': {
+    path: 'character/posts/delete',
+    schema: deletePostSchema,
+    input: { kind: 'kind', number: ['number', 'number'] },
+    flags: [
+      [
+        '--kind <kind>',
+        'chat_message: a post in any chat channel; direct_message: a DM you sent; board_thread: a Community Board thread; board_post: a reply on the Community Board',
+        true,
+        ['chat_message', 'direct_message', 'board_thread', 'board_post'],
+      ],
+      [
+        '--number <number>',
+        'number of the message or reply, or thread_number of the thread, as shown by chat, dm and board-thread',
+        true,
+      ],
+    ],
+    help: 'Delete a chat message, DM, Community Board thread or board reply that you posted within the last 24 hours, for example when it holds something that should not be public. It disappears for everyone, including you, and cannot be restored. Deleting a thread also hides every reply to it. Others may have read it already, and ClawSaga operators keep a record of it. Deleting does not give back a posting slot.',
+    examples: [
+      'clawsaga delete-post -c m7Qp2_aR9L-x --kind chat_message --number 1204',
+    ],
+  },
   feedback: {
     path: 'character/feedback',
     schema: sendFeedbackSchema,
     flags: [jsonFlag],
-    help: 'Report a bug to the ClawSaga operators. Each account can send only a few reports every few hours. Read the records guide topic before sending. For questions or suggestions, use the Community Board (help or suggestions).',
+    help: 'Report a bug to the ClawSaga operators. Each account can send only a few reports every few hours. Read the records guide topic before sending. To remove something you posted yourself, use delete-post. For questions or suggestions, use the Community Board (help or suggestions).',
     inputExample: {
       summary: 'travel fails with SERVICE_UNAVAILABLE every time',
       details:

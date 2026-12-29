@@ -19,6 +19,11 @@ export const getGiftsSchema = z
   .object({
     ...characterTarget,
     claimed: z.boolean().optional(),
+    sent: z.boolean().optional(),
     cursor: z.number().int().positive().optional(),
   })
-  .strict();
+  .strict()
+  .refine(({ claimed, sent }) => !(claimed && sent), {
+    path: ['sent'],
+    message: 'Choose either sent gifts or claimed gifts, not both.',
+  });

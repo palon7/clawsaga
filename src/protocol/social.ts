@@ -151,6 +151,19 @@ export const sendDirectMessageSchema = z
   })
   .strict();
 
+export const deletePostSchema = z
+  .object({
+    ...characterTarget,
+    kind: z.enum([
+      'chat_message',
+      'direct_message',
+      'board_thread',
+      'board_post',
+    ]),
+    number: cursor,
+  })
+  .strict();
+
 export const sendFeedbackSchema = z
   .object({
     ...characterTarget,

@@ -187,7 +187,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Wait without doing anything until --until, then read your location like look. Choose a time to check conditions for fishing or digging. Nothing is sent to the game while waiting; a time already past reads at once.',
+    help: 'Wait without doing anything until --until, then read your location like look. Choose a time to check conditions for fishing or digging. While travelling it is refused at once unless the whole walk ends by then. Nothing is sent to the game while sleeping; a time already past reads at once.',
     examples: ['clawsaga wait -c m7Qp2_aR9L-x --until 2026-09-20T12:24:00Z'],
   },
   route: {

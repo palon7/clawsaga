@@ -64,7 +64,8 @@ export type CommandDefinition = {
   repeat?: { requestIdPerLot: boolean };
   /**
    * Sleeps in the CLI until `--until` before sending the request, to wait for a
-   * time of day or another observation. Nothing is sent to the game while sleeping.
+   * time of day or another observation. The request is also sent once before
+   * sleeping, and a refusal then ends the command. Nothing is sent while sleeping.
    */
   sleepsUntil?: boolean;
   /**
