@@ -465,8 +465,9 @@ it('assigns a new request ID to each craft lot without sending the count', async
       'Maker0000000',
       '--recipe',
       'metal_ingot',
+      '--rush',
       '--max-fee-per-lot',
-      '2',
+      '47',
       '--count',
       '3',
     ],
@@ -489,7 +490,8 @@ it('assigns a new request ID to each craft lot without sending the count', async
     expect(body).toMatchObject({
       character_id: 'Maker0000000',
       recipe_id: 'metal_ingot',
-      max_fee_per_lot: 2,
+      rush: true,
+      max_fee_per_lot: 47,
     });
     expect(body).not.toHaveProperty('count');
   }

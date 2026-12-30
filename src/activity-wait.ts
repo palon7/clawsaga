@@ -261,11 +261,10 @@ function activityRead(values: ActivityValues, activityId: number) {
 }
 
 /**
- * Waits for the activity the command started. A walk through several locations
- * is one activity per segment, so this waits for each in turn and returns the
- * response for the segment that ended the walk.
+ * Waits for an activity from its start or a later read. A walk has one
+ * activity per segment. Follow the remaining segments to the end of the walk.
  */
-export async function waitForStarted(
+export async function waitForActivityOrRoute(
   client: GameClient,
   values: ActivityValues,
   started: AgentGameResponse,
@@ -337,9 +336,8 @@ async function nextSegment(
 }
 
 /**
- * `activity`: with --wait, waits for the activity it read while that activity
- * is still running and returns its result. Without --wait, when the read
- * activity has ended, or for a dungeon run, returns the read as it is.
+ * With --wait, follow a running activity. An explicit activity ID selects
+ * just that activity, even when it is one segment of a longer walk.
  */
 export async function sendActivityRead({
   client,
@@ -361,7 +359,10 @@ export async function sendActivityRead({
 
   if (readsAnother || isDungeonRun) return read;
 
-  return waitForActivity(
+  const wait =
+    input.activity_id === undefined ? waitForActivityOrRoute : waitForActivity;
+
+  return wait(
     client,
     { character: values.character, locale: values.contentLanguage },
     read,

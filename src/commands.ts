@@ -21,7 +21,7 @@ import {
   notSent,
   repeatActivity,
   sleepUnlessRefused,
-  waitForStarted,
+  waitForActivityOrRoute,
 } from './activity-wait.js';
 import {
   bodySchema,
@@ -35,6 +35,7 @@ import {
   type Values,
 } from './command-input.js';
 import { commandGroups, commands, gameCommands } from './command-registry.js';
+import { searchCommands } from './command-search.js';
 import {
   crestChargesCommand,
   runCrestCharges,
@@ -138,10 +139,32 @@ function helpOrFailure(error: unknown, run: Run) {
     return { ok: true, help: structuredHelp(run.helpTarget) };
   }
 
+  const commands =
+    error.code === 'commander.unknownCommand' &&
+    run.helpCommand !== 'clawsaga auth --help'
+      ? commandsLike(error.message, run.helpCommand)
+      : [];
+
   throw new CliError('INVALID_ARGUMENTS', {
     message: error.message,
     help_command: run.helpCommand,
+    ...(commands.length > 0 ? { commands } : {}),
   });
+}
+
+/**
+ * The commands that fit the words of a name that does not exist, such as
+ * `market-sell` for `sell-item`. `helpCommand` names the group it was looked
+ * up in.
+ */
+function commandsLike(message: string, helpCommand: string) {
+  // The fuzzy search takes memory in proportion to the length of a word.
+  const name =
+    /unknown command '([^']+)'/.exec(message)?.[1]?.slice(0, 100) ?? '';
+
+  const group = helpCommand.replace(/^clawsaga | --help$/g, '');
+
+  return searchCommands(group === '--help' ? name : `${group} ${name}`, 3);
 }
 
 function commandOutput(run: Run) {
@@ -365,7 +388,7 @@ function addDocumentCommands(program: Command, run: Run) {
       );
 
       await document.onRead?.(client.origin, response);
-      run.result = response;
+      run.result = document.extend?.(response, values) ?? response;
     });
   }
 
@@ -492,7 +515,12 @@ function addGameCommand(
     const response = await invokeGame(client, definition, input, values);
     run.result =
       definition.startsActivity && response.ok && executed.wait
-        ? await waitForStarted(client, activityValues(values), response, notify)
+        ? await waitForActivityOrRoute(
+            client,
+            activityValues(values),
+            response,
+            notify,
+          )
         : response;
   });
 }

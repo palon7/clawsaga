@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { clanRoleSchema, clanTagSchema } from './clan.js';
 import {
+  characterIdSchema,
   characterTarget,
   instanceIdSchema,
   itemIdSchema,
@@ -148,6 +149,7 @@ export const orderClanCraftSchema = z
     request_id: uuidSchema,
     recipe_id: z.string().min(1),
     lots: z.number().int().min(1),
+    allow_quality: itemQualitySchema.optional(),
   })
   .strict();
 
@@ -204,8 +206,7 @@ export const setClanHallRecordSchema = z
   })
   .strict();
 
-// The server requires at least one of them; an omitted permission stays as it
-// is.
+// The server requires at least one of them; an omitted field stays as it is.
 export const setClanHallPermissionsSchema = z
   .object({
     ...characterTarget,
@@ -214,5 +215,56 @@ export const setClanHallPermissionsSchema = z
     spend_vault_gold: clanRoleSchema.optional(),
     set_prices: clanRoleSchema.optional(),
     edit_displays_and_records: clanRoleSchema.optional(),
+    post_requests: clanRoleSchema.optional(),
+    daily_vault_limit: z.number().int().min(0).optional(),
   })
+  .strict();
+
+export const getClanRequestsSchema = z
+  .object({ ...characterTarget, cursor: z.number().int().min(1).optional() })
+  .strict();
+
+const requestNumberSchema = z.number().int().min(1);
+
+// The server limits the instance IDs and rejects a repeated one, and requires
+// either quantity or instance_ids.
+export const deliverClanRequestSchema = z
+  .object({
+    ...characterTarget,
+    request_number: requestNumberSchema,
+    quantity: z.number().int().min(1).optional(),
+    instance_ids: z
+      .array(z.string().toLowerCase().pipe(instanceIdSchema))
+      .min(1)
+      .optional(),
+    allow_quality: itemQualitySchema.optional(),
+  })
+  .strict();
+
+export const clanRequestAudienceSchema = z.enum([
+  'clan',
+  'public',
+  'character',
+]);
+
+// The server also limits closes_in_hours to 168, accepts boards only with
+// audience public, and requires recipient_character_id with audience character
+// and only then.
+export const postClanRequestSchema = z
+  .object({
+    ...characterTarget,
+    request_id: uuidSchema,
+    item_id: itemIdSchema,
+    quality: itemQualitySchema.optional(),
+    quantity: z.number().int().min(1),
+    unit_price: z.number().int().min(1),
+    audience: clanRequestAudienceSchema,
+    boards: z.array(locationIdSchema).optional(),
+    recipient_character_id: characterIdSchema.optional(),
+    closes_in_hours: z.number().int().min(1).optional(),
+  })
+  .strict();
+
+export const cancelClanRequestSchema = z
+  .object({ ...characterTarget, request_number: requestNumberSchema })
   .strict();

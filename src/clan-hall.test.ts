@@ -93,3 +93,45 @@ it('sends the two dishes as a list and none as a null visitor fee', async () => 
     visitor_fee: null,
   });
 });
+
+it('delivers a clan request by quantity or by instance, and requires exactly one', async () => {
+  const invoke = stubInvoke(emptyResponse);
+  const deliver = [
+    'clan-request',
+    'deliver',
+    '-c',
+    character,
+    '--request',
+    '12',
+  ];
+
+  const pieces = ['--instance', 'k3v9q2m8x1,k3v9q2m7xa'];
+
+  await execute(
+    [...deliver, '--quantity', '40', '--allow-quality', 'fine'],
+    vi.fn(),
+  );
+  await execute([...deliver, ...pieces], vi.fn());
+
+  expect(invoke).toHaveBeenNthCalledWith(1, 'character/clan/requests/deliver', {
+    character_id: character,
+    request_number: 12,
+    quantity: 40,
+    allow_quality: 'fine',
+  });
+  expect(invoke).toHaveBeenNthCalledWith(2, 'character/clan/requests/deliver', {
+    character_id: character,
+    request_number: 12,
+    instance_ids: ['k3v9q2m8x1', 'k3v9q2m7xa'],
+  });
+
+  invoke.mockClear();
+  for (const args of [deliver, [...deliver, '--quantity', '1', ...pieces]]) {
+    await expect(execute(args, vi.fn())).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENTS',
+      detail: { fields: ['quantity', 'instance'] },
+    });
+  }
+
+  expect(invoke).not.toHaveBeenCalled();
+});

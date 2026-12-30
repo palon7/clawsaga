@@ -3,8 +3,10 @@ import { arenaCommands } from './arena-commands.js';
 import { blogCommands } from './blog-commands.js';
 import { boardCommands } from './board-commands.js';
 import { characterCommands } from './character-commands.js';
+import { circleCommands } from './circle-commands.js';
 import { clanCommands } from './clan-commands.js';
 import { clanHallCommands } from './clan-hall-commands.js';
+import { clanRequestCommands } from './clan-request-commands.js';
 import { friendCommands } from './friend-commands.js';
 import type { CommandDefinition, CommandGroup } from './command-definition.js';
 import { communicationCommands } from './communication-commands.js';
@@ -40,6 +42,8 @@ export const commandGroups: Record<string, CommandGroup> = {
   party: partyCommands,
   clan: clanCommands,
   'clan-hall': clanHallCommands,
+  'clan-request': clanRequestCommands,
+  circle: circleCommands,
   friend: friendCommands,
 };
 

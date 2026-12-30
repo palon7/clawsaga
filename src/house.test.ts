@@ -55,8 +55,24 @@ it('shows the help of one house subcommand', async () => {
     help: {
       command: 'clawsaga house status',
       usage: 'clawsaga house status -c <id> [options]',
-      data_keys: expect.arrayContaining(['house']),
+      data_keys: expect.arrayContaining(['house', 'house_estimates']),
     },
+  });
+});
+
+it('requests a construction estimate only on demand', async () => {
+  const invoke = stubInvoke({
+    ok: true,
+    schema_version: agentSchemaVersion,
+    server_time: '2026-11-02T00:00:00.000Z',
+    data: { house_estimates: [] },
+  });
+
+  await execute(['house', 'status', '-c', character, '--estimate'], vi.fn());
+
+  expect(invoke).toHaveBeenCalledWith('character/house', {
+    character_id: character,
+    estimate: true,
   });
 });
 

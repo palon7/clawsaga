@@ -70,6 +70,29 @@ it('renders server hints with CLI command syntax, adds the invoked character and
   ]);
 });
 
+it('renders a clan request delivery with the quantity or the instances to pass', () => {
+  const hints: AgentHint[] = [
+    {
+      operation: 'deliver_clan_request',
+      arguments: { request_number: '12', quantity: '40' },
+    },
+    {
+      operation: 'deliver_clan_request',
+      arguments: {
+        request_number: '15',
+        instance_ids: '<instance_id of iron_sword>',
+      },
+    },
+  ];
+
+  expect(withRenderedHints({ ...response, hints }).hints).toEqual([
+    { note: 'Run `clan-request deliver --request 12 --quantity 40`.' },
+    {
+      note: 'Run `clan-request deliver --request 15 --instance <instance_id of iron_sword>`.',
+    },
+  ]);
+});
+
 it('directs an unfamiliar operation to an update without inventing a command', () => {
   expect(
     withRenderedHints({

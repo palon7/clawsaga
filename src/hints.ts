@@ -31,6 +31,12 @@ const argumentFlags: Record<
     `--slot ${args.slot}`,
     `--max-price ${args.max_price}`,
   ],
+  deliver_clan_request: (args) => [
+    `--request ${args.request_number}`,
+    args.quantity === undefined
+      ? `--instance ${args.instance_ids}`
+      : `--quantity ${args.quantity}`,
+  ],
 };
 
 function renderHint(hint: AgentHint, character?: string): string {
@@ -156,14 +162,14 @@ function stateNotes(
       notes.push(
         `This ${lastResult.kind} activity has already finished. No new activity was started.`,
       );
-    } else if (activity) {
-      // A walk goes on to its next segment, which has its own activity ID.
-      const activityId = activity.remaining_locations
-        ? undefined
-        : activity.activity_id;
-
+    } else if (activity?.remaining_locations?.length) {
+      const command = activityCommand(undefined, character);
       notes.push(
-        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activityId, character)}\`.`,
+        `Your walk continues automatically. Check the current segment with \`${command}\` or wait for the rest of the route with \`${command} --wait\`.`,
+      );
+    } else if (activity) {
+      notes.push(
+        `Your ${activity.kind} activity is in progress. Check it with \`${activityCommand(activity.activity_id, character)}\`.`,
       );
     }
   }

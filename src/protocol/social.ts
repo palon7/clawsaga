@@ -89,12 +89,19 @@ const messagePage = {
   limit: z.number().int().min(1).optional(),
 };
 
+export const circleChannelIdSchema = z
+  .string()
+  .regex(
+    /^circle-[1-9]\d*$/,
+    'A circle channel is circle- and its number, such as circle-12.',
+  );
+
 const chatChannelChoice = {
   channel: z
-    .enum(['location', 'clan'])
+    .union([z.enum(['location', 'clan']), circleChannelIdSchema])
     .optional()
     .describe(
-      "location: while you are in a party, use the channel of the place you are at instead of the party channel. clan: use your clan's channel, which only its members read.",
+      "location: while you are in a party, use the channel of the place you are at instead of the party channel. clan: use your clan's channel, which only its members read. circle-<number>, such as circle-12: use the channel of that circle of yours, which only its members read.",
     ),
 };
 
@@ -120,7 +127,7 @@ export const sendChatSchema = z
 export const setChatNotificationsSchema = z
   .object({
     ...characterTarget,
-    channel: z.literal('clan'),
+    channel: z.union([z.literal('clan'), circleChannelIdSchema]),
     notifications: z.enum(['on', 'off']),
   })
   .strict();

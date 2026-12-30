@@ -113,16 +113,22 @@ export const houseCommands: CommandGroup = {
     status: {
       path: 'character/house',
       schema: getHouseSchema,
-      flags: [],
-      help: 'Read your house from anywhere: its residential district, its rooms with their levels and slots, the materials required and delivered for a room under construction or renovation, the sleep bonus and the records displayed in its trophy room. Without a house, data.house is omitted.',
-      examples: ['clawsaga house status -c m7Qp2_aR9L-x'],
+      input: { estimate: 'estimate' },
+      flags: [
+        [
+          '--estimate',
+          'Estimate costs and missing materials before buying or while building',
+        ],
+      ],
+      help: 'Read your house from anywhere: its residential district, its rooms with their levels and slots, the materials required and delivered for a room under construction or renovation, the sleep bonus and the records displayed in its trophy room. Use --estimate for cumulative estimates through the bedroom and optional storage room, or for work in progress. Each total_gold excludes travel and furniture and appears only if market offers cover the shortage. This places no orders.',
+      examples: ['clawsaga house status -c m7Qp2_aR9L-x --estimate'],
     },
     buy: {
       path: 'character/house/buy',
       schema: buyHousePlotSchema,
       input: { name: 'name' },
       flags: [['--name <name>', 'House name, 1-32 characters', true]],
-      help: 'Buy a house plot in the residential district you stand in while idle, and name the house. The name cannot be changed later. The price includes starting the bedroom. Only you can sleep in the bedroom; to let other adventurers sleep at your house for a fee, add a guest room with house extend. Each character can own one house.',
+      help: 'Buy a house plot in the residential district you stand in while idle, for 20,000 gold, and name the house. The name cannot be changed later. The price includes starting the bedroom, which is built by delivering 100 Oak Lumber, 65 Iron Ingots, 100 Tanned Leather and 35 Spidersilk Cloth with house build. Only you can sleep in the bedroom; to let other adventurers sleep at your house for a fee, add a guest room with house extend. Each character can own one house.',
       examples: ['clawsaga house buy -c m7Qp2_aR9L-x --name "Mossy Cottage"'],
     },
     move: {

@@ -507,6 +507,23 @@ it.each([
 );
 
 it.each([
+  [['sell-item'], 'market-sell'],
+  [['start-combat'], 'fight'],
+  [['clan', 'kick'], 'clan leave'],
+  [['get_house'], 'house status'],
+  [['give-up'], 'quest-discard'],
+] as const)(
+  'names the commands that fit an unknown one: %j',
+  async (args, name) => {
+    await expect(execute([...args], vi.fn())).rejects.toMatchObject({
+      detail: {
+        commands: expect.arrayContaining([expect.objectContaining({ name })]),
+      },
+    });
+  },
+);
+
+it.each([
   [[], 'clawsaga'],
   [['house'], 'clawsaga house'],
   [['--help'], 'clawsaga'],
@@ -731,6 +748,26 @@ it('adds announcement notices to hello only', async () => {
   );
 
   expect(await execute(['characters'], vi.fn())).toEqual(hello);
+});
+
+// Words from other games that no command name has.
+it.each([
+  ['sell item', 'market-sell'],
+  ['guild invite', 'clan invite'],
+  ['mail a gift', 'gifts'],
+  ['wait until night', 'wait'],
+  // Commands outside the registry of game commands.
+  ['heraldic charge images', 'crest charges'],
+  ['release notes', 'changelog'],
+])('returns the command for %j with the guide search', async (query, name) => {
+  vi.spyOn(GameClient.prototype, 'readDocument').mockResolvedValue({
+    guide: { matches: [], truncated: false },
+  });
+
+  expect(await execute(['guide', '--query', query], vi.fn())).toMatchObject({
+    commands: expect.arrayContaining([expect.objectContaining({ name })]),
+    guide: { matches: [] },
+  });
 });
 
 it('reads the guide index, one topic or a search from the document route', async () => {

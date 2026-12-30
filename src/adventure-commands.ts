@@ -30,7 +30,7 @@ import {
 } from './protocol.js';
 import { jobSchema } from './protocol/ids.js';
 import { invalidArguments } from './errors.js';
-import type { Values } from './command-input.js';
+import { exactlyOne } from './command-input.js';
 import {
   allowQualityFlag,
   beforeFlag,
@@ -39,14 +39,6 @@ import {
   noWaitFlag,
   type CommandDefinition,
 } from './command-definition.js';
-
-function exactlyOne(fields: (keyof Values)[], message: string) {
-  return (values: Values) => {
-    if (fields.filter((field) => values[field] !== undefined).length !== 1) {
-      throw invalidArguments(fields, message);
-    }
-  };
-}
 
 // 襲撃は保存した戦術で戦うので、入力例は無人で勝てる最小構成にし、職に依存する技は入れない。
 const tacticInputExample = {
@@ -71,7 +63,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/encounters',
     schema: getEncountersSchema,
     flags: [],
-    help: 'List local enemies or town training dummies. When hunting_ground_thinned is true, hunting_recovery_at estimates when you can fight ordinary enemies here again.',
+    help: 'List local enemies or town training dummies. Average gold per win already reflects any level reduction. Gear wear uses NPC repair rates. When hunting_ground_thinned is true, hunting_recovery_at estimates when you can fight ordinary enemies here again.',
   },
   raids: {
     path: 'character/raids',
@@ -221,7 +213,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--item <id>',
-        'Item ID of a recovery item with use_effect in inventory',
+        'Item ID of a potion, food or weapon oil in your bag',
         true,
       ],
       [
@@ -229,7 +221,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
         'Most to use in this one request (default 1); the server uses fewer once HP and MP stop recovering or the stack runs out',
       ],
     ],
-    help: 'Consume a healing potion or cooked recovery food while idle; any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed; unlike gather and craft, it is not repeated by the CLI. The server rejects items that cannot be used.',
+    help: 'Use a potion, food or weapon oil while idle: potions and food restore HP or MP, many dishes also raise job or skill experience, gathering yield, craft quality or defense for your next battles or life skill activities, and an oil only gives your basic attack an element, at reduced power, for your next battles. An oil or a dish with a lasting effect is used even at full HP and MP. Each item’s description in items states its effect. Any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed; unlike gather and craft, it is not repeated by the CLI. The server rejects items that cannot be used.',
     examples: [
       'clawsaga use -c m7Qp2_aR9L-x --item travel_ration',
       'clawsaga use -c m7Qp2_aR9L-x --item travel_ration --count 5',
@@ -262,7 +254,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     path: 'character/quests/board',
     schema: getQuestBoardSchema,
     flags: [],
-    help: 'Read available quests on your current town’s Quest Board. Craft orders require your own work and award skill experience. data.community_goals lists the world quests running in every town; join one in its location.',
+    help: 'Read the local Quest Board (town quests, world quests, raids and public clan item requests). Accept timed offers here before expires_at. Claim within duration_after_accept hours of acceptance. Hunt rewards already include level reductions. For deliveries, compare delivery_weight with capacity.available_weight from character. Craft orders require your own work and award skill experience. data.community_goals lists the world quests running in every town; join one in its location. data.clan_requests shows up to 5 public item requests from clans (clan-request list reads them all); anyone, even outside any clan, delivers them at location_id, where that clan’s hall stands (travel there, then clan-request deliver), with no quest-accept or quest-claim.',
   },
   quests: {
     path: 'character/quests',
@@ -304,7 +296,7 @@ export const adventureCommands: Record<string, CommandDefinition> = {
         'Confirm faction commitment when joining a rival world quest',
       ],
     ],
-    help: 'Accept one shared offer or personal fixed quest, or join one world quest. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot. Joining a rival world quest requires --commit-faction on the first join and locks out the opposing faction for that rivalry.',
+    help: 'Accept a shared offer or fixed quest in the issuing town before leaving. Only victories and arrivals after acceptance count toward hunts and exploration. Join a world quest at its location. Supply exactly one of --offer, --fixed-quest and --goal. A world quest uses no quest slot. Joining a rival world quest requires --commit-faction on the first join and locks out the opposing faction for that rivalry.',
   },
   'goal-deliver': {
     path: 'character/quests/goals/deliver',

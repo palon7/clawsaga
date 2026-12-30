@@ -33,6 +33,20 @@ export const getCharacterSchema = z
   })
   .strict();
 
+export const getFinancesSchema = z
+  .object({
+    ...target,
+    ...presentation,
+    date: z.iso.date().optional(),
+    category: z.enum(['market', 'house']).optional(),
+    cursor: z.number().int().positive().optional(),
+  })
+  .strict()
+  .refine(
+    (input) => input.cursor === undefined || input.category !== undefined,
+    { message: 'Give category with cursor.' },
+  );
+
 export const getAchievementsSchema = z
   .object({ ...target, ...presentation })
   .strict();
