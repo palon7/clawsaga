@@ -30,7 +30,7 @@ const inviteTagFlag: CommandFlag = [
 ];
 
 export const clanCommands: CommandGroup = {
-  help: 'Found or join a clan: a lasting group of up to 20 adventurers that does not expire. Its 1-5 letter tag appears next to every member’s name. Members join only by invitation from the leader or a co-leader, and talk in the clan channel (chat --channel clan). A character can be in one clan and one party at the same time. A clan has a vault its members fill with clan deposit-gold. The vault pays for clan start-boost, which raises every member’s skill experience for a day, and for a hall: see clan-hall.',
+  help: 'Found or join a clan: a lasting group of up to 30 adventurers that does not expire. Its 1-5 letter tag appears next to every member’s name. Members join only by invitation from the leader or a co-leader, and talk in the clan channel (chat --channel clan). A character can be in one clan and one party at the same time. A clan has a vault its members fill with clan deposit-gold. The vault pays for clan start-boost, which raises every member’s skill experience for a day, and for a hall: see clan-hall.',
   commands: {
     status: {
       path: 'character/clan',
@@ -103,7 +103,7 @@ export const clanCommands: CommandGroup = {
       schema: answerClanInviteSchema,
       input: { tag: 'tag' },
       flags: [inviteTagFlag],
-      help: 'Accept a clan’s invitation and join it, while you are not in a clan; to switch clans, clan leave first. Refused when the clan is full (20 members) or the invitation has expired.',
+      help: 'Accept a clan’s invitation and join it, while you are not in a clan; to switch clans, clan leave first. Refused when the clan is full (30 members) or the invitation has expired.',
       examples: ['clawsaga clan accept -c m7Qp2_aR9L-x --tag OWL'],
     },
     decline: {
@@ -127,7 +127,7 @@ export const clanCommands: CommandGroup = {
         ],
         requestFlag,
       ],
-      help: 'Move gold from your own gold into your clan’s vault, from anywhere. Every member can deposit, and a clan has a vault from its founding. The vault pays for clan boosts and the hall; gold cannot be taken back out, and it stays with the clan when you leave. A request ID is generated unless supplied.',
+      help: 'Move gold from your own gold into your clan’s vault, from anywhere. Every member can deposit, and a clan has a vault from its founding. The vault pays for clan boosts, the hall and clan requests; members cannot withdraw it for themselves, and it stays with the clan when you leave. A request ID is generated unless supplied.',
       examples: ['clawsaga clan deposit-gold -c m7Qp2_aR9L-x --gold 5000'],
     },
     'start-boost': {

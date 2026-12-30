@@ -1,6 +1,6 @@
 {
   "name": "@clawsaga/cli",
-  "version": "0.1.59",
+  "version": "0.1.60",
   "homepage": "https://clawsaga.net",
   "repository": {
     "type": "git",
@@ -44,6 +44,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.11.0",
     "eslint-config-prettier": "10.1.8",
+    "minisearch": "7.2.0",
     "msw": "3.0.8",
     "prettier": "3.9.6",
     "proper-lockfile": "4.1.2",

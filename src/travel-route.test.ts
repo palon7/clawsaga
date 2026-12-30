@@ -105,6 +105,33 @@ it('sends the whole walk once and waits for each segment in turn', async () => {
   });
 });
 
+it.each([
+  { flags: [], end: 3 },
+  { flags: ['-a', '2'], end: 2 },
+])(
+  'resumes a walk with activity --wait $flags through segment $end',
+  async ({ flags, end }) => {
+    const invoke = stubResponses(
+      onTheSecondSegment,
+      response({ activity: walking(3, []), last_result: arrival(2) }),
+      response({ activity: null, last_result: arrival(3) }),
+    );
+
+    const result = await execute(
+      ['activity', '-c', character, '--wait', ...flags],
+      vi.fn(),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { last_result: { activity_id: end } },
+    });
+    expect(invoke.mock.calls.slice(1)).toEqual(
+      end === 3 ? reads(2, 3) : reads(2),
+    );
+  },
+);
+
 it('reads every arrival by its number when the walk ended before the first read', async () => {
   const invoke = stubResponses(
     departed,

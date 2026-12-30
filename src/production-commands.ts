@@ -11,6 +11,7 @@ import {
   stopActivitySchema,
   getShopSchema,
   buySchema,
+  sellShopItemsSchema,
   equipSchema,
   repairSchema,
   discardItemSchema,
@@ -29,7 +30,7 @@ import { integerFlag, splitList } from './command-input.js';
 const itemFilterFlags: CommandDefinition['flags'] = [
   [
     '--kind <kind>',
-    'List only equipment (including gathering tools), consumables you use, materials, fishing (fish and bait), furniture, or tools (repair kits, treasure maps and weather instruments)',
+    'List only equipment (including gathering tools), consumables you use, materials, fishing (fish and bait), furniture, or tools (pendant patterns, repair kits, treasure maps and weather instruments)',
     false,
     itemKindSchema.options,
   ],
@@ -75,11 +76,8 @@ export const productionCommands: Record<string, CommandDefinition> = {
     schema: rideCarriageSchema,
     input: { to: 'to' },
     startsActivity: true,
-    flags: [
-      ['--to <id>', 'Destination carriage town ID from route', true],
-      noWaitFlag,
-    ],
-    help: 'Ride the carriage from your current town to another carriage town while idle: pay the fare, arrive faster than walking, no ambush.',
+    flags: [['--to <id>', 'Destination stop ID from route', true], noWaitFlag],
+    help: 'Ride the carriage between directly connected stops while idle: pay the fare, arrive faster than walking, no ambush.',
     examples: [
       'clawsaga carriage -c m7Qp2_aR9L-x --to dolgan',
       'clawsaga carriage -c m7Qp2_aR9L-x --to dolgan --no-wait',
@@ -99,7 +97,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: 'Gather the selected item at your current location while idle; wait for each completion. An ambush keeps that harvest but ends --count repetition. Finish the whole command before starting another main activity.',
+    help: 'Gather the selected item at your current location while idle. Compare skill_level with required_level in look.resources and equip any required_tool. Check duration_seconds there for one harvest. Wait for each completion. An ambush keeps that harvest but ends --count repetition. Finish the whole command before starting another main activity.',
     examples: [
       'clawsaga gather -c m7Qp2_aR9L-x --item herb --count 3',
       'clawsaga gather -c m7Qp2_aR9L-x --item herb --no-wait',
@@ -114,7 +112,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--bait <id>',
-        'Bait item ID, one per cast: earthworm (shop), dough_bait (cooking), wolf_meat, boar_meat, or a small fish you caught whose item description says it is live bait',
+        'Bait item ID, one per cast: earthworm (shop), dough_bait (cooking), wolf_meat, boar_meat, freshwater_clam, or a small fish whose item description says it is live bait',
         true,
       ],
       [
@@ -123,7 +121,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       noWaitFlag,
     ],
-    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. One cast takes about look.fishing.base_duration_seconds, and --count runs that many casts in a row. Which fish bite depends on the bait, the time of day and the weather. At some times or in some weather, no fish takes a given bait. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
+    help: 'Cast at a fishing spot shown by look while idle, with a fishing rod equipped; each cast uses one bait and waits for completion. Make room in your bag for the heaviest possible catch with that bait. Check look.fishing.duration_seconds for the time per cast with your equipped rod. Use --count to run several casts in a row. Which fish bite depends on the bait, the time of day and the weather. At some times or in some weather, no fish takes a given bait. Each spot has a lord of the waters, a much larger fish that bites only on live bait and only at its own times or in its own weather. Stopping a cast, or a catch that does not fit in your bag, returns the bait. An ambush can follow a catch; it keeps that catch but ends --count repetition. Finish the whole command before starting another main activity.',
     examples: [
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --count 5',
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --no-wait',
@@ -165,7 +163,10 @@ export const productionCommands: Record<string, CommandDefinition> = {
       recipe: 'recipe_id',
     },
     flags: [
-      ['--location <id>', 'Location used for a recipe detail estimate'],
+      [
+        '--location <id>',
+        'Check --recipe at this location with your current supplies and skills. Does not filter the recipe list.',
+      ],
       [
         '--skill <id>',
         'Filter the recipe list by required skill',
@@ -178,7 +179,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         'Read one recipe in detail; cannot be combined with --skill or --output-item',
       ],
     ],
-    help: 'List recipe IDs, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability, output effects and your equipment mastery.',
+    help: 'List available recipes (including learned patterns) by ID, outputs and skill requirements, or use --recipe for materials, shortages, fee, duration, facility, availability, output effects and your equipment mastery.',
     examples: ['clawsaga recipes -c m7Qp2_aR9L-x --output-item iron_sword'],
   },
   items: {
@@ -205,6 +206,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     input: {
       recipe: 'recipe_id',
       maxFeePerLot: ['max_fee_per_lot', 'number'],
+      rush: 'rush',
       useFine: 'use_fine_materials',
     },
     startsActivity: true,
@@ -217,8 +219,12 @@ export const productionCommands: Record<string, CommandDefinition> = {
         'Use fine intermediate materials first, then standard ones. They raise the chance of a fine or superior result for equipment and furniture',
       ],
       [
+        '--rush',
+        'Use the faster rush quote shown in recipe details for each lot. Requires --max-fee-per-lot',
+      ],
+      [
         '--max-fee-per-lot <gold>',
-        'Refuse a lot whose gold fee is above this. Omit it to accept the fee the recipe lists. Required at the stations of a house you visit or of another clan’s hall, where it limits the recipe fee plus the station fee',
+        'Maximum total gold per lot including rush and station fees. Required for --rush and for stations at a house you visit or another clan’s hall',
       ],
       [
         '--count <number>',
@@ -254,7 +260,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     schema: getShopSchema,
     input: { kind: 'kind', slot: 'slot' },
     flags: itemFilterFlags,
-    help: 'Read the shop and available stock at your current location. Equipment listed by other adventurers is a separate read: market --slot <slot>.',
+    help: 'Read local shop stock. Patterns show teaches_recipe_id and learned. Restricted offers show required_rank and rank_met even when your rank is too low. Equipment listed by other adventurers is a separate read: market --slot <slot>.',
     examples: [
       'clawsaga shop -c m7Qp2_aR9L-x',
       'clawsaga shop -c m7Qp2_aR9L-x --kind equipment --slot main_hand',
@@ -288,7 +294,27 @@ export const productionCommands: Record<string, CommandDefinition> = {
         'Reuse the same ID and arguments after an uncertain purchase',
       ],
     ],
-    help: 'Buy items while idle in one all-or-nothing purchase. Only stack items allow quantity above 1. Omit max-payment to accept the shop price, or cap the total payment. A new request ID is generated unless supplied; reuse the same ID, item and quantity after an uncertain purchase.',
+    help: 'Buy items while idle in one all-or-nothing purchase. Meet any required country rank and pay gold. Buy a pattern once to learn its recipe immediately. Only stack items allow quantity above 1. Omit max-payment to accept the shop price, or cap the total payment. A new request ID is generated unless supplied. Reuse the same ID, item and quantity after an uncertain purchase.',
+  },
+  'shop-sell': {
+    path: 'character/shop-sales',
+    schema: sellShopItemsSchema,
+    input: {
+      instance: ['instance_ids', 'list'],
+      includeValuable: 'include_valuable',
+    },
+    flags: [
+      [
+        '--instance <ids>',
+        'Item instance IDs from your bag or your storage in this town, separated by commas (up to 50)',
+        true,
+      ],
+      ['--include-valuable', 'Also sell pieces above standard quality'],
+    ],
+    help: 'Get rid of unneeded equipment and gathering tools: a town shop takes each piece for 1 G while you are idle in that town, whatever its level, quality or durability. You cannot buy them back. To sell to other adventurers at your own price, use market-list or trade-invite. Equipped pieces are refused, and one refused piece refuses the whole sale.',
+    examples: [
+      'clawsaga shop-sell -c m7Qp2_aR9L-x --instance k3v9q2m7xa,p8d2w5n4rc',
+    ],
   },
   equip: {
     path: 'character/equipment/equip',
@@ -323,7 +349,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--method <kit|npc>',
-        'kit: full repair using one matching standard-quality repair kit in your bag and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback',
+        'kit: full repair using one matching standard-quality repair kit from your bag, or from your storage in that town when the bag has none, and 10 G; npc: paid repair up to 70% of max durability, no kit (unavailable at 70% or above). No fallback',
         true,
         repairMethodSchema.options,
       ],
@@ -382,7 +408,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
       ],
       ['--instance <id>', 'Item instance ID from inventory'],
     ],
-    help: 'Permanently discard a stack quantity (standard unless --quality is given) or one item instance while idle.',
+    help: 'Permanently discard a stack quantity (standard unless --quality is given) or one item instance while idle. A town shop pays 1 G for each piece of equipment or gathering tool; see shop-sell.',
     examples: [
       'clawsaga discard -c m7Qp2_aR9L-x --item wolf_meat --quantity 10',
       'clawsaga discard -c m7Qp2_aR9L-x --instance k3v9q2m7xa',

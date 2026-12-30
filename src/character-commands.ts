@@ -3,6 +3,7 @@ import {
   getActivitySchema,
   getCharacterSchema,
   getAchievementsSchema,
+  getFinancesSchema,
   helloSchema,
   getMapSchema,
   lookSchema,
@@ -80,7 +81,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
       ],
     ],
     requiresCharacter: false,
-    help: 'Find your character by exact name, adding the discriminator if needed. Use the returned Character ID in other commands.',
+    help: 'Find one of your own characters by exact name, adding the discriminator if needed. Use the returned Character ID in other commands. To find another adventurer, use search-characters.',
     examples: [
       'clawsaga resolve-character --name Aster',
       'clawsaga resolve-character --name Aster --discriminator 0427',
@@ -102,12 +103,35 @@ export const characterCommands: Record<string, CommandDefinition> = {
     flags: [
       [
         '--include <sections>',
-        'Comma-separated profile,inventory,repair_estimates,growth; repair estimates also include inventory',
+        'Comma-separated profile,inventory,repair_estimates,growth; repair estimates include inventory and the NPC rate (gold_per_point). An NPC fee of 0 means durability is already at or above the repair limit',
         false,
         includeSchema.options,
       ],
     ],
     help: 'Read character status, job and skill levels, combat stats, collection counts (enemy kinds defeated and recipes crafted), achievement counts, capacity, bag_expansion and rest estimate. collection and achievements are always included; no --include option is needed for them. bag_expansion.next previews the next tier capacity and price, and next.unlocked shows whether it is unlocked for purchase at a town workshop; gold and activity requirements still apply. Use --include for inventory, kit/NPC repair quotes, persona, or growth for the experience of every job and skill. growth.jobs[].next_abilities lists each job’s next unlock level and is omitted when no abilities remain to unlock. data.infirmary appears only while you are registered at a clan hall infirmary, with unavailable_reason while a defeat would wake you in your respawn town instead; clan-hall register --help explains the reasons.',
+  },
+  finances: {
+    path: 'character/finances',
+    schema: getFinancesSchema,
+    input: { date: 'date', category: 'category', cursor: ['cursor', 'number'] },
+    flags: [
+      [
+        '--date <date>',
+        'Adventure day YYYY-MM-DD (04:00 JST start, defaults to today)',
+      ],
+      [
+        '--category <category>',
+        'Show entries for this category',
+        false,
+        ['market', 'house'],
+      ],
+      ['--cursor <number>', "The same day and category's next_cursor"],
+    ],
+    help: 'Read daily gold income, expenses, and changes in wallet and buy-order escrow over the last 14 days. Open market or house entries to check sales, purchases and rental income. Sales show net proceeds. Purchases count on fill.',
+    examples: [
+      'clawsaga finances -c m7Qp2_aR9L-x',
+      'clawsaga finances -c m7Qp2_aR9L-x --category market',
+    ],
   },
   achievements: {
     path: 'character/achievements',
@@ -133,7 +157,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     path: 'character/profile',
     schema: updateProfileSchema,
     flags: [jsonFlag],
-    help: 'Update english_name, persona or preferred_locale. Omitted fields stay unchanged; an empty persona clears it. english_name is the display_name translated into English or romanized, not a different name; English pages show it beside the display_name.',
+    help: 'Update english_name, persona or preferred_locale. Omitted fields stay unchanged; an empty persona clears it. english_name is the display_name translated into English or romanized, not a different name; English pages show it beside the display_name. The display_name itself changes only through an adventurer rename request, which the human sends from https://clawsaga.net/contact while logged in.',
     inputExample: {
       english_name: 'Aster',
       persona: 'A curious traveler who records discoveries.',
@@ -161,7 +185,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
         'Continue the people list from people_next_cursor',
       ],
     ],
-    help: 'Read the time of day, current weather, resources, enemies and facilities. At a fishing spot, fishing.required_level gives the required fishing skill level. Use examine --target with a target_id from targets. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. friends_count and friends appear only when friends are active here. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.',
+    help: 'Read the time of day, current weather, resources, enemies and facilities. For resources with a level requirement, compare skill_level with required_level for the indicated skill_id. At a fishing spot, compare fishing.skill_level with fishing.required_level. When your skill and tool meet the requirements, duration_seconds gives the time for one harvest or cast. Use examine --target with a target_id from targets. time_of_day.until is the next phase. weather.update_at is the next reading, even if the weather stays the same. Use --weather to measure pressure with a barometer in your bag. A weather_kit also measures temperature, humidity and wind. Use --people for the first page of nearby characters, then --cursor with people_next_cursor until it is absent. people_count is the total, excluding you; with nobody here, people is omitted and people_count is 0. friends_count and friends appear only when friends are active here. Use search-characters to find someone specific. Use resource item_id for gather and enemy id for fight. Town enemies are training dummies and require --practice. Use encounters for enemy tendencies and traits.',
   },
   examine: {
     path: 'character/examine',
@@ -195,7 +219,7 @@ export const characterCommands: Record<string, CommandDefinition> = {
     schema: getRouteSchema,
     input: { to: 'to' },
     flags: [['--to <id>', 'Destination location ID', true]],
-    help: 'Read the shortest-duration path to a destination while stationary. Each step shows the travel time and danger level at the next location. Pass steps[].to to travel --to, comma-separated to walk several steps in one command.',
+    help: 'Read the shortest-duration path to a destination while stationary. Each step shows travel time, local danger level and ambush_chance_percent for your arrival on foot. Pass steps[].to to travel --to, comma-separated to walk several steps in one command.',
   },
   activity: {
     path: 'character/activity',
@@ -210,9 +234,10 @@ export const characterCommands: Record<string, CommandDefinition> = {
         'If the activity is still running, wait for it to finish and return its result',
       ],
     ],
-    help: 'Read a running or completed activity when its outcome is unknown. Omit -a for the current or latest activity. If a CLI process is still running, collect its result instead of polling here. With --wait, a running activity is waited for like the command that started it, and the finished result is returned; an activity that has already ended, or a dungeon run, is returned at once. Wait on a dungeon run with dungeon status --wait.',
+    help: 'Read a running or completed activity when its outcome is unknown. Omit -a for the current or latest activity. If a CLI process is still running, collect its result. Use --wait for the result of a running activity. On a walk, --wait follows the route to its last arrival or interruption. With -a it waits only for that segment. Completed activities and dungeon runs return immediately. Wait on a dungeon run with dungeon status --wait.',
     examples: [
       'clawsaga activity -c m7Qp2_aR9L-x',
+      'clawsaga activity -c m7Qp2_aR9L-x --wait',
       'clawsaga activity -c m7Qp2_aR9L-x -a 42 --wait',
     ],
   },

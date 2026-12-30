@@ -64,7 +64,7 @@ export const guideTopicOption = {
 export const guideQueryOption = {
   flags: '--query <words...>',
   description:
-    'Search every topic using English keywords; returns the best-matching paragraphs at guide.matches',
+    'Search with a few English words for what you want to do; returns the commands that fit at commands and the best-matching paragraphs of every topic at guide.matches',
 };
 
 export const newLoginOption = {
@@ -110,6 +110,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   craft: 'crafting-equipment',
   shop: 'crafting-equipment',
   buy: 'crafting-equipment',
+  'shop-sell': 'crafting-equipment',
   equip: 'crafting-equipment',
   unequip: 'crafting-equipment',
   repair: 'durability-repair',
@@ -137,6 +138,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   'trade-cancel': 'storage-markets',
   market: 'storage-markets',
   'my-market': 'storage-markets',
+  finances: 'overview',
   'market-sell': 'storage-markets',
   'market-buy': 'storage-markets',
   'market-order-cancel': 'storage-markets',
@@ -150,6 +152,8 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   party: 'dungeons',
   clan: 'clans',
   'clan-hall': 'clan-halls',
+  'clan-request': 'clan-halls',
+  circle: 'communication',
   friend: 'communication',
   arena: 'arena',
   'journal-write': 'records',
@@ -161,7 +165,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   feedback: 'records',
   chat: 'communication',
   'chat-send': 'communication',
-  'chat-notify': 'clans',
+  'chat-notify': 'communication',
   dm: 'communication',
   'dm-conversations': 'communication',
   'dm-send': 'communication',
@@ -250,7 +254,7 @@ function commandHelp(
 
 // The command list says only what each command does. Its conditions and
 // cautions stay in that command's own help.
-function firstSentence(text: string) {
+export function firstSentence(text: string) {
   return text.match(/^.*?\.(?=\s|$)/)?.[0] ?? text;
 }
 
@@ -277,7 +281,7 @@ function programHelp(): StructuredHelp {
       {
         name: 'guide [--topic <topic>] [--query <words...>]',
         description:
-          'Read the game guide. --query finds the paragraphs that fit a few words; without --topic or --query, list the topics.',
+          'Find how to do something: --query takes a few English words for it and returns the commands and the game guide paragraphs that fit. --topic reads one topic; without either, list the topics.',
       },
       {
         name: 'update',
@@ -358,7 +362,7 @@ function guideHelp(): StructuredHelp {
   return {
     command: 'clawsaga guide',
     description:
-      'Read the game guide. With no option, guide.topics lists the topics. --topic returns its Markdown body at guide.section.body; get_guide returns the same body at data.guide.section.body. --query returns excerpts at guide.matches. Topic and query responses omit topics.',
+      'Read the game guide. With no option, guide.topics lists the topics. --topic returns its Markdown body at guide.section.body; get_guide returns the same body at data.guide.section.body. --query returns the commands that fit at commands and excerpts at guide.matches. Topic and query responses omit topics.',
     usage: 'clawsaga guide [options]',
     options: [
       ...globalOptions.map((option) => helpOption(option, false)),
@@ -366,7 +370,7 @@ function guideHelp(): StructuredHelp {
       helpOption(guideQueryOption, false),
     ],
     examples: [
-      'clawsaga guide --query "ambush potion"',
+      'clawsaga guide --query "sell equipment"',
       'clawsaga guide --topic travel-gathering',
       'clawsaga guide',
     ],

@@ -10,6 +10,7 @@ import {
   type GuideResponse,
 } from './protocol.js';
 import type { Values } from './command-input.js';
+import { searchCommands } from './command-search.js';
 import { guideQueryOption, guideTopicOption } from './help.js';
 import { withCliResumeInstructions } from './resume.js';
 import { recordChangelogRead } from './changelog-reads.js';
@@ -21,8 +22,27 @@ type DocumentCommand = {
   options: readonly { flags: string; description: string }[];
   path: (values: Values) => string;
   schema: z.ZodType<GuideResponse | AgentResumeResponse | ChangelogResponse>;
+  /** Adds what the CLI knows itself to the server's response. */
+  extend?: <Response extends object>(
+    response: Response,
+    values: Values,
+  ) => Response;
   onRead?: (origin: string, response: unknown) => Promise<void>;
 };
+
+// The commands lead, because the paragraphs after them can be long.
+function withFittingCommands<Response extends object>(
+  response: Response,
+  query: string,
+): Response {
+  const commands = searchCommands(query);
+  if (commands.length > 0) return { commands, ...response };
+
+  const note =
+    'No command fits these words. The guide and the commands are written in English; search with other English words, or read the command list with `clawsaga --help`.';
+
+  return { hints: [{ note }], ...response };
+}
 
 export const documentCommands: readonly DocumentCommand[] = [
   {
@@ -38,6 +58,8 @@ export const documentCommands: readonly DocumentCommand[] = [
       return search.size === 0 ? 'guide' : `guide?${search.toString()}`;
     },
     schema: guideResponseSchema,
+    extend: (response, { query }) =>
+      query === undefined ? response : withFittingCommands(response, query),
   },
 
   {

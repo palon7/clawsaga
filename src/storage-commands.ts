@@ -31,7 +31,7 @@ export const storageCommands: Record<string, CommandDefinition> = {
     schema: getStorageSchema,
     input: { town: 'town_id' },
     flags: [['--town <id>', 'Town location ID', true]],
-    help: 'Read your storage in one town from anywhere: items, weight and capacity. Unused storage is empty.',
+    help: 'Read your storage in one town from anywhere: items, weight and capacity. Unused storage is empty. To find an item in every town at once, use search-storage.',
     examples: ['clawsaga storage -c m7Qp2_aR9L-x --town selene'],
   },
   'search-storage': {

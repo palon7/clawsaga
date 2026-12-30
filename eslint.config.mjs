@@ -56,6 +56,7 @@ export default defineConfig([
       '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
+  { files: ['**/*.generated.ts'], rules: { 'max-lines': 'off' } },
   prettier,
   {
     // eslint-config-prettier turns curly off, so this comes after it. A body

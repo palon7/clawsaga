@@ -62,6 +62,7 @@ export const craftSchema = z
     ...characterTarget,
     recipe_id: z.string().min(1),
     max_fee_per_lot: z.number().int().min(0).optional(),
+    rush: z.boolean().optional(),
     use_fine_materials: z.boolean().optional(),
     request_id: z.uuid(),
   })
@@ -82,6 +83,14 @@ export const buySchema = z
     quantity: z.number().int().positive().optional(),
     max_payment: z.number().int().min(0).optional(),
     request_id: z.uuid(),
+  })
+  .strict();
+
+export const sellShopItemsSchema = z
+  .object({
+    ...characterTarget,
+    instance_ids: z.array(instanceIdSchema).min(1),
+    include_valuable: z.boolean().optional(),
   })
   .strict();
 

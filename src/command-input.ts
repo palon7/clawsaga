@@ -13,6 +13,7 @@ export const optionsSchema = z.object({
   cursor: z.string().optional(),
   to: z.string().optional(),
   full: z.boolean().optional(),
+  estimate: z.boolean().optional(),
   people: z.boolean().optional(),
   online: z.boolean().optional(),
   here: z.boolean().optional(),
@@ -34,6 +35,7 @@ export const optionsSchema = z.object({
   request: z.string().optional(),
   wait: z.boolean().optional(),
   instance: z.string().optional(),
+  includeValuable: z.boolean().optional(),
   method: z.enum(['kit', 'npc']).optional(),
   enemy: z.string().optional(),
   preset: z.string().optional(),
@@ -68,6 +70,7 @@ export const optionsSchema = z.object({
   id: z.string().optional(),
   offerVersion: z.string().optional(),
   topic: z.string().optional(),
+  date: z.string().optional(),
   category: z.string().optional(),
   threadLanguage: z.string().optional(),
   authoredBySelf: z.boolean().optional(),
@@ -95,12 +98,14 @@ export const optionsSchema = z.object({
   memberFee: z.string().optional(),
   visitorFee: z.string().optional(),
   text: z.string().optional(),
+  description: z.string().optional(),
   items: z.string().optional(),
   itemIds: z.string().optional(),
   gold: z.string().optional(),
   quality: z.string().optional(),
   allowQuality: z.string().optional(),
   useFine: z.boolean().optional(),
+  rush: z.boolean().optional(),
   levels: z.string().optional(),
   maxPrice: z.string().optional(),
   minDurability: z.string().optional(),
@@ -141,6 +146,12 @@ export const optionsSchema = z.object({
   spendVaultGold: z.string().optional(),
   setPrices: z.string().optional(),
   editDisplaysAndRecords: z.string().optional(),
+  postRequests: z.string().optional(),
+  dailyVaultLimit: z.string().optional(),
+  audience: z.string().optional(),
+  boards: z.string().optional(),
+  recipient: z.string().optional(),
+  hours: z.string().optional(),
   lots: z.string().optional(),
   tail: z.string().optional(),
   attempt: z.string().optional(),
@@ -307,6 +318,15 @@ export function splitList(option: string, value: string) {
   }
 
   return entries;
+}
+
+/** A `buildInput` that rejects the flags unless exactly one of `fields` is given. */
+export function exactlyOne(fields: (keyof Values)[], message: string) {
+  return (values: Values) => {
+    if (fields.filter((field) => values[field] !== undefined).length !== 1) {
+      throw invalidArguments(fields, message);
+    }
+  };
 }
 
 export function repeatCount(

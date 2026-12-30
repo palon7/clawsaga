@@ -10,7 +10,10 @@ import { locationIdSchema } from './movement.js';
 import { storageTransferItemsSchema } from './storage.js';
 import { unicodeTextSchema } from './text.js';
 
-export const getHouseSchema = z.object({ ...characterTarget }).strict();
+export const getHouseSchema = z
+  .object({ ...characterTarget, estimate: z.boolean().optional() })
+  .strict();
+
 // The server also limits the trimmed name to 32 characters.
 const houseNameSchema = z
   .string()
