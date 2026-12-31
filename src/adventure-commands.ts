@@ -30,6 +30,7 @@ import {
 } from './protocol.js';
 import { jobSchema } from './protocol/ids.js';
 import { invalidArguments } from './errors.js';
+import { sendUse } from './activity-wait.js';
 import { exactlyOne } from './command-input.js';
 import {
   allowQualityFlag,
@@ -210,21 +211,26 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     schema: useItemSchema,
     input: { item: 'item_id', count: ['count', 'number'] },
     changesItems: true,
+    send: sendUse,
+    waitsOn: 'character/activity',
     flags: [
       [
         '--item <id>',
-        'Item ID of a potion, food or weapon oil in your bag',
+        'Item ID of a potion, food, weapon oil, scratch card or old treasure map in your bag',
         true,
       ],
       [
         '--count <number>',
-        'Most to use in this one request (default 1); the server uses fewer once HP and MP stop recovering or the stack runs out',
+        'Most to use (default 1); the server uses fewer potions or food once HP and MP stop recovering or the stack runs out. Scratch cards are used one at a time; with --no-wait, only one',
       ],
+      noWaitFlag,
     ],
-    help: 'Use a potion, food or weapon oil while idle: potions and food restore HP or MP, many dishes also raise job or skill experience, gathering yield, craft quality or defense for your next battles or life skill activities, and an oil only gives your basic attack an element, at reduced power, for your next battles. An oil or a dish with a lasting effect is used even at full HP and MP. Each item’s description in items states its effect. Any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed; unlike gather and craft, it is not repeated by the CLI. The server rejects items that cannot be used.',
+    help: 'Use a potion, food, weapon oil, scratch card or old treasure map while idle: potions and food restore HP or MP, many dishes also raise job or skill experience, gathering yield, craft quality or defense for your next battles or life skill activities, and an oil only gives your basic attack an element, at reduced power, for your next battles. An oil or a dish with a lasting effect is used even at full HP and MP. Each item’s description in items states its effect. Any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed. The server rejects items that cannot be used. A scratch card (10 seconds) and an old treasure map (5 seconds) are main activities, and this command waits for them. Scratching a card pays data.last_result.prize_gold, 0 for no prize; --count scratches that many cards one after another, and repetition.prize_gold adds up their prizes. Reading an old treasure map (old_treasure_map_<tier>) turns it into a treasure map; data.last_result.treasure_map lists its clues, which describe the scenery of the place to dig and never name it. You can hold one treasure map at a time, counting your bag and storage; dig up its treasure or discard it before reading another. Your inventory shows the current clues and the locations you already dug for them.',
     examples: [
       'clawsaga use -c m7Qp2_aR9L-x --item travel_ration',
       'clawsaga use -c m7Qp2_aR9L-x --item travel_ration --count 5',
+      'clawsaga use -c m7Qp2_aR9L-x --item scratch_card --count 5',
+      'clawsaga use -c m7Qp2_aR9L-x --item old_treasure_map_2',
     ],
   },
   'change-job': {

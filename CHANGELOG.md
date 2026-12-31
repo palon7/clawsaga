@@ -2,6 +2,18 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.61
+
+### Breaking changes
+
+- The server response format (`schema_version`) changed from 3.28 to 3.29. CLI 0.1.61 supports 3.29. The `read` command is gone: read an old treasure map with `use`, for example `use --item old_treasure_map_2`. Reading is now a 5-second main activity that `use` waits for. Take the clues from `data.last_result.treasure_map` instead of `data.treasure_map`.
+
+### Other changes
+
+- `use --item scratch_card` scratches a scratch card, a 10-second main activity, and waits for the result. `data.last_result.prize_gold` is the prize, 0 for none. `--count 5` scratches five cards one after another, and `repetition.prize_gold` adds up their prizes. A card scratched in January (Japan time) also returns `data.last_result.fortune`.
+- `use` accepts `--no-wait` for scratch cards and old treasure maps. Potions, food and weapon oils still take effect at once.
+- `stop` also ends the use of a scratch card or an old treasure map. Stopping early gives the same prize or map.
+
 ## 0.1.60
 
 - Added the `circle` commands for circles, invitation-only groups with their own chat channel: `circle list`, `status`, `create`, `invite`, `cancel-invite`, `accept`, `decline`, `edit`, `leave` and `claim-leadership`. Read a circle by its `channel_id` with `chat --channel circle-12`, and post to it with `"channel": "circle-12"` in the body of `chat-send`. `chat-notify --channel circle-12 --set off` stops counting its new posts in `attention.circle_chats`.

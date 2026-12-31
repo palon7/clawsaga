@@ -64,16 +64,25 @@ export async function repeatActivity(
   options?: {
     requestIdPerLot?: boolean;
     notify?: (value: unknown) => void;
+    /** The response that already started the first attempt. */
+    firstStarted?: AgentGameResponse;
   },
 ) {
   let confirmed = 0;
+  let prizeGold: number | undefined;
   let lastRequestId: string | undefined;
+  let alreadyStarted = options?.firstStarted;
   const produced: Record<string, number> = {};
+
+  const addPrize = (gold: number | undefined) => {
+    if (gold !== undefined) prizeGold = (prizeGold ?? 0) + gold;
+  };
 
   const summary = (stoppedReason: string): RepetitionSummary => ({
     requested_count: count,
     completed_count: confirmed,
     produced: { ...produced },
+    ...(prizeGold === undefined ? {} : { prize_gold: prizeGold }),
     stopped_reason: stoppedReason,
   });
 
@@ -91,7 +100,8 @@ export async function repeatActivity(
     lotInput: Record<string, unknown>,
     requestId: string | undefined,
   ) => {
-    const started = await client.invoke(path, lotInput);
+    const started = alreadyStarted ?? (await client.invoke(path, lotInput));
+    alreadyStarted = undefined;
     if (!started.ok) {
       return { ...started, repetition: summary('start_rejected') };
     }
@@ -115,7 +125,9 @@ export async function repeatActivity(
       return { ...completed, repetition: summary('activity_failed') };
     }
 
-    const result = endedProduction(completed);
+    const result = endedAttempt(completed);
+    // A scratch card stopped early still pays its prize.
+    addPrize(result.prize_gold);
     if (result.end_reason !== 'COMPLETED') {
       return incomplete(completed, 'activity_stopped');
     }
@@ -173,12 +185,37 @@ export async function repeatActivity(
   throw new CliError('INVALID_ARGUMENTS', { fields: ['count'] });
 }
 
+/**
+ * Sends `use`. Potions, food and oils take effect at once, and one request uses
+ * up to `--count` of them. An item that takes time to use starts an activity
+ * and is used one per request, so it is repeated like gather.
+ */
+export async function sendUse({
+  client,
+  path,
+  input,
+  values,
+  notify,
+}: SendContext) {
+  const response = await client.invoke(path, input);
+  const startsActivity = response.ok && response.data.activity?.kind === 'use';
+  if (!startsActivity || values.wait === false) return response;
+
+  return repeatActivity(
+    client,
+    path,
+    input,
+    { character: values.character, locale: values.contentLanguage },
+    typeof input.count === 'number' ? input.count : 1,
+    { notify, firstStarted: response },
+  );
+}
+
 // A completed gather or craft always produces its output. A completed fishing
-// cast may catch nothing.
-function producedBy(result: ReturnType<typeof endedProduction>) {
-  if (result.kind === 'fish') {
-    return result.catch;
-  }
+// cast may catch nothing, and a used item reports its result in its own fields.
+function producedBy(result: ReturnType<typeof endedAttempt>) {
+  if (result.kind === 'use') return undefined;
+  if (result.kind === 'fish') return result.catch;
 
   if (!result.output) {
     throw new CliError('INVALID_RESPONSE', {
@@ -189,13 +226,13 @@ function producedBy(result: ReturnType<typeof endedProduction>) {
   return result.output;
 }
 
-function endedProduction(response: AgentGameResponse) {
+const repeatedKinds = ['gather', 'craft', 'fish', 'use'];
+
+function endedAttempt(response: AgentGameResponse) {
   const result = response.data.last_result;
   if (
     !result ||
-    (result.kind !== 'gather' &&
-      result.kind !== 'craft' &&
-      result.kind !== 'fish') ||
+    !repeatedKinds.includes(result.kind) ||
     result.status !== 'ENDED'
   ) {
     throw new CliError('INVALID_RESPONSE', {
