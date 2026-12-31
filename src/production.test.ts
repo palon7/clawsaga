@@ -303,6 +303,97 @@ it('keeps the confirmed output and server failure when a repetition wait fails',
   expect(invoke).toHaveBeenCalledTimes(4);
 });
 
+function scratching(activityId: number): AgentGameResponse {
+  return {
+    ok: true,
+    schema_version: agentSchemaVersion,
+    server_time: '2026-09-09T00:00:00.000Z',
+    next_poll_after_seconds: 1,
+    data: {
+      used_item: { item_id: 'scratch_card', quantity: 1 },
+      activity: {
+        kind: 'use',
+        activity_id: activityId,
+        status: 'RUNNING',
+        started_at: '2026-09-09T00:00:00.000Z',
+        completes_at: '2026-09-09T00:00:10.000Z',
+      },
+    },
+  };
+}
+
+function scratched(
+  activityId: number,
+  prizeGold: number,
+  reason: 'COMPLETED' | 'STOPPED' = 'COMPLETED',
+): AgentGameResponse {
+  return {
+    ok: true,
+    schema_version: agentSchemaVersion,
+    server_time: '2026-09-09T00:00:10.000Z',
+    data: {
+      activity: null,
+      last_result: {
+        kind: 'use',
+        activity_id: activityId,
+        status: 'ENDED',
+        end_reason: reason,
+        prize_gold: prizeGold,
+      },
+    },
+  };
+}
+
+const scratchArgs = ['use', '-c', 'Maker0000000', '--item', 'scratch_card'];
+
+it('scratches cards one at a time and adds up the prizes', async () => {
+  const invoke = vi
+    .spyOn(GameClient.prototype, 'invoke')
+    .mockResolvedValueOnce(scratching(1))
+    .mockResolvedValueOnce(scratched(1, 200))
+    .mockResolvedValueOnce(scratching(2))
+    .mockResolvedValueOnce(scratched(2, 0))
+    .mockResolvedValueOnce(scratching(3))
+    .mockResolvedValueOnce(scratched(3, 100, 'STOPPED'));
+
+  // 途中で止めたカードの賞金も受け取っているので、合計に入れる。
+  expect(
+    await execute([...scratchArgs, '--count', '5'], vi.fn()),
+  ).toMatchObject({
+    ok: false,
+    repetition: {
+      requested_count: 5,
+      completed_count: 2,
+      produced: {},
+      prize_gold: 300,
+      stopped_reason: 'activity_stopped',
+    },
+  });
+  expect(invoke.mock.calls.map(([path]) => path)).toEqual([
+    'character/item/use',
+    'character/activity',
+    'character/item/use',
+    'character/activity',
+    'character/item/use',
+    'character/activity',
+  ]);
+});
+
+it('points to the running activity when the result of a scratch card cannot be read', async () => {
+  vi.spyOn(GameClient.prototype, 'invoke')
+    .mockResolvedValueOnce(scratching(7))
+    .mockRejectedValueOnce(
+      new CliError('NETWORK_ERROR', { outcome: 'unknown' }),
+    );
+
+  await expect(execute(scratchArgs, vi.fn())).rejects.toMatchObject({
+    detail: {
+      activity_id: 7,
+      hint: expect.stringContaining('activity -a 7 -c Maker0000000'),
+    },
+  });
+});
+
 it('retains a generated purchase ID and payment arguments and reconciles by the same request when the reply is lost', async () => {
   const invoke = vi
     .spyOn(GameClient.prototype, 'invoke')

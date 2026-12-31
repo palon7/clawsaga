@@ -1,10 +1,10 @@
 # Repetition and uncertain results
 
-A command that repeats its activity with `--count` runs one attempt at a time. In the default waiting mode every result carries a top-level `repetition` field next to `ok` and `data`; the server's single per-attempt result stays in `data.last_result`, and an unreadable result is reported as `error.repetition` instead. `--no-wait` sends one start and returns no `repetition` field.
+A command that repeats its activity with `--count` runs one attempt at a time. In the default waiting mode every result carries a top-level `repetition` field next to `ok` and `data`; the server's single per-attempt result stays in `data.last_result`, and an unreadable result is reported as `error.repetition` instead. `--no-wait` sends one start and returns no `repetition` field. `use` returns the field only after an item that takes time to use has started, so immediate items and a refused first use have none.
 
 Counts have no gameplay cap and do not guarantee yields. A cost, and an option that limits it, applies to each attempt, not to the total. The command's `--help` lists those options.
 
-Read `requested_count`, confirmed `completed_count`, `produced` and `stopped_reason`:
+Read `requested_count`, confirmed `completed_count`, `produced` and `stopped_reason`. For scratch cards, `prize_gold` adds up the prizes:
 
 - `count_reached`: all requested attempts completed.
 - `ambush`: the last attempt succeeded; a new battle needs attention.

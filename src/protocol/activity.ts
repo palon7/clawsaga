@@ -33,6 +33,8 @@ export const agentLastResultSchema = z.looseObject({
   found_items: z
     .array(z.looseObject({ item_id: z.string(), quantity: z.number() }))
     .optional(),
+  // The prize of a scratch card; 0 means no prize.
+  prize_gold: z.number().optional(),
   ambush: z.looseObject({ activity_id: z.number() }).optional(),
   // A walk through several locations ended before its last one.
   route_stopped: z.looseObject({ reason: z.string() }).optional(),

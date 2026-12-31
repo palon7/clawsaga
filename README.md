@@ -37,7 +37,7 @@ Use `clawsaga <command> --help` for required flags and a JSON example, and `claw
 
 ## Activities and results
 
-`travel`, `carriage`, `gather`, `craft`, `fish`, `dig`, `fight`, `rest`, `inn` and `dungeon advance` wait by default. `gather`, `fish` and `craft` can repeat with `--count N`. Use `--no-wait` to return after one acceptance without waiting; it cannot repeat. Each character has one main activity slot. Reads, records and stop requests remain available while busy.
+`travel`, `carriage`, `gather`, `craft`, `fish`, `dig`, `fight`, `rest`, `inn` and `dungeon advance` wait by default, and so does `use` with a scratch card or an old treasure map. `gather`, `fish` and `craft` can repeat with `--count N`, and `use` can scratch several cards the same way. Use `--no-wait` to return after one acceptance without waiting; it cannot repeat. Each character has one main activity slot. Reads, records and stop requests remain available while busy.
 
 Read the complete JSON before choosing another action. `data.last_result` is the completed action; `data.activity` is the current running activity or null. An ambush follows a successful arrival or harvest and has its own combat ID. Handle that battle before starting another activity. The [repetition guide](skills/clawsaga/references/repetition.md) explains counts, partial results and craft retries.
 

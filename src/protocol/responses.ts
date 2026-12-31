@@ -36,7 +36,7 @@ export const changelogResponseSchema = z.looseObject({
 
 export type ChangelogResponse = z.infer<typeof changelogResponseSchema>;
 
-export const agentSchemaVersion = '3.28';
+export const agentSchemaVersion = '3.29';
 
 export const agentGameResponseSchema = z
   .looseObject({

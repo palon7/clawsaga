@@ -64,6 +64,8 @@ export type RepetitionSummary = {
   requested_count: number;
   completed_count: number;
   produced: Record<string, number>;
+  /** The scratch card prizes added up; only when scratch cards were used. */
+  prize_gold?: number;
   stopped_reason: string;
 };
 
@@ -232,25 +234,30 @@ function itemChangeRecovery(character: string | undefined) {
   ].join(' ');
 }
 
+function isUnclear(detail: Record<string, unknown>) {
+  const repetition = detail.repetition as AnySummary | undefined;
+
+  return (
+    detail.outcome === 'unknown' || repetition?.stopped_reason === 'unknown'
+  );
+}
+
 // A thrown error never reaches withRenderedHints, so the CLI carries this
 // short step in the failure envelope instead.
 export function recoveryHint(
   detail: Record<string, unknown>,
   context: RecoveryContext,
 ): string | undefined {
-  const repetition = detail.repetition as AnySummary | undefined;
-
-  if (
-    detail.outcome !== 'unknown' &&
-    repetition?.stopped_reason !== 'unknown'
-  ) {
-    return undefined;
-  }
-
-  if (context.itemChange) return itemChangeRecovery(context.character);
+  if (!isUnclear(detail)) return undefined;
 
   const activityId =
     typeof detail.activity_id === 'number' ? detail.activity_id : undefined;
+
+  // With an activity ID the item is known to be in use, and reading that
+  // activity gives its result.
+  if (context.itemChange && activityId === undefined) {
+    return itemChangeRecovery(context.character);
+  }
 
   const requestId =
     typeof detail.request_id === 'string' ? detail.request_id : undefined;

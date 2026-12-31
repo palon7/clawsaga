@@ -3,7 +3,6 @@ import {
   rideCarriageSchema,
   gatherSchema,
   fishSchema,
-  readItemSchema,
   digSchema,
   getItemsSchema,
   getRecipesSchema,
@@ -127,21 +126,6 @@ export const productionCommands: Record<string, CommandDefinition> = {
       'clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --no-wait',
     ],
   },
-  read: {
-    path: 'character/item/read',
-    schema: readItemSchema,
-    input: { item: 'item_id' },
-    changesItems: true,
-    flags: [
-      [
-        '--item <id>',
-        'Item ID to read: an old treasure map (old_treasure_map_<tier>)',
-        true,
-      ],
-    ],
-    help: 'Read an item from your bag while idle. Reading an old treasure map uses it up and gives you a treasure map. Its clues describe the scenery of the place to dig and never name it; data.treasure_map lists them. You can hold one treasure map at a time, counting your bag and storage; dig up its treasure or discard it before reading another. Your inventory shows the current clues and the locations you already dug for them.',
-    examples: ['clawsaga read -c m7Qp2_aR9L-x --item old_treasure_map_2'],
-  },
   dig: {
     path: 'character/dig',
     schema: digSchema,
@@ -253,7 +237,7 @@ export const productionCommands: Record<string, CommandDefinition> = {
         true,
       ],
     ],
-    help: 'Stop gathering, crafting, fishing or rest, or request combat retreat. Travel ends at the next location it reaches, and the rest of a multi-location walk is dropped; the activity ID of any segment of that walk works.',
+    help: 'Stop gathering, crafting, fishing, using an item or rest, or request combat retreat. Travel ends at the next location it reaches, and the rest of a multi-location walk is dropped; the activity ID of any segment of that walk works.',
   },
   shop: {
     path: 'shop',

@@ -532,10 +532,14 @@ function parsedRun(
 ): Pick<ExecutedCommand, 'character' | 'wait' | 'awaitsActivity'> {
   const wait = values.wait !== false;
   // A read waits only when --wait is given; an activity start unless --no-wait.
-  const awaitsActivity =
-    definition.startsActivity === true
-      ? wait
-      : definition.waitsForActivity === true && values.wait === true;
+  // `use` starts an activity for some items only, and its `send` waits for it.
+  const mayStartActivity =
+    definition.startsActivity === true ||
+    definition.waitsOn === 'character/activity';
+
+  const awaitsActivity = mayStartActivity
+    ? wait
+    : definition.waitsForActivity === true && values.wait === true;
 
   return { character: values.character, wait, awaitsActivity };
 }

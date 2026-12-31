@@ -272,7 +272,7 @@ export const useItemSchema = z
     item_id: itemIdSchema,
     count: z.number().int().positive().optional().meta({
       description:
-        'Maximum number of this item to use in this one call (default 1). The server uses only as many as still recover HP or MP (at least one for a meal or weapon oil with a lasting effect), limited by the quantity you carry across qualities, and reports the number in used_item.',
+        'Maximum number of this item to use in this one call (default 1). The server uses only as many as still recover HP or MP (at least one for a meal or weapon oil with a lasting effect), limited by the quantity you carry across qualities, and reports the number in used_item. Scratch cards and old treasure maps are used one per call, whatever the count.',
     }),
   })
   .strict();

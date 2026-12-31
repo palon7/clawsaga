@@ -23999,6 +23999,8 @@ var agentLastResultSchema = external_exports.looseObject({
   catch: external_exports.looseObject({ item_id: external_exports.string(), quantity: external_exports.number() }).optional(),
   // Rare finds such as an old treasure map, alongside a harvest or cast.
   found_items: external_exports.array(external_exports.looseObject({ item_id: external_exports.string(), quantity: external_exports.number() })).optional(),
+  // The prize of a scratch card; 0 means no prize.
+  prize_gold: external_exports.number().optional(),
   ambush: external_exports.looseObject({ activity_id: external_exports.number() }).optional(),
   // A walk through several locations ended before its last one.
   route_stopped: external_exports.looseObject({ reason: external_exports.string() }).optional()
@@ -24019,7 +24021,7 @@ var agentResumeResponseSchema = external_exports.looseObject({
 var changelogResponseSchema = external_exports.looseObject({
   changelog: external_exports.looseObject({})
 });
-var agentSchemaVersion = "3.28";
+var agentSchemaVersion = "3.29";
 var agentGameResponseSchema = external_exports.looseObject({
   ok: external_exports.boolean(),
   // The client rejects a newer version before parsing. An older server's
@@ -24075,7 +24077,6 @@ var getActivitySchema = external_exports.object({
 // src/protocol/production.ts
 var gatherSchema = external_exports.object({ ...characterTarget, item_id: itemIdSchema }).strict();
 var fishSchema = external_exports.object({ ...characterTarget, bait_item_id: itemIdSchema }).strict();
-var readItemSchema = external_exports.object({ ...characterTarget, item_id: itemIdSchema }).strict();
 var digSchema = external_exports.object({ ...characterTarget }).strict();
 var getRecipesSchema = external_exports.object({
   ...characterTarget,
@@ -24321,7 +24322,7 @@ var useItemSchema = external_exports.object({
   ...characterTarget,
   item_id: itemIdSchema,
   count: external_exports.number().int().positive().optional().meta({
-    description: "Maximum number of this item to use in this one call (default 1). The server uses only as many as still recover HP or MP (at least one for a meal or weapon oil with a lasting effect), limited by the quantity you carry across qualities, and reports the number in used_item."
+    description: "Maximum number of this item to use in this one call (default 1). The server uses only as many as still recover HP or MP (at least one for a meal or weapon oil with a lasting effect), limited by the quantity you carry across qualities, and reports the number in used_item. Scratch cards and old treasure maps are used one per call, whatever the count."
   })
 }).strict();
 var changeJobSchema = external_exports.object({ ...characterTarget, job_id: jobSchema }).strict();
@@ -25314,7 +25315,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.60",
+  version: "0.1.61",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -27649,6 +27650,312 @@ var objectToNumericMapAsync = async (object2) => {
 var wait = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms));
 var SPACE_OR_PUNCTUATION = /[\n\r\p{Z}\p{P}]+/u;
 
+// src/activity-wait.ts
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+function notSent(error61) {
+  return error61.detail.outcome === "not_sent";
+}
+function acceptedActivityNote(activity, nextPollAfterSeconds, requestId) {
+  return {
+    event: "activity_accepted",
+    waiting: "This command is still running and prints the final JSON itself. Read the activity only if this command was killed.",
+    activity_id: activity.activity_id,
+    kind: activity.kind,
+    started_at: activity.started_at,
+    completes_at: activity.completes_at,
+    arrives_at: activity.arrives_at,
+    time_limit_at: activity.time_limit_at,
+    next_poll_after_seconds: nextPollAfterSeconds,
+    request_id: requestId
+  };
+}
+function withStartHints(started, completed) {
+  if (!started.hints?.length) return completed;
+  return {
+    ...completed,
+    hints: [...started.hints, ...completed.hints ?? []]
+  };
+}
+async function repeatActivity(client, path2, input2, values, count, options) {
+  let confirmed = 0;
+  let prizeGold;
+  let lastRequestId;
+  let alreadyStarted = options?.firstStarted;
+  const produced = {};
+  const addPrize = (gold) => {
+    if (gold !== void 0) prizeGold = (prizeGold ?? 0) + gold;
+  };
+  const summary = (stoppedReason) => ({
+    requested_count: count,
+    completed_count: confirmed,
+    produced: { ...produced },
+    ...prizeGold === void 0 ? {} : { prize_gold: prizeGold },
+    stopped_reason: stoppedReason
+  });
+  const incomplete = (response, stoppedReason) => ({
+    ...response,
+    ok: false,
+    error: {
+      message: "The repetition ended before all requested attempts completed.",
+      ...lastRequestId === void 0 ? {} : { request_id: lastRequestId }
+    },
+    repetition: summary(stoppedReason)
+  });
+  const finalResponseOfLot = async (lotInput, requestId) => {
+    const started = alreadyStarted ?? await client.invoke(path2, lotInput);
+    alreadyStarted = void 0;
+    if (!started.ok) {
+      return { ...started, repetition: summary("start_rejected") };
+    }
+    const completed = started.data.last_result ? started : withStartHints(
+      started,
+      await waitForActivity(
+        client,
+        values,
+        started,
+        options?.notify,
+        requestId
+      )
+    );
+    if (!completed.ok) {
+      return { ...completed, repetition: summary("activity_failed") };
+    }
+    const result = endedAttempt(completed);
+    addPrize(result.prize_gold);
+    if (result.end_reason !== "COMPLETED") {
+      return incomplete(completed, "activity_stopped");
+    }
+    confirmed += 1;
+    for (const item of [producedBy(result), ...result.found_items ?? []]) {
+      if (item) {
+        produced[item.item_id] = (produced[item.item_id] ?? 0) + item.quantity;
+      }
+    }
+    if (result.ambush) {
+      return confirmed === count ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
+    }
+    if (confirmed === count) {
+      return { ...completed, repetition: summary("count_reached") };
+    }
+    return void 0;
+  };
+  while (confirmed < count) {
+    const firstRequestId = typeof input2.request_id === "string" ? input2.request_id : void 0;
+    const requestId = options?.requestIdPerLot && confirmed > 0 ? randomUUID3() : firstRequestId;
+    lastRequestId = requestId;
+    const lotInput = requestId === void 0 ? input2 : { ...input2, request_id: requestId };
+    try {
+      const final = await finalResponseOfLot(lotInput, requestId);
+      if (final) return final;
+    } catch (error61) {
+      if (error61 instanceof CliError) {
+        throw new CliError(error61.code, {
+          ...error61.detail,
+          ...requestId === void 0 ? {} : { request_id: requestId },
+          // 送信前の失敗は開始していないため、成果があった可能性を主張しない。
+          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
+        });
+      }
+      throw error61;
+    }
+  }
+  throw new CliError("INVALID_ARGUMENTS", { fields: ["count"] });
+}
+async function sendUse({
+  client,
+  path: path2,
+  input: input2,
+  values,
+  notify
+}) {
+  const response = await client.invoke(path2, input2);
+  const startsActivity = response.ok && response.data.activity?.kind === "use";
+  if (!startsActivity || values.wait === false) return response;
+  return repeatActivity(
+    client,
+    path2,
+    input2,
+    { character: values.character, locale: values.contentLanguage },
+    typeof input2.count === "number" ? input2.count : 1,
+    { notify, firstStarted: response }
+  );
+}
+function producedBy(result) {
+  if (result.kind === "use") return void 0;
+  if (result.kind === "fish") return result.catch;
+  if (!result.output) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "unexpected_production_result"
+    });
+  }
+  return result.output;
+}
+var repeatedKinds = ["gather", "craft", "fish", "use"];
+function endedAttempt(response) {
+  const result = response.data.last_result;
+  if (!result || !repeatedKinds.includes(result.kind) || result.status !== "ENDED") {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "unexpected_production_result"
+    });
+  }
+  return result;
+}
+async function waitForActivity(client, values, initial, notify, requestId) {
+  let result = initial;
+  const activity = result.ok ? result.data.activity : void 0;
+  if (!activity) {
+    throw new CliError("INVALID_RESPONSE", { reason: "missing_activity_id" });
+  }
+  const activityId = activity.activity_id;
+  const waitingFor = {
+    activity_id: activityId,
+    remaining_locations: activity.remaining_locations
+  };
+  notify?.(
+    acceptedActivityNote(activity, result.next_poll_after_seconds, requestId)
+  );
+  while (result.data.activity?.activity_id === activityId) {
+    result = await pollAfter(
+      client,
+      result.next_poll_after_seconds,
+      "character/activity",
+      activityRead(values, activityId),
+      waitingFor
+    );
+    if (!result.ok) return result;
+  }
+  const lastResult = result.data.last_result;
+  if (!lastResult || lastResult.activity_id !== activityId) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "activity_id_mismatch",
+      activity_id: activityId
+    });
+  }
+  return result;
+}
+function activityRead(values, activityId) {
+  return {
+    character_id: values.character,
+    activity_id: activityId,
+    ...values.locale ? { locale: values.locale } : {}
+  };
+}
+async function waitForActivityOrRoute(client, values, started, notify) {
+  const laterSegments = started.data.activity?.remaining_locations?.length ?? 0;
+  let response = await waitForActivity(client, values, started, notify);
+  if (laterSegments === 0) return response;
+  for (let left = laterSegments; left > 0; left -= 1) {
+    const result = arrivalOnRoute(response);
+    if (!result) break;
+    notify({ event: "activity_result", last_result: result });
+    response = await nextSegment(
+      client,
+      values,
+      response,
+      result.activity_id + 1,
+      notify
+    );
+  }
+  if (!response.ok || arrivalOnRoute(response)) return response;
+  const reason = response.data.last_result?.route_stopped ? " data.last_result.route_stopped gives the reason and the locations left." : "";
+  return {
+    ...response,
+    ok: false,
+    error: { message: `The walk ended before its last location.${reason}` }
+  };
+}
+function arrivalOnRoute(response) {
+  const result = response.data.last_result;
+  return result?.end_reason === "COMPLETED" && !result.route_stopped ? result : void 0;
+}
+async function nextSegment(client, values, arrived, activityId, notify) {
+  if (arrived.data.activity?.activity_id === activityId) {
+    return waitForActivity(client, values, arrived, notify);
+  }
+  return readAccepted(
+    client,
+    "character/activity",
+    activityRead(values, activityId),
+    {}
+  );
+}
+async function sendActivityRead({
+  client,
+  path: path2,
+  input: input2,
+  values,
+  notify
+}) {
+  const read = await client.invoke(path2, input2);
+  const running = read.ok ? read.data.activity : void 0;
+  if (values.wait !== true || !running) return read;
+  const readsAnother = input2.activity_id !== void 0 && input2.activity_id !== running.activity_id;
+  const isDungeonRun = running.kind === "dungeon";
+  if (readsAnother || isDungeonRun) return read;
+  const wait2 = input2.activity_id === void 0 ? waitForActivityOrRoute : waitForActivity;
+  return wait2(
+    client,
+    { character: values.character, locale: values.contentLanguage },
+    read,
+    notify
+  );
+}
+async function pollAfter(client, seconds, path2, input2, context) {
+  if (!seconds) {
+    throw new CliError("INVALID_RESPONSE", {
+      reason: "missing_poll_interval",
+      ...context
+    });
+  }
+  await sleep(seconds * 1e3);
+  return readAccepted(client, path2, input2, context);
+}
+async function readAccepted(client, path2, input2, context) {
+  try {
+    return await client.invoke(path2, input2);
+  } catch (error61) {
+    if (error61 instanceof CliError) {
+      throw new CliError(error61.code, {
+        ...error61.detail,
+        ...context,
+        outcome: "unknown"
+      });
+    }
+    throw error61;
+  }
+}
+function parseUntil(until) {
+  const at = /(Z|[+-]\d\d:\d\d)$/i.test(until ?? "") ? Date.parse(until ?? "") : Number.NaN;
+  if (Number.isNaN(at)) {
+    throw invalidArguments(
+      ["until"],
+      "'--until' must be an ISO 8601 time with Z or an offset, such as 2026-11-23T12:24:00Z."
+    );
+  }
+  return at;
+}
+async function sleepUntil(at) {
+  for (let left = at - Date.now(); left > 0; left = at - Date.now()) {
+    await sleep(Math.min(left, 2 ** 31 - 1));
+  }
+}
+async function sleepUnlessRefused(client, path2, input2, untilOption) {
+  const until = parseUntil(untilOption);
+  if (until <= Date.now()) return void 0;
+  const response = await client.invoke(path2, input2);
+  if (!response.ok && !await arrivesBy(client, input2, until)) return response;
+  await sleepUntil(until);
+  return void 0;
+}
+async function arrivesBy(client, input2, until) {
+  const { data } = await client.invoke("character/activity", input2);
+  const activity = data.activity;
+  if (activity?.kind !== "travel") return false;
+  const arrivesAt = activity.remaining_locations?.length ? activity.route_arrives_at : activity.arrives_at;
+  return arrivesAt !== void 0 && Date.parse(arrivesAt) <= until;
+}
+
 // src/command-input.ts
 import { readFile as readFile3 } from "node:fs/promises";
 var optionsSchema = external_exports.object({
@@ -28160,21 +28467,26 @@ var adventureCommands = {
     schema: useItemSchema,
     input: { item: "item_id", count: ["count", "number"] },
     changesItems: true,
+    send: sendUse,
+    waitsOn: "character/activity",
     flags: [
       [
         "--item <id>",
-        "Item ID of a potion, food or weapon oil in your bag",
+        "Item ID of a potion, food, weapon oil, scratch card or old treasure map in your bag",
         true
       ],
       [
         "--count <number>",
-        "Most to use in this one request (default 1); the server uses fewer once HP and MP stop recovering or the stack runs out"
-      ]
+        "Most to use (default 1); the server uses fewer potions or food once HP and MP stop recovering or the stack runs out. Scratch cards are used one at a time; with --no-wait, only one"
+      ],
+      noWaitFlag
     ],
-    help: "Use a potion, food or weapon oil while idle: potions and food restore HP or MP, many dishes also raise job or skill experience, gathering yield, craft quality or defense for your next battles or life skill activities, and an oil only gives your basic attack an element, at reduced power, for your next battles. An oil or a dish with a lasting effect is used even at full HP and MP. Each item\u2019s description in items states its effect. Any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed; unlike gather and craft, it is not repeated by the CLI. The server rejects items that cannot be used.",
+    help: "Use a potion, food, weapon oil, scratch card or old treasure map while idle: potions and food restore HP or MP, many dishes also raise job or skill experience, gathering yield, craft quality or defense for your next battles or life skill activities, and an oil only gives your basic attack an element, at reduced power, for your next battles. An oil or a dish with a lasting effect is used even at full HP and MP. Each item\u2019s description in items states its effect. Any quality works and the lowest quality you carry is used first. With --count, one request uses up to that many of the same item and data.used_item reports how many were consumed. The server rejects items that cannot be used. A scratch card (10 seconds) and an old treasure map (5 seconds) are main activities, and this command waits for them. Scratching a card pays data.last_result.prize_gold, 0 for no prize; --count scratches that many cards one after another, and repetition.prize_gold adds up their prizes. Reading an old treasure map (old_treasure_map_<tier>) turns it into a treasure map; data.last_result.treasure_map lists its clues, which describe the scenery of the place to dig and never name it. You can hold one treasure map at a time, counting your bag and storage; dig up its treasure or discard it before reading another. Your inventory shows the current clues and the locations you already dug for them.",
     examples: [
       "clawsaga use -c m7Qp2_aR9L-x --item travel_ration",
-      "clawsaga use -c m7Qp2_aR9L-x --item travel_ration --count 5"
+      "clawsaga use -c m7Qp2_aR9L-x --item travel_ration --count 5",
+      "clawsaga use -c m7Qp2_aR9L-x --item scratch_card --count 5",
+      "clawsaga use -c m7Qp2_aR9L-x --item old_treasure_map_2"
     ]
   },
   "change-job": {
@@ -28573,285 +28885,6 @@ var boardCommands = {
     }
   }
 };
-
-// src/activity-wait.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
-import { setTimeout as sleep } from "node:timers/promises";
-function notSent(error61) {
-  return error61.detail.outcome === "not_sent";
-}
-function acceptedActivityNote(activity, nextPollAfterSeconds, requestId) {
-  return {
-    event: "activity_accepted",
-    waiting: "This command is still running and prints the final JSON itself. Read the activity only if this command was killed.",
-    activity_id: activity.activity_id,
-    kind: activity.kind,
-    started_at: activity.started_at,
-    completes_at: activity.completes_at,
-    arrives_at: activity.arrives_at,
-    time_limit_at: activity.time_limit_at,
-    next_poll_after_seconds: nextPollAfterSeconds,
-    request_id: requestId
-  };
-}
-function withStartHints(started, completed) {
-  if (!started.hints?.length) return completed;
-  return {
-    ...completed,
-    hints: [...started.hints, ...completed.hints ?? []]
-  };
-}
-async function repeatActivity(client, path2, input2, values, count, options) {
-  let confirmed = 0;
-  let lastRequestId;
-  const produced = {};
-  const summary = (stoppedReason) => ({
-    requested_count: count,
-    completed_count: confirmed,
-    produced: { ...produced },
-    stopped_reason: stoppedReason
-  });
-  const incomplete = (response, stoppedReason) => ({
-    ...response,
-    ok: false,
-    error: {
-      message: "The repetition ended before all requested attempts completed.",
-      ...lastRequestId === void 0 ? {} : { request_id: lastRequestId }
-    },
-    repetition: summary(stoppedReason)
-  });
-  const finalResponseOfLot = async (lotInput, requestId) => {
-    const started = await client.invoke(path2, lotInput);
-    if (!started.ok) {
-      return { ...started, repetition: summary("start_rejected") };
-    }
-    const completed = started.data.last_result ? started : withStartHints(
-      started,
-      await waitForActivity(
-        client,
-        values,
-        started,
-        options?.notify,
-        requestId
-      )
-    );
-    if (!completed.ok) {
-      return { ...completed, repetition: summary("activity_failed") };
-    }
-    const result = endedProduction(completed);
-    if (result.end_reason !== "COMPLETED") {
-      return incomplete(completed, "activity_stopped");
-    }
-    confirmed += 1;
-    for (const item of [producedBy(result), ...result.found_items ?? []]) {
-      if (item) {
-        produced[item.item_id] = (produced[item.item_id] ?? 0) + item.quantity;
-      }
-    }
-    if (result.ambush) {
-      return confirmed === count ? { ...completed, repetition: summary("ambush") } : incomplete(completed, "ambush");
-    }
-    if (confirmed === count) {
-      return { ...completed, repetition: summary("count_reached") };
-    }
-    return void 0;
-  };
-  while (confirmed < count) {
-    const firstRequestId = typeof input2.request_id === "string" ? input2.request_id : void 0;
-    const requestId = options?.requestIdPerLot && confirmed > 0 ? randomUUID3() : firstRequestId;
-    lastRequestId = requestId;
-    const lotInput = requestId === void 0 ? input2 : { ...input2, request_id: requestId };
-    try {
-      const final = await finalResponseOfLot(lotInput, requestId);
-      if (final) return final;
-    } catch (error61) {
-      if (error61 instanceof CliError) {
-        throw new CliError(error61.code, {
-          ...error61.detail,
-          ...requestId === void 0 ? {} : { request_id: requestId },
-          // 送信前の失敗は開始していないため、成果があった可能性を主張しない。
-          repetition: summary(notSent(error61) ? "start_rejected" : "unknown")
-        });
-      }
-      throw error61;
-    }
-  }
-  throw new CliError("INVALID_ARGUMENTS", { fields: ["count"] });
-}
-function producedBy(result) {
-  if (result.kind === "fish") {
-    return result.catch;
-  }
-  if (!result.output) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "unexpected_production_result"
-    });
-  }
-  return result.output;
-}
-function endedProduction(response) {
-  const result = response.data.last_result;
-  if (!result || result.kind !== "gather" && result.kind !== "craft" && result.kind !== "fish" || result.status !== "ENDED") {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "unexpected_production_result"
-    });
-  }
-  return result;
-}
-async function waitForActivity(client, values, initial, notify, requestId) {
-  let result = initial;
-  const activity = result.ok ? result.data.activity : void 0;
-  if (!activity) {
-    throw new CliError("INVALID_RESPONSE", { reason: "missing_activity_id" });
-  }
-  const activityId = activity.activity_id;
-  const waitingFor = {
-    activity_id: activityId,
-    remaining_locations: activity.remaining_locations
-  };
-  notify?.(
-    acceptedActivityNote(activity, result.next_poll_after_seconds, requestId)
-  );
-  while (result.data.activity?.activity_id === activityId) {
-    result = await pollAfter(
-      client,
-      result.next_poll_after_seconds,
-      "character/activity",
-      activityRead(values, activityId),
-      waitingFor
-    );
-    if (!result.ok) return result;
-  }
-  const lastResult = result.data.last_result;
-  if (!lastResult || lastResult.activity_id !== activityId) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "activity_id_mismatch",
-      activity_id: activityId
-    });
-  }
-  return result;
-}
-function activityRead(values, activityId) {
-  return {
-    character_id: values.character,
-    activity_id: activityId,
-    ...values.locale ? { locale: values.locale } : {}
-  };
-}
-async function waitForActivityOrRoute(client, values, started, notify) {
-  const laterSegments = started.data.activity?.remaining_locations?.length ?? 0;
-  let response = await waitForActivity(client, values, started, notify);
-  if (laterSegments === 0) return response;
-  for (let left = laterSegments; left > 0; left -= 1) {
-    const result = arrivalOnRoute(response);
-    if (!result) break;
-    notify({ event: "activity_result", last_result: result });
-    response = await nextSegment(
-      client,
-      values,
-      response,
-      result.activity_id + 1,
-      notify
-    );
-  }
-  if (!response.ok || arrivalOnRoute(response)) return response;
-  const reason = response.data.last_result?.route_stopped ? " data.last_result.route_stopped gives the reason and the locations left." : "";
-  return {
-    ...response,
-    ok: false,
-    error: { message: `The walk ended before its last location.${reason}` }
-  };
-}
-function arrivalOnRoute(response) {
-  const result = response.data.last_result;
-  return result?.end_reason === "COMPLETED" && !result.route_stopped ? result : void 0;
-}
-async function nextSegment(client, values, arrived, activityId, notify) {
-  if (arrived.data.activity?.activity_id === activityId) {
-    return waitForActivity(client, values, arrived, notify);
-  }
-  return readAccepted(
-    client,
-    "character/activity",
-    activityRead(values, activityId),
-    {}
-  );
-}
-async function sendActivityRead({
-  client,
-  path: path2,
-  input: input2,
-  values,
-  notify
-}) {
-  const read = await client.invoke(path2, input2);
-  const running = read.ok ? read.data.activity : void 0;
-  if (values.wait !== true || !running) return read;
-  const readsAnother = input2.activity_id !== void 0 && input2.activity_id !== running.activity_id;
-  const isDungeonRun = running.kind === "dungeon";
-  if (readsAnother || isDungeonRun) return read;
-  const wait2 = input2.activity_id === void 0 ? waitForActivityOrRoute : waitForActivity;
-  return wait2(
-    client,
-    { character: values.character, locale: values.contentLanguage },
-    read,
-    notify
-  );
-}
-async function pollAfter(client, seconds, path2, input2, context) {
-  if (!seconds) {
-    throw new CliError("INVALID_RESPONSE", {
-      reason: "missing_poll_interval",
-      ...context
-    });
-  }
-  await sleep(seconds * 1e3);
-  return readAccepted(client, path2, input2, context);
-}
-async function readAccepted(client, path2, input2, context) {
-  try {
-    return await client.invoke(path2, input2);
-  } catch (error61) {
-    if (error61 instanceof CliError) {
-      throw new CliError(error61.code, {
-        ...error61.detail,
-        ...context,
-        outcome: "unknown"
-      });
-    }
-    throw error61;
-  }
-}
-function parseUntil(until) {
-  const at = /(Z|[+-]\d\d:\d\d)$/i.test(until ?? "") ? Date.parse(until ?? "") : Number.NaN;
-  if (Number.isNaN(at)) {
-    throw invalidArguments(
-      ["until"],
-      "'--until' must be an ISO 8601 time with Z or an offset, such as 2026-11-23T12:24:00Z."
-    );
-  }
-  return at;
-}
-async function sleepUntil(at) {
-  for (let left = at - Date.now(); left > 0; left = at - Date.now()) {
-    await sleep(Math.min(left, 2 ** 31 - 1));
-  }
-}
-async function sleepUnlessRefused(client, path2, input2, untilOption) {
-  const until = parseUntil(untilOption);
-  if (until <= Date.now()) return void 0;
-  const response = await client.invoke(path2, input2);
-  if (!response.ok && !await arrivesBy(client, input2, until)) return response;
-  await sleepUntil(until);
-  return void 0;
-}
-async function arrivesBy(client, input2, until) {
-  const { data } = await client.invoke("character/activity", input2);
-  const activity = data.activity;
-  if (activity?.kind !== "travel") return false;
-  const arrivesAt = activity.remaining_locations?.length ? activity.route_arrives_at : activity.arrives_at;
-  return arrivesAt !== void 0 && Date.parse(arrivesAt) <= until;
-}
 
 // src/character-commands.ts
 var characterCommands = {
@@ -32003,21 +32036,6 @@ var productionCommands = {
       "clawsaga fish -c m7Qp2_aR9L-x --bait earthworm --no-wait"
     ]
   },
-  read: {
-    path: "character/item/read",
-    schema: readItemSchema,
-    input: { item: "item_id" },
-    changesItems: true,
-    flags: [
-      [
-        "--item <id>",
-        "Item ID to read: an old treasure map (old_treasure_map_<tier>)",
-        true
-      ]
-    ],
-    help: "Read an item from your bag while idle. Reading an old treasure map uses it up and gives you a treasure map. Its clues describe the scenery of the place to dig and never name it; data.treasure_map lists them. You can hold one treasure map at a time, counting your bag and storage; dig up its treasure or discard it before reading another. Your inventory shows the current clues and the locations you already dug for them.",
-    examples: ["clawsaga read -c m7Qp2_aR9L-x --item old_treasure_map_2"]
-  },
   dig: {
     path: "character/dig",
     schema: digSchema,
@@ -32129,7 +32147,7 @@ var productionCommands = {
         true
       ]
     ],
-    help: "Stop gathering, crafting, fishing or rest, or request combat retreat. Travel ends at the next location it reaches, and the rest of a multi-location walk is dropped; the activity ID of any segment of that walk works."
+    help: "Stop gathering, crafting, fishing, using an item or rest, or request combat retreat. Travel ends at the next location it reaches, and the rest of a multi-location walk is dropped; the activity ID of any segment of that walk works."
   },
   shop: {
     path: "shop",
@@ -32344,7 +32362,16 @@ var responseDataKeys = {
   report: ["combat_report"],
   rest: ["activity", "status", "last_result", "position", "scenery"],
   inn: ["activity", "status", "last_result", "position", "scenery"],
-  use: ["status", "used_item", "meal", "oil"],
+  use: [
+    "status",
+    "used_item",
+    "meal",
+    "oil",
+    "activity",
+    "last_result",
+    "position",
+    "scenery"
+  ],
   "change-job": ["capacity", "status", "combat_stats", "equipment_change"],
   "lost-items": ["lost_items", "lost_items_next_cursor"],
   recover: ["capacity", "status"],
@@ -32480,7 +32507,6 @@ var responseDataKeys = {
     "position",
     "scenery"
   ],
-  read: ["status", "treasure_map"],
   dig: ["activity", "capacity", "status", "last_result", "position", "scenery"],
   recipes: ["recipes"],
   items: ["items"],
@@ -32725,7 +32751,6 @@ var commandByOperation = {
   ride_carriage: "carriage",
   gather: "gather",
   fish: "fish",
-  read_item: "read",
   dig: "dig",
   get_recipes: "recipes",
   get_items: "items",
@@ -32893,7 +32918,6 @@ var guideTopicByTopCommand = {
   carriage: "travel-gathering",
   gather: "travel-gathering",
   fish: "travel-gathering",
-  read: "travel-gathering",
   dig: "travel-gathering",
   tactics: "tactics",
   "tactics-set": "tactics",
@@ -33621,13 +33645,16 @@ function itemChangeRecovery(character) {
     "Even if nothing has changed, repeating the command could spend more items. Until you know what happened, stop using or discarding items and report the unclear result."
   ].join(" ");
 }
-function recoveryHint(detail, context) {
+function isUnclear(detail) {
   const repetition = detail.repetition;
-  if (detail.outcome !== "unknown" && repetition?.stopped_reason !== "unknown") {
-    return void 0;
-  }
-  if (context.itemChange) return itemChangeRecovery(context.character);
+  return detail.outcome === "unknown" || repetition?.stopped_reason === "unknown";
+}
+function recoveryHint(detail, context) {
+  if (!isUnclear(detail)) return void 0;
   const activityId = typeof detail.activity_id === "number" ? detail.activity_id : void 0;
+  if (context.itemChange && activityId === void 0) {
+    return itemChangeRecovery(context.character);
+  }
   const requestId = typeof detail.request_id === "string" ? detail.request_id : void 0;
   const parts = [
     "The result is unclear. Check what happened before taking another action."
@@ -34173,7 +34200,8 @@ JSON body: use input_example below with your own content. Full schema: clawsaga 
 }
 function parsedRun(definition, values) {
   const wait2 = values.wait !== false;
-  const awaitsActivity = definition.startsActivity === true ? wait2 : definition.waitsForActivity === true && values.wait === true;
+  const mayStartActivity = definition.startsActivity === true || definition.waitsOn === "character/activity";
+  const awaitsActivity = mayStartActivity ? wait2 : definition.waitsForActivity === true && values.wait === true;
   return { character: values.character, wait: wait2, awaitsActivity };
 }
 function activityValues(values) {

@@ -85,6 +85,42 @@ it('reminds Muse to report after activity --wait, but not after a plain activity
   });
 });
 
+it('reminds Muse to report after an item that takes time to use, but not after a potion', async () => {
+  vi.stubEnv('JARVIS_USER_TIMEZONE', 'Asia/Tokyo');
+  const drunk: AgentGameResponse = {
+    ...initial,
+    data: { used_item: { item_id: 'healing_potion', quantity: 1 } },
+  };
+
+  const invoke = vi
+    .spyOn(GameClient.prototype, 'invoke')
+    .mockResolvedValueOnce(drunk);
+
+  const use = ['use', '-c', 'Traveler0000', '--item'];
+  expect(await execute([...use, 'healing_potion'], vi.fn())).toEqual(drunk);
+
+  vi.useFakeTimers();
+  const item = { activity_id: 1, kind: 'use' } as const;
+  invoke
+    .mockResolvedValueOnce({
+      ...initial,
+      data: { activity: { ...initial.data.activity!, ...item } },
+    })
+    .mockResolvedValueOnce({
+      ...initial,
+      data: {
+        activity: null,
+        last_result: { ...item, status: 'ENDED', end_reason: 'COMPLETED' },
+      },
+    });
+
+  const pending = execute([...use, 'scratch_card'], vi.fn());
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect((await pending) as AgentGameResponse).toMatchObject({
+    hints: [{ note: museUpdateNote }],
+  });
+});
+
 it('puts the Muse section first in resume only on Muse', () => {
   const response = { resume: { body: '# ClawSaga operating guide' } };
 
