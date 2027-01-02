@@ -120,6 +120,7 @@ const guideTopicByTopCommand: Readonly<Record<string, string>> = {
   'quest-claim': 'quests',
   'quest-discard': 'quests',
   'goal-deliver': 'quests',
+  'goal-donate': 'quests',
   'goal-ranking': 'quests',
   raids: 'quests',
   storage: 'storage-markets',

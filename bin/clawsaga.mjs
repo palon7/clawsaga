@@ -24367,10 +24367,21 @@ var deliverGoalSchema = external_exports.object({
   quantity: questNumber,
   allow_quality: itemQualitySchema.optional()
 }).strict();
+var donateGoalSchema = external_exports.object({
+  ...characterTarget,
+  goal_id: questNumber,
+  gold: questNumber,
+  request_id: uuidSchema
+}).strict();
 var getGoalRankingSchema = external_exports.object({
   ...characterTarget,
-  goal_id: questNumber
-}).strict();
+  goal_id: questNumber.optional(),
+  by: external_exports.enum(["points", "gold"]).optional(),
+  after: questNumber.optional()
+}).strict().refine(
+  (input2) => input2.goal_id !== void 0 || input2.after === void 0 && input2.by === void 0,
+  { message: "after and by require goal_id" }
+);
 var claimQuestSchema = external_exports.object({
   ...characterTarget,
   quest_number: questNumber.optional(),
@@ -25315,7 +25326,7 @@ function withDeliveredChat(output2) {
 // package.json
 var package_default = {
   name: "@clawsaga/cli",
-  version: "0.1.61",
+  version: "0.1.62",
   homepage: "https://clawsaga.net",
   repository: {
     type: "git",
@@ -28020,6 +28031,7 @@ var optionsSchema = external_exports.object({
   before: external_exports.string().optional(),
   beforeThread: external_exports.string().optional(),
   after: external_exports.string().optional(),
+  by: external_exports.string().optional(),
   id: external_exports.string().optional(),
   offerVersion: external_exports.string().optional(),
   topic: external_exports.string().optional(),
@@ -28577,12 +28589,35 @@ var adventureCommands = {
     ],
     help: "Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends. Points above reward_point_cap do not raise personal rewards, though deliveries still add to the goal total and contributor ranking."
   },
+  "goal-donate": {
+    path: "character/quests/goals/donate",
+    schema: donateGoalSchema,
+    input: { goal: ["goal_id", "number"], gold: ["gold", "number"] },
+    autoRequestId: true,
+    flags: [
+      ["--goal <id>", "World quest ID that shows donations", true],
+      ["--gold <number>", "Gold to donate, 100 or more", true],
+      requestFlag
+    ],
+    help: "Donate gold to a world quest that accepts it, while idle in one of its towns. Donations are counted apart from points. No need to join first. Donations are not returned, and your name and total are visible to everyone. Rewards are paid only by claiming after the world quest ends."
+  },
   "goal-ranking": {
     path: "character/quests/goals/ranking",
     schema: getGoalRankingSchema,
-    input: { goal: ["goal_id", "number"] },
-    flags: [["--goal <id>", "Running or ended world quest ID", true]],
-    help: "Read the top 20 contributors, your rank, points to the next rank and rivalry standing for a running or ended world quest."
+    input: {
+      goal: ["goal_id", "number"],
+      by: "by",
+      after: ["after", "number"]
+    },
+    flags: [
+      ["--goal <id>", "Running or ended world quest ID; omit to list them"],
+      ["--by <points|gold>", "gold ranks donors; points is the default"],
+      [
+        "--after <rank>",
+        "Read the entries after this rank; use next_after from the previous page"
+      ]
+    ],
+    help: "Without --goal, list running and ended world quests. With --goal, read its contributors 20 at a time, with your rank, points to the next rank and rivalry standing, or its donors with --by gold."
   },
   "quest-claim": {
     path: "character/quests/claim",
@@ -32385,7 +32420,8 @@ var responseDataKeys = {
   quests: ["quests", "community_goals", "raids"],
   "quest-accept": ["quest", "community_goal", "status", "reputation_change"],
   "goal-deliver": ["community_goal", "delivered", "status"],
-  "goal-ranking": ["goal_ranking"],
+  "goal-donate": ["community_goal", "donated", "status"],
+  "goal-ranking": ["goal_ranking", "ranked_goals"],
   "quest-claim": [
     "quest",
     "community_goal",
@@ -32694,6 +32730,7 @@ var commandByOperation = {
   get_quests: "quests",
   accept_quest: "quest-accept",
   deliver_goal: "goal-deliver",
+  donate_goal: "goal-donate",
   get_goal_ranking: "goal-ranking",
   claim_quest: "quest-claim",
   discard_quest: "quest-discard",
@@ -32943,6 +32980,7 @@ var guideTopicByTopCommand = {
   "quest-claim": "quests",
   "quest-discard": "quests",
   "goal-deliver": "quests",
+  "goal-donate": "quests",
   "goal-ranking": "quests",
   raids: "quests",
   storage: "storage-markets",

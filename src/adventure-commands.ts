@@ -18,6 +18,7 @@ import {
   claimQuestSchema,
   discardQuestSchema,
   deliverGoalSchema,
+  donateGoalSchema,
   getGoalRankingSchema,
   getJournalsSchema,
   writeJournalSchema,
@@ -38,6 +39,7 @@ import {
   bodyRequestFlag,
   jsonFlag,
   noWaitFlag,
+  requestFlag,
   type CommandDefinition,
 } from './command-definition.js';
 
@@ -321,12 +323,35 @@ export const adventureCommands: Record<string, CommandDefinition> = {
     ],
     help: 'Deliver items from your bag to a joined world quest while idle in its town. Only standard items are used unless --allow-quality permits higher ones, lower qualities first. The items are consumed; data.delivered reports the points earned. Rewards are paid only by claiming after the world quest ends. Points above reward_point_cap do not raise personal rewards, though deliveries still add to the goal total and contributor ranking.',
   },
+  'goal-donate': {
+    path: 'character/quests/goals/donate',
+    schema: donateGoalSchema,
+    input: { goal: ['goal_id', 'number'], gold: ['gold', 'number'] },
+    autoRequestId: true,
+    flags: [
+      ['--goal <id>', 'World quest ID that shows donations', true],
+      ['--gold <number>', 'Gold to donate, 100 or more', true],
+      requestFlag,
+    ],
+    help: 'Donate gold to a world quest that accepts it, while idle in one of its towns. Donations are counted apart from points. No need to join first. Donations are not returned, and your name and total are visible to everyone. Rewards are paid only by claiming after the world quest ends.',
+  },
   'goal-ranking': {
     path: 'character/quests/goals/ranking',
     schema: getGoalRankingSchema,
-    input: { goal: ['goal_id', 'number'] },
-    flags: [['--goal <id>', 'Running or ended world quest ID', true]],
-    help: 'Read the top 20 contributors, your rank, points to the next rank and rivalry standing for a running or ended world quest.',
+    input: {
+      goal: ['goal_id', 'number'],
+      by: 'by',
+      after: ['after', 'number'],
+    },
+    flags: [
+      ['--goal <id>', 'Running or ended world quest ID; omit to list them'],
+      ['--by <points|gold>', 'gold ranks donors; points is the default'],
+      [
+        '--after <rank>',
+        'Read the entries after this rank; use next_after from the previous page',
+      ],
+    ],
+    help: 'Without --goal, list running and ended world quests. With --goal, read its contributors 20 at a time, with your rank, points to the next rank and rivalry standing, or its donors with --by gold.',
   },
   'quest-claim': {
     path: 'character/quests/claim',
