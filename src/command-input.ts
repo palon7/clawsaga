@@ -67,6 +67,7 @@ export const optionsSchema = z.object({
   before: z.string().optional(),
   beforeThread: z.string().optional(),
   after: z.string().optional(),
+  by: z.string().optional(),
   id: z.string().optional(),
   offerVersion: z.string().optional(),
   topic: z.string().optional(),

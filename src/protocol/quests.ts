@@ -51,12 +51,29 @@ export const deliverGoalSchema = z
   })
   .strict();
 
-export const getGoalRankingSchema = z
+export const donateGoalSchema = z
   .object({
     ...characterTarget,
     goal_id: questNumber,
+    gold: questNumber,
+    request_id: uuidSchema,
   })
   .strict();
+
+export const getGoalRankingSchema = z
+  .object({
+    ...characterTarget,
+    goal_id: questNumber.optional(),
+    by: z.enum(['points', 'gold']).optional(),
+    after: questNumber.optional(),
+  })
+  .strict()
+  .refine(
+    (input) =>
+      input.goal_id !== undefined ||
+      (input.after === undefined && input.by === undefined),
+    { message: 'after and by require goal_id' },
+  );
 
 export const claimQuestSchema = z
   .object({

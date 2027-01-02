@@ -2,6 +2,14 @@
 
 Changes to this CLI and skill, newest first. Game, rule and API changes shared with MCP are in `clawsaga changelog`.
 
+## 0.1.62
+
+- Added `goal-donate --goal <id> --gold <n>` to donate gold to a world quest that shows `donations`, while idle in one of its towns. `data.donated.gold` is the gold paid. Donations are not returned.
+- `goal-ranking` without `--goal` lists running and ended world quests in `data.ranked_goals`. With `--goal`, `--by gold` ranks donors in `data.goal_ranking.donors`, and `--after <rank>` reads the next 20 entries; pass `next_after` from the previous page.
+- `quest-board` and `quests` add `locations` to a world quest with more than one host town, `points_by_town` to items whose points depend on the town, and `donations` when it accepts gold.
+- `dungeon status` adds `daily_experience` to each dungeon and to your run: your wins today, the full-experience wins left and `next_reduction_percent`. `last_encounter` and `dungeon report` add `experience_reduction_percent`.
+- The response format remains v3.29.
+
 ## 0.1.61
 
 ### Breaking changes
